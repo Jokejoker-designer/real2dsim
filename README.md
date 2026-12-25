@@ -54,19 +54,51 @@ The two humanoid policies were trained by their authors on flat or slightly roug
 
 ## What you can do
 
-- Load your own URDF, with legs or wheels. The page guesses motor strength, joint stiffness and a standing pose, marks what it guessed, and lets you change it.
-- Drive with W A S D, or run a policy: JavaScript written on the page, or an ONNX file. LSTM and CNN policies do not run yet.
+- Load your own URDF, with legs or wheels, and its `.stl`, `.obj` or `.dae` meshes, as a folder or a zip. The page guesses motor strength, joint stiffness and a standing pose, marks what it guessed, and lets you change it.
+- Drive with W A S D, or run a policy: JavaScript written on the page, or a trained network with the settings it was trained with. See the next section.
 - Attach one of ten simulated sensors, from an HC-SR04 to a Hesai XT32. Fields of view, ray counts and noise follow the makers' data sheets. The numbers we had to guess are marked.
+- Turn on the weather, set by hand or drawn at random from mild to extreme: rain that soaks in and stands in the hollows, wind with gusts, snow, ice and fog. Grip, soft ground, the push on the robot and the sensors change with it. Nothing was measured on these grounds: of 105 grip values, 36 have a published measurement for that kind of surface, 7 were measured with tyres and 62 are estimates.
 - Download a ground and train at home in Python with MuJoCo. The package gives a policy the same numbers as the page.
 - Connect an AI assistant through MCP at `/mcp`. It has to show you the rules and use a credit line that you wrote.
 
 ```
 pip install mujoco numpy
 python real2dsim_env.py --sensor xt32
+python real2dsim_env.py --weather storm
 ```
+
+## Bring your own policy
+
+Drop the network and its settings file onto the page. Joint order, scales, history, rate, motor gains and standing pose come from the settings. The page shows what it understood and tries the policy on a flat floor for a few seconds.
+
+| Trained with | Files to drop | Read from published files and walks |
+|---|---|---|
+| Isaac Lab, samples of Isaac Sim | `.pt` and `env.yaml` | 2 of 2 |
+| Isaac Lab, NVIDIA's rsl_rl checkpoints | `.pt` alone | 9 of 11 |
+| Isaac Lab, NVIDIA's skrl checkpoints | `.pt` alone | 3 of 11 |
+| Unitree RL Lab | `.onnx` and `deploy.yaml` | 1 of 1 |
+| unitree_rl_gym | `.pt` and its `.yaml` | 4 of 4 |
+| rl_sar | `.pt`, `config.yaml`, `base.yaml` | 13 of 13 |
+| MuJoCo Playground | `.onnx` alone | 2 of 2 |
+
+"Walks" means 16 seconds on a flat floor without a fall, and at least half of the 0.5 m/s we asked for. Nothing was typed in by hand. The robots were URDF files published by their makers or by these projects: A1, Go1, Go2, Go2W, B2, B2W, G1, H1, H1_2, ANYmal B, C and D, Lite3, D1, L4W4, TITA, GR1T1, GR1T2 and Berkeley Humanoid. Walking on a flat floor does not mean that a policy gets across the five grounds.
+
+The ten that do not walk: eight flat-floor networks of ANYmal, A1, Go1 and Go2 stand but do not go forward when they are told to walk after standing still. The two Cassie networks do not fit the URDF we found, which names its joints differently. We do not know yet whether the first eight behave the same in Isaac Lab.
+
+- The page also reads legged_gym `_config.py` and GRU and CNN networks in ONNX. We checked these against a second program or onnxruntime, without a walking test on a published policy.
+- There is a reader for rl_games and Stable-Baselines3 checkpoints that has not been tested on any file yet.
+- Without a settings file the page tries the usual layouts, keeps the one that walks best, and says that it guessed.
+- A file that does not fit is refused with the reason, and the robot holds its pose. The sample gait never takes over.
+- "Save policy.json" writes everything the page understood into one file that can be dropped again.
+- Policies that follow a recorded motion, such as a dance, are refused.
+
+Check it with your own files: `node test/policies.mjs cases.json`. The policies and robots in the table are not in this repository.
 
 ## Known limits
 
+- ROS 2 and policies running in your own Python program are not connected yet. The code in `site/lib/link.js` has not been tried against a real ROS 2, so the page does not offer it.
+- The Python kit takes policies in the plain layout only. It does not read the settings files or `policy.json` yet.
+- A policy that wants a height map gets the true heights of the ground, not what a sensor would see.
 - On the rocky forest path (`loi-da`) one patch of 3.8 m² beside the path was hidden from the LiDAR and is joined from its surroundings. Our own check allows 2 m², so this ground fails that check.
 - Logs and pallets lower than about 80 cm are not solid. Robots walk through them.
 - Simulated LiDAR was compared with 12 real scans per ground, against limits fixed beforehand. Two grounds were used for tuning and passed. The other three missed the 90 % limit for ground rays, with 77.9 % on the worst one, the forest slope.

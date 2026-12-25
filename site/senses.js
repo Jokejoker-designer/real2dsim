@@ -10,8 +10,10 @@ export class Senses {
   }
   async gather(g, need) {
     this.up = 0; this.bot = null; const key = this.key, [dots, P] = await Promise.all([get(`data/${g.id}.dots.gz`), this.models ? get(`data/${g.id}.props.json`) : null]), props = P && JSON.parse(new TextDecoder().decode(P)), shapes = props && await Promise.all(props.models.map(m => get(`assets/${m.id}.ray`))); if (this.key !== key) return;
-    this.team = Array.from({ length: need }, (_, me) => { const w = new Worker('sense.js', { type: 'module' }); w.onmessage = e => this.team.includes(w) && this.heard(e.data); w.onerror = e => this.on.error?.(e.message || T('Trình duyệt này không chạy được cảm biến.', 'This browser cannot run the sensors.')); w.postMessage({ t: 'who', me, of: need, lang: lang() }); w.postMessage({ t: 'ground', g, dots, props, shapes }); return w; });
+    this.team = Array.from({ length: need }, (_, me) => { const w = new Worker('sense.js', { type: 'module' }); w.onmessage = e => this.team.includes(w) && this.heard(e.data); w.onerror = e => this.on.error?.(e.message || T('Trình duyệt này không chạy được cảm biến.', 'This browser cannot run the sensors.')); w.postMessage({ t: 'who', me, of: need, lang: lang() }); w.postMessage({ t: 'air', sky: this.sky || null }); w.postMessage({ t: 'ground', g, dots, props, shapes }); return w; });
   }
+  /** What the weather left on the ground (the message `wet` of the physics), or null. */
+  weather(m) { this.sky = m && { w: m.w, film: m.film, pond: m.pond, white: m.white, ice: m.ice }; this.all('air', { sky: this.sky }); }
   all(t, o) { for (const w of this.team) w.postMessage({ t, ...o }); }
   stop(keep) { for (const w of this.team) w.terminate(); this.team = []; this.key = null; this.bot = null; this.busy = 0; if (!keep) this.id = ''; }
   heard(m) {

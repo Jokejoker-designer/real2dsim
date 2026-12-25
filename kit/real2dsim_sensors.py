@@ -22,7 +22,9 @@ A policy does not get these numbers by itself: env.obs() stays as it was. To tra
 
 What the rays can hit: the measured ground, the lidar points of the things around it, and the robot's own collision shapes. Each lidar point stops
 as many rays as the real lidar's rays were stopped there. The solid blocks of the physics are not seen, and footprints in soft ground are not seen.
-Not simulated: how much light a surface sends back, glass, water, sun, rain, people, the smear of a scan taken while moving.
+With Env(weather=...) the sensors feel it too: rain, snow and fog dim the beam, drops and flakes give false echoes close by, wet ground seen at a flat angle
+sends little back, snow hides the ground, the depth camera loses pixels, and sound is slower in the cold. weather_table.json, "sight", holds the numbers.
+Not simulated: how much light a surface sends back, glass, the mirror image in a puddle, drops on the sensor's own window, sun, people, the smear of a scan taken while moving.
 pip install numba makes the readings 10 to 60 times faster, with the same answers. On a computer with 16 cores the slowest lidar then takes 40 ms a reading, the
 small sensors less than one. Without numba they take up to 1.2 s and about 10 ms. env.step() waits for them.
 SENSORS.txt says where every number comes from, what had to be guessed, and how close this ground comes to the real lidar."""
@@ -40,7 +42,7 @@ try:
 except Exception:  # no numba, or one that does not work here: numpy does it, slower, with the same answers
     fast = None
 
-NONE, GROUND, POINT, ROBOT = 0, 1, 3, 4  # what a ray hit, the same numbers as on the web page
+NONE, GROUND, POINT, ROBOT, DROP = 0, 1, 3, 4, 5  # what a ray hit, the same numbers as on the web page
 FAR, RAD, TAU = 1e9, np.pi / 180, 2 * np.pi
 
 
@@ -246,10 +248,25 @@ class World:
         if not points.exists():
             warnings.warn("sensor_points.gz is missing: the sensors see only the ground and the robot, no trees, walls or things.")
         known = np.unpackbits(np.frombuffer(seen.read_bytes(), "u1"), bitorder="little")[:z.size].reshape(z.shape) > 0 if seen.exists() else np.ones(z.shape, bool)
-        self.field = Field(z, known, g["cell"], g["x0"], g["y0"])
+        self.make = lambda over=0: Field(z + over, known, g["cell"], g["x0"], g["y0"])
+        self.field = self.bare = self.make()
+        self.size, self.sky, self.air = (g["cell"], g["x0"], g["y0"], g["nx"], g["ny"]), None, None
         self.dots = [Dots(*p) for p in read_points(points.read_bytes())] if points.exists() else []
         self.threads = max(1, min(4, (os.cpu_count() or 2) // 2))
         self.pool = ThreadPoolExecutor(self.threads)
+
+    def breathe(self, env):
+        """The weather of env as the sensors meet it, or None. Snow and frozen puddles lie on top of the ground."""
+        wet = env.wet if env.weather else None
+        if self.sky is not (wet and wet.raise_):  # set() makes new arrays for every weather
+            from real2dsim_weather import sight
+            self.sky, self.air = wet and wet.raise_, wet and sight(wet)
+            self.field = self.make(self.air["over"].astype("f4")) if self.air and self.air["over"] is not None else self.bare
+        return self.air
+
+    def cells(self, x, y):
+        c, x0, y0, nx, ny = self.size
+        return np.clip(((y - y0) // c).astype(int), 0, ny - 1), np.clip(((x - x0) // c).astype(int), 0, nx - 1)
 
     def look(self, o, D, most):
         t, face = self.field.ray(o, D, most)
@@ -427,7 +444,8 @@ class Sensor:
             Q = Q / np.linalg.norm(Q, axis=1, keepdims=True)
         x = Q[:, 0] if give == "depth" else 1.0
         far = np.full(n, np.max(s["max"]) * 1.05) / x
-        t, kind, face = self.world.ray(p, Q @ np.asarray(R).T, far, qpos)
+        air, V = self.world.breathe(self.env), Q @ np.asarray(R).T
+        t, kind, face = self.world.ray(p, V, far, qpos)
         r = np.where(kind > 0, t * x, 0)
         if give == "points":
             r[kind == ROBOT] = 0  # the sensor knows its own robot
@@ -435,10 +453,13 @@ class Sensor:
             kind[(kind != ROBOT) & (face < 0.7071)] = NONE  # sound that meets a slanted face bounces away
         if not clean:
             kind[(kind > 0) & ((r < s["min"]) | (r > s["max"])) & ~((give == "points") & (kind == ROBOT))] = NONE
+            blur = 1.0
+            if air and not s.get("echo"):
+                r, blur = self.dim(air, p, V, t, r, kind, face)
             if give == "depth":
                 kind[(kind > 0) & (np.arange(n) % s["shape"][1] < s["fb"] / np.maximum(r, 1e-9))] = NONE  # the strip only one of the two eyes sees
             if give in ("points", "depth"):
-                r = np.where(r > 0, np.maximum(r + s["sigma"](r) * self.rng.standard_normal(n) + self.off, 0.001), 0)
+                r = np.where(r > 0, np.maximum(r + (kind != DROP) * (blur * s["sigma"](r) * self.rng.standard_normal(n) + self.off), 0.001), 0)
         r[kind == NONE] = 0
         self.r, self.kind, self.p, self.turn = r, kind, np.asarray(p, float), np.asarray(R, float)
         if give == "points":
@@ -446,6 +467,27 @@ class Sensor:
         if give == "depth":
             return dict(depth=r.reshape(s["shape"]).astype(np.float32))
         return dict(zones=self.zones(clean)) if give == "zones" else dict(distance=float(self.first(clean) if s.get("echo") else self.mixed(clean)))
+
+    def dim(self, air, p, V, t, r, kind, face):
+        """Weather between the sensor and the world. A target still answers when it sends back as much light as the darkest one at full range in clear air; the depth camera loses pixels and contrast instead."""
+        from real2dsim_weather import TABLE, kept
+        n, q, give, u, keep, water = len(t), TABLE["sight"], self.s["give"], self.rng.random, np.ones(len(t)), np.zeros(len(t))
+        if air["mm"] is not None:
+            g = np.nonzero(kind == GROUND)[0]
+            water[g] = air["mm"][self.world.cells(p[0] + t[g] * V[g, 0], p[1] + t[g] * V[g, 1])]
+            keep[g] = kept(water[g], face[g])
+        near = np.where(kind > 0, t, 0)
+        if give == "depth":
+            lost = (water > 3) & (np.abs(face) < np.cos(q["flat"] * RAD)) | (u(n) < air["drop"]) | (u(n) > keep)
+        else:
+            lost = near ** 2 * np.exp(2 * air["alpha"] * near) > np.asarray(self.s["max"]) ** 2 * keep
+        kind[lost & (kind != ROBOT if give == "points" else True)] = NONE
+        if air["ghost"] and give == "points":
+            a, b = q["near"]
+            e = 1 / (1 / a - u(n) * (1 / a - 1 / b))  # most of them close by, where the beam is narrow and bright
+            hit = (u(n) < air["ghost"]) & (e < t) & (e >= self.s["min"]) & (e <= self.s["max"])
+            kind[hit], r = DROP, np.where(hit, e, r)
+        return r, np.exp(air["alpha"] * near)
 
     @staticmethod
     def tell(o):
@@ -468,7 +510,8 @@ class Sensor:
 
     def first(self, clean):  # the nearest echo wins
         r = self.r[self.kind > 0]
-        return self.noisy(r.min(), clean) if len(r) else 0
+        air = None if clean else self.world.breathe(self.env)
+        return self.noisy(r.min(), clean) * (air["sound"] if air else 1) if len(r) else 0  # it counts with the speed of sound of a mild day
 
     def mixed(self, clean):  # near things send back more light
         r = self.r[self.kind > 0]

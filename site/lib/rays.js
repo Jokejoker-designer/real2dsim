@@ -141,9 +141,11 @@ export const DISC = .75; // radius of the disc of a point that stops every ray, 
 /** Everything on one ground. dots: finer lidar points { n, p: metres x y z, near: 1 = small voxel, a: share of rays stopped 0 to 15, v: [small, large] }, else the points the page draws. props: data/<id>.props.json, meshes: Mesh per model, or null to look at the lidar points only. */
 export class World {
   constructor(g, dots = null, props = null, meshes = null, disc = DISC) {
-    this.g = g; this.field = new Field(g); const D = dots || drawn(g), n = D.n, at = i => [D.p[3 * i], D.p[3 * i + 1], D.p[3 * i + 2], D.cls ? (D.cls[i] & 7) === 1 : true], use = !!(props && meshes), hide = this.hide = use && n ? covered(props, n, at) : new Uint8Array(n);
+    this.g = g; this.field = this.bare = new Field(g); const D = dots || drawn(g), n = D.n, at = i => [D.p[3 * i], D.p[3 * i + 1], D.p[3 * i + 2], D.cls ? (D.cls[i] & 7) === 1 : true], use = !!(props && meshes), hide = this.hide = use && n ? covered(props, n, at) : new Uint8Array(n);
     this.things = new Things(use ? props.items.filter(o => meshes[o[0]]).map(o => ({ mesh: meshes[o[0]], A: placed(o), item: o })) : []); this.dots = [1, 0].map(q => { let m = 0; for (let i = 0; i < n; i++) if (!hide[i] && D.near[i] === q) m++; const P = new Float32Array(3 * m), A = D.a ? new Uint8Array(m) : null; m = 0; for (let i = 0; i < n; i++) if (!hide[i] && D.near[i] === q) { if (A) A[m / 3] = D.a[i]; P[m++] = D.p[3 * i]; P[m++] = D.p[3 * i + 1]; P[m++] = D.p[3 * i + 2]; } return new Dots(P, m / 3, D.v[1 - q], disc, A); }); this.robot = null; this.face = 1;
   }
+  /** Snow or frozen puddles on top of the ground, in metres per cell, or null. */
+  cover(raise) { const g = this.g; if (raise) { const z = Float32Array.from(g.z); for (let k = 0; k < z.length; k++) z[k] += raise[k]; this.field = new Field({ ...g, z }); } else this.field = this.bare; }
   /** One ray of length 1. Returns the distance (or `most`) and leaves what was hit in `kind`, and how squarely in `face`. */
   ray(ox, oy, oz, dx, dy, dz, most) {
     let t = this.field.ray(ox, oy, oz, dx, dy, dz, most), k = NONE; if (t < most) { k = GROUND; this.face = this.field.up; } let u = this.things.ray(ox, oy, oz, dx, dy, dz, t); if (u < t) { t = u; k = MODEL; this.face = this.things.facing(dx, dy, dz); } for (const d of this.dots) { u = d.ray(ox, oy, oz, dx, dy, dz, t); if (u < t) { t = u; k = POINT; this.face = 1; } }

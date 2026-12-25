@@ -25,6 +25,7 @@
     <button type="button" data-tab="robot" aria-controls="panel"><span>Robot</span><b id="isRobot" data-vi="Đang tải">Loading</b></button>
     <button type="button" data-tab="policy" aria-controls="panel"><span>Policy</span><b id="isPolicy" data-vi="Dáng đi mẫu">Sample gait</b></button>
     <button type="button" data-tab="sense" aria-controls="panel"><span data-vi="Cảm biến">Sensors</span><b id="isSense" data-vi="Chưa gắn">None</b></button>
+    <button type="button" data-tab="weather" aria-controls="panel"><span data-vi="Thời tiết">Weather</span><b id="isWeather" data-vi="Tắt">Off</b></button>
     <button type="button" data-tab="source" aria-controls="panel"><span data-vi="Nguồn">Source</span></button>
     <button type="button" data-tab="get" aria-controls="panel"><span data-vi="Tải về">Download</span></button>
   </nav>
@@ -40,9 +41,20 @@
     <p id="eyeScale" hidden><span>0 m</span><i></i><span id="eyeFar"></span></p>
     <p id="eyeText"></p>
   </section>
+  <p id="air" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V4M5 11l7-7 7 7"/></svg><span id="airText"></span></p>
+  <button type="button" id="filmGo" data-vi="So với video gốc" hidden>Compare with the video</button>
+  <section id="film" aria-label="The original video over the 3D ground" data-vi-label="Video gốc chồng lên sân 3D" hidden>
+    <div id="filmBox"><video id="filmPic" muted loop playsinline preload="none"></video><i id="filmLine"></i><b data-vi="Video gốc">Original video</b><b data-vi="Sân 3D">3D ground</b><div id="filmDrag"></div></div>
+    <div id="filmBar">
+      <button type="button" id="filmPlay">Pause</button>
+      <label><span data-vi="Vạch so">Dividing line</span><input type="range" id="filmWipe" min="0" max="100" value="50"></label>
+      <label><span><span data-vi="Thời điểm">Moment</span> <output id="filmTime"></output></span><input type="range" id="filmAt" min="0" max="1" value="0"></label>
+      <button type="button" id="filmShut" data-vi="Đóng">Close</button>
+    </div>
+  </section>
   <div id="load" role="status"><p id="loadText" data-vi="Đang tải sân">Loading the ground</p><i><b id="loadBar"></b></i></div>
   <div id="hint" role="status" hidden></div>
-  <p id="credit"><span id="by" data-vi="Mặt đất đo bởi">Ground measured by</span> <a href="https://huggingface.co/datasets/leggedrobotics/grand_tour_dataset" target="_blank" rel="noopener">GrandTour, ETH Zurich</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a></p>
+  <p id="credit"><span id="by" data-vi="Dữ liệu của">Data by</span> <a href="https://huggingface.co/datasets/leggedrobotics/grand_tour_dataset" target="_blank" rel="noopener">GrandTour, ETH Zurich</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a></p>
 </main>
 
 <section id="run" aria-label="Controls and readings" data-vi-label="Điều khiển và số đo">
@@ -82,8 +94,8 @@
   <div id="body"></div>
 </aside>
 
-<input type="file" id="files" aria-label="URDF file and meshes" data-vi-label="File URDF và mesh" multiple hidden><input type="file" id="folder" aria-label="Robot folder" data-vi-label="Thư mục robot" webkitdirectory hidden><input type="file" id="onnx" aria-label="ONNX file" data-vi-label="File ONNX" accept=".onnx" hidden>
-<div id="over" hidden><p data-vi="Thả thư mục robot, file URDF hoặc file ONNX vào đây">Drop a robot folder, a URDF file or an ONNX file here</p></div>
+<input type="file" id="files" aria-label="Robot or policy files" data-vi-label="File robot hoặc policy" multiple hidden><input type="file" id="folder" aria-label="Robot or policy folder" data-vi-label="Thư mục robot hoặc policy" webkitdirectory hidden>
+<div id="over" hidden><p data-vi="Thả robot hoặc policy vào đây">Drop a robot or a policy here</p></div>
 <noscript>The simulation needs JavaScript. Trang cần JavaScript để chạy mô phỏng.</noscript>
 <script>
 // The file holds English, data-vi and data-vi-label hold Vietnamese. This runs before the first picture, app.js uses words() again when the language is changed.

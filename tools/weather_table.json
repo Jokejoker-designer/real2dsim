@@ -1,0 +1,2382 @@
+{
+ "classes": [
+  "asphalt",
+  "concrete",
+  "paving_brick",
+  "tile_glossy",
+  "epoxy",
+  "wood",
+  "metal",
+  "gravel",
+  "rock",
+  "dirt",
+  "mud",
+  "grass",
+  "leaves",
+  "sand",
+  "packed_gravel",
+  "forest_floor"
+ ],
+ "soils": [
+  "dirt",
+  "mud",
+  "grass",
+  "sand",
+  "forest_floor"
+ ],
+ "smooth": [
+  "tile_glossy",
+  "epoxy",
+  "wood",
+  "metal"
+ ],
+ "dry": 0.8,
+ "film": {
+  "rough": [
+   0.02,
+   0.1,
+   0.35,
+   5
+  ],
+  "smooth": [
+   0.005,
+   0.02,
+   0.05,
+   3
+  ]
+ },
+ "dries": 0.1,
+ "grip": {
+  "asphalt": {
+   "dry": [
+    0.69,
+    0.8,
+    0.99
+   ],
+   "damp": [
+    0.55,
+    0.66,
+    0.8
+   ],
+   "wet": [
+    0.33,
+    0.6,
+    0.8
+   ],
+   "flooded": [
+    0.3,
+    0.55,
+    0.75
+   ],
+   "frost": [
+    0.05,
+    0.12,
+    0.3
+   ],
+   "snow": [
+    0.1,
+    0.25,
+    0.6
+   ],
+   "dusty": [
+    0.44,
+    0.47,
+    0.51
+   ]
+  },
+  "concrete": {
+   "dry": [
+    0.66,
+    0.8,
+    0.84
+   ],
+   "damp": [
+    0.55,
+    0.66,
+    0.75
+   ],
+   "wet": [
+    0.22,
+    0.55,
+    0.69
+   ],
+   "flooded": [
+    0.2,
+    0.5,
+    0.65
+   ],
+   "frost": [
+    0.05,
+    0.12,
+    0.3
+   ],
+   "snow": [
+    0.1,
+    0.25,
+    0.6
+   ],
+   "dusty": [
+    0.47,
+    0.51,
+    0.58
+   ]
+  },
+  "paving_brick": {
+   "dry": [
+    0.62,
+    0.8,
+    0.9
+   ],
+   "damp": [
+    0.45,
+    0.6,
+    0.75
+   ],
+   "wet": [
+    0.15,
+    0.5,
+    0.8
+   ],
+   "flooded": [
+    0.13,
+    0.45,
+    0.7
+   ],
+   "frost": [
+    0.05,
+    0.12,
+    0.3
+   ],
+   "snow": [
+    0.1,
+    0.25,
+    0.6
+   ],
+   "dusty": [
+    0.39,
+    0.47,
+    0.58
+   ]
+  },
+  "tile_glossy": {
+   "dry": [
+    0.58,
+    0.73,
+    0.97
+   ],
+   "damp": [
+    0.15,
+    0.35,
+    0.6
+   ],
+   "wet": [
+    0.15,
+    0.28,
+    0.58
+   ],
+   "flooded": [
+    0.07,
+    0.2,
+    0.5
+   ],
+   "frost": [
+    0.04,
+    0.08,
+    0.2
+   ],
+   "snow": [
+    0.05,
+    0.12,
+    0.3
+   ],
+   "dusty": [
+    0.44,
+    0.47,
+    0.55
+   ]
+  },
+  "epoxy": {
+   "dry": [
+    0.62,
+    0.77,
+    0.84
+   ],
+   "damp": [
+    0.15,
+    0.35,
+    0.6
+   ],
+   "wet": [
+    0.04,
+    0.35,
+    0.62
+   ],
+   "flooded": [
+    0.04,
+    0.25,
+    0.55
+   ],
+   "frost": [
+    0.04,
+    0.08,
+    0.2
+   ],
+   "snow": [
+    0.05,
+    0.12,
+    0.3
+   ],
+   "dusty": [
+    0.47,
+    0.55,
+    0.62
+   ]
+  },
+  "wood": {
+   "dry": [
+    0.77,
+    0.84,
+    0.91
+   ],
+   "damp": [
+    0.26,
+    0.45,
+    0.6
+   ],
+   "wet": [
+    0.18,
+    0.3,
+    0.4
+   ],
+   "flooded": [
+    0.15,
+    0.25,
+    0.35
+   ],
+   "frost": [
+    0.05,
+    0.1,
+    0.2
+   ],
+   "snow": [
+    0.08,
+    0.2,
+    0.4
+   ],
+   "dusty": [
+    0.37,
+    0.47,
+    0.47
+   ]
+  },
+  "metal": {
+   "dry": [
+    0.62,
+    0.73,
+    0.84
+   ],
+   "damp": [
+    0.26,
+    0.4,
+    0.6
+   ],
+   "wet": [
+    0.18,
+    0.37,
+    0.66
+   ],
+   "flooded": [
+    0.15,
+    0.3,
+    0.55
+   ],
+   "frost": [
+    0.04,
+    0.1,
+    0.2
+   ],
+   "snow": [
+    0.1,
+    0.25,
+    0.54
+   ],
+   "dusty": [
+    0.47,
+    0.51,
+    0.58
+   ]
+  },
+  "gravel": {
+   "dry": [
+    0.45,
+    0.57,
+    0.7
+   ],
+   "damp": [
+    0.45,
+    0.57,
+    0.7
+   ],
+   "wet": [
+    0.4,
+    0.52,
+    0.65
+   ],
+   "flooded": [
+    0.35,
+    0.47,
+    0.6
+   ],
+   "frost": [
+    0.1,
+    0.25,
+    0.45
+   ],
+   "snow": [
+    0.1,
+    0.2,
+    0.4
+   ]
+  },
+  "rock": {
+   "dry": [
+    0.62,
+    0.8,
+    0.9
+   ],
+   "damp": [
+    0.45,
+    0.6,
+    0.75
+   ],
+   "wet": [
+    0.33,
+    0.55,
+    0.62
+   ],
+   "flooded": [
+    0.28,
+    0.45,
+    0.6
+   ],
+   "frost": [
+    0.05,
+    0.12,
+    0.3
+   ],
+   "snow": [
+    0.1,
+    0.25,
+    0.41
+   ],
+   "dusty": [
+    0.39,
+    0.47,
+    0.55
+   ]
+  },
+  "dirt": {
+   "dry": [
+    0.38,
+    0.65,
+    0.7
+   ],
+   "damp": [
+    0.45,
+    0.6,
+    0.7
+   ],
+   "wet": [
+    0.35,
+    0.48,
+    0.55
+   ],
+   "flooded": [
+    0.2,
+    0.35,
+    0.5
+   ],
+   "frost": [
+    0.1,
+    0.25,
+    0.5
+   ],
+   "snow": [
+    0.1,
+    0.2,
+    0.4
+   ]
+  },
+  "mud": {
+   "dry": [
+    0.33,
+    0.36,
+    0.42
+   ],
+   "damp": [
+    0.42,
+    0.6,
+    0.86
+   ],
+   "wet": [
+    0.25,
+    0.4,
+    0.7
+   ],
+   "flooded": [
+    0.1,
+    0.2,
+    0.4
+   ],
+   "frost": [
+    0.1,
+    0.3,
+    0.6
+   ],
+   "snow": [
+    0.1,
+    0.2,
+    0.4
+   ]
+  },
+  "grass": {
+   "dry": [
+    0.43,
+    0.53,
+    0.63
+   ],
+   "damp": [
+    0.35,
+    0.45,
+    0.55
+   ],
+   "wet": [
+    0.2,
+    0.35,
+    0.5
+   ],
+   "flooded": [
+    0.15,
+    0.28,
+    0.45
+   ],
+   "frost": [
+    0.1,
+    0.25,
+    0.4
+   ],
+   "snow": [
+    0.1,
+    0.2,
+    0.4
+   ]
+  },
+  "leaves": {
+   "dry": [
+    0.3,
+    0.42,
+    0.55
+   ],
+   "damp": [
+    0.25,
+    0.35,
+    0.45
+   ],
+   "wet": [
+    0.3,
+    0.34,
+    0.4
+   ],
+   "flooded": [
+    0.15,
+    0.28,
+    0.4
+   ],
+   "frost": [
+    0.08,
+    0.2,
+    0.35
+   ],
+   "snow": [
+    0.1,
+    0.2,
+    0.4
+   ]
+  },
+  "sand": {
+   "dry": [
+    0.2,
+    0.45,
+    0.6
+   ],
+   "damp": [
+    0.24,
+    0.5,
+    0.7
+   ],
+   "wet": [
+    0.23,
+    0.45,
+    0.6
+   ],
+   "flooded": [
+    0.2,
+    0.35,
+    0.5
+   ],
+   "frost": [
+    0.2,
+    0.4,
+    0.6
+   ],
+   "snow": [
+    0.1,
+    0.2,
+    0.4
+   ]
+  },
+  "packed_gravel": {
+   "dry": [
+    0.45,
+    0.57,
+    0.7
+   ],
+   "damp": [
+    0.45,
+    0.57,
+    0.7
+   ],
+   "wet": [
+    0.4,
+    0.52,
+    0.65
+   ],
+   "flooded": [
+    0.35,
+    0.47,
+    0.6
+   ],
+   "frost": [
+    0.1,
+    0.25,
+    0.45
+   ],
+   "snow": [
+    0.1,
+    0.2,
+    0.4
+   ]
+  },
+  "forest_floor": {
+   "dry": [
+    0.43,
+    0.53,
+    0.63
+   ],
+   "damp": [
+    0.35,
+    0.45,
+    0.55
+   ],
+   "wet": [
+    0.2,
+    0.35,
+    0.5
+   ],
+   "flooded": [
+    0.15,
+    0.28,
+    0.45
+   ],
+   "frost": [
+    0.1,
+    0.25,
+    0.4
+   ],
+   "snow": [
+    0.1,
+    0.2,
+    0.4
+   ]
+  }
+ },
+ "water": {
+  "asphalt": {
+   "f0": 0,
+   "fc": 0,
+   "kd": 4,
+   "store": 1.9,
+   "porosity": 0.05,
+   "layer": 0.02,
+   "s0": 0.0,
+   "drain": 0.05,
+   "manning": 0.013
+  },
+  "concrete": {
+   "f0": 0,
+   "fc": 0,
+   "kd": 4,
+   "store": 1.9,
+   "porosity": 0.12,
+   "layer": 0.02,
+   "s0": 0.0,
+   "drain": 0.05,
+   "manning": 0.013
+  },
+  "paving_brick": {
+   "f0": 50,
+   "fc": 5,
+   "kd": 4,
+   "store": 2.0,
+   "porosity": 0.08,
+   "layer": 0.02,
+   "s0": 0.0,
+   "drain": 0.05,
+   "manning": 0.013
+  },
+  "tile_glossy": {
+   "f0": 0,
+   "fc": 0,
+   "kd": 4,
+   "store": 0.5,
+   "porosity": 0.01,
+   "layer": 0.02,
+   "s0": 0.0,
+   "drain": 0.05,
+   "manning": 0.013
+  },
+  "epoxy": {
+   "f0": 0,
+   "fc": 0,
+   "kd": 4,
+   "store": 0.5,
+   "porosity": 0.01,
+   "layer": 0.02,
+   "s0": 0.0,
+   "drain": 0.05,
+   "manning": 0.013
+  },
+  "wood": {
+   "f0": 500,
+   "fc": 500,
+   "kd": 4,
+   "store": 0.8,
+   "porosity": 0.5,
+   "layer": 0.02,
+   "s0": 0.0,
+   "drain": 0.05,
+   "manning": 0.013
+  },
+  "metal": {
+   "f0": 0,
+   "fc": 0,
+   "kd": 4,
+   "store": 0.8,
+   "porosity": 0.01,
+   "layer": 0.02,
+   "s0": 0.0,
+   "drain": 0.05,
+   "manning": 0.013
+  },
+  "gravel": {
+   "f0": 1000,
+   "fc": 500,
+   "kd": 4,
+   "store": 4,
+   "porosity": 0.4,
+   "layer": 0.02,
+   "s0": 0.0,
+   "drain": 0.05,
+   "manning": 0.03
+  },
+  "rock": {
+   "f0": 0,
+   "fc": 0,
+   "kd": 4,
+   "store": 2.0,
+   "porosity": 0.05,
+   "layer": 0.02,
+   "s0": 0.0,
+   "drain": 0.05,
+   "manning": 0.013
+  },
+  "dirt": {
+   "f0": 20,
+   "fc": 3.6,
+   "kd": 7,
+   "store": 2.5,
+   "porosity": 0.45,
+   "layer": 0.03,
+   "s0": 0.45,
+   "drain": 0.05,
+   "manning": 0.03
+  },
+  "mud": {
+   "f0": 25,
+   "fc": 0.6,
+   "kd": 4,
+   "store": 5,
+   "porosity": 0.47,
+   "layer": 0.03,
+   "s0": 0.35,
+   "drain": 0.05,
+   "manning": 0.03
+  },
+  "grass": {
+   "f0": 76,
+   "fc": 11,
+   "kd": 4,
+   "store": 3.8,
+   "porosity": 0.46,
+   "layer": 0.03,
+   "s0": 0.4,
+   "drain": 0.05,
+   "manning": 0.15
+  },
+  "leaves": {
+   "f0": 15,
+   "fc": 3.6,
+   "kd": 7,
+   "store": 3,
+   "porosity": 0.9,
+   "layer": 0.02,
+   "s0": 0.0,
+   "drain": 0.05,
+   "manning": 0.4
+  },
+  "sand": {
+   "f0": 127,
+   "fc": 120,
+   "kd": 4,
+   "store": 3,
+   "porosity": 0.437,
+   "layer": 0.03,
+   "s0": 0.02,
+   "drain": 0.05,
+   "manning": 0.02
+  },
+  "packed_gravel": {
+   "f0": 15,
+   "fc": 3.6,
+   "kd": 7,
+   "store": 2.5,
+   "porosity": 0.4,
+   "layer": 0.02,
+   "s0": 0.0,
+   "drain": 0.05,
+   "manning": 0.025
+  },
+  "forest_floor": {
+   "f0": 100,
+   "fc": 60,
+   "kd": 4,
+   "store": 3.8,
+   "porosity": 0.46,
+   "layer": 0.03,
+   "s0": 0.4,
+   "drain": 0.05,
+   "manning": 0.4
+  }
+ },
+ "soil": {
+  "dirt": {
+   "k": 1977225.4,
+   "n": 0.5019,
+   "most": 0.12,
+   "wet": [
+    [
+     0.3,
+     1.2308
+    ],
+    [
+     0.5,
+     0.9231
+    ],
+    [
+     0.75,
+     0.6154
+    ],
+    [
+     0.9,
+     0.3385
+    ],
+    [
+     1.0,
+     0.16
+    ]
+   ],
+   "suck": 2000,
+   "suckWet": [
+    [
+     0.75,
+     0
+    ],
+    [
+     0.9,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  "grass": {
+   "k": 1977225.4,
+   "n": 0.5019,
+   "most": 0.08,
+   "wet": [
+    [
+     0.3,
+     1.0909
+    ],
+    [
+     0.75,
+     0.6818
+    ],
+    [
+     0.9,
+     0.4091
+    ],
+    [
+     1.0,
+     0.2386
+    ]
+   ],
+   "suck": 1000,
+   "suckWet": [
+    [
+     0.75,
+     0
+    ],
+    [
+     0.9,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  "forest_floor": {
+   "k": 1977225.4,
+   "n": 0.5019,
+   "most": 0.08,
+   "wet": [
+    [
+     0.3,
+     1.0909
+    ],
+    [
+     0.75,
+     0.6818
+    ],
+    [
+     0.9,
+     0.4091
+    ],
+    [
+     1.0,
+     0.2386
+    ]
+   ],
+   "suck": 1000,
+   "suckWet": [
+    [
+     0.75,
+     0
+    ],
+    [
+     0.9,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  "mud": {
+   "k": 1210000.0,
+   "n": 1.0,
+   "most": 0.3,
+   "wet": [
+    [
+     0.37,
+     1.0
+    ],
+    [
+     0.5,
+     0.58
+    ],
+    [
+     0.62,
+     0.21
+    ],
+    [
+     0.75,
+     0.09
+    ],
+    [
+     1.0,
+     0.09
+    ]
+   ],
+   "suck": 9000,
+   "suckWet": [
+    [
+     0.4,
+     0
+    ],
+    [
+     0.6,
+     0.5
+    ],
+    [
+     0.75,
+     1
+    ],
+    [
+     1,
+     0.5
+    ]
+   ]
+  },
+  "sand": {
+   "k": 1924476.1,
+   "n": 0.691,
+   "most": 0.12,
+   "loose": 1,
+   "wet": [
+    [
+     0,
+     1.0
+    ],
+    [
+     0.1,
+     2.5
+    ],
+    [
+     0.3,
+     3.0
+    ],
+    [
+     0.6,
+     2.5
+    ],
+    [
+     0.9,
+     1.0
+    ],
+    [
+     1.0,
+     0.6
+    ]
+   ],
+   "suck": 0,
+   "suckWet": null
+  }
+ },
+ "snow": {
+  "cm_per_mm": 1,
+  "fresh": 100,
+  "packed": 450,
+  "k": 395000,
+  "n": 1.6,
+  "wet": 0.75,
+  "wetK": 0.7
+ },
+ "ice": [
+  [
+   -20,
+   0.399
+  ],
+  [
+   -10,
+   0.399
+  ],
+  [
+   -5,
+   0.26
+  ],
+  [
+   -2,
+   0.134
+  ],
+  [
+   0,
+   0.042
+  ]
+ ],
+ "stick": [
+  [
+   -20,
+   1.739
+  ],
+  [
+   -10,
+   1.739
+  ],
+  [
+   -5,
+   2.004
+  ],
+  [
+   -2,
+   3.545
+  ],
+  [
+   0,
+   3.738
+  ]
+ ],
+ "mud": {
+  "reach": 0.03
+ },
+ "wind": {
+  "kappa": 0.4,
+  "z0": 0.03,
+  "cd": 1.0,
+  "fill": 0.8,
+  "leg": 0.11,
+  "gust": [
+   3.1,
+   2.3,
+   1.55
+  ],
+  "length": 25,
+  "shade": 0.8,
+  "reach": 7
+ },
+ "presets": {
+  "breeze": {
+   "vi": "Gió nhẹ, khô",
+   "en": "Dry, light breeze",
+   "wind": 3,
+   "temp": 24
+  },
+  "light_rain": {
+   "vi": "Mưa nhỏ",
+   "en": "Light rain",
+   "rain": 1.5,
+   "minutes": 40,
+   "wind": 5,
+   "temp": 22
+  },
+  "rain": {
+   "vi": "Mưa vừa",
+   "en": "Steady rain",
+   "rain": 5,
+   "minutes": 90,
+   "wind": 8,
+   "temp": 20
+  },
+  "heavy_rain": {
+   "vi": "Mưa to, gió mạnh",
+   "en": "Heavy rain, strong wind",
+   "rain": 20,
+   "minutes": 60,
+   "wind": 13,
+   "temp": 20
+  },
+  "storm": {
+   "vi": "Bão",
+   "en": "Storm",
+   "rain": 60,
+   "minutes": 90,
+   "wind": 20,
+   "temp": 24
+  },
+  "extreme": {
+   "vi": "Siêu bão",
+   "en": "Violent storm",
+   "rain": 120,
+   "minutes": 180,
+   "wind": 30,
+   "temp": 25
+  },
+  "after_rain": {
+   "vi": "Vừa tạnh mưa",
+   "en": "Just after rain",
+   "rain": 20,
+   "minutes": 60,
+   "after": 60,
+   "wind": 2,
+   "temp": 22
+  },
+  "fog": {
+   "vi": "Sương mù",
+   "en": "Fog",
+   "wind": 1,
+   "temp": 12,
+   "fog": 30
+  },
+  "frost": {
+   "vi": "Sương giá",
+   "en": "Hoar frost",
+   "wind": 1,
+   "temp": -3,
+   "frost": 1
+  },
+  "ice": {
+   "vi": "Băng đang tan",
+   "en": "Melting ice",
+   "rain": 2,
+   "minutes": 60,
+   "after": 60,
+   "wind": 6,
+   "temp": 0
+  },
+  "snow": {
+   "vi": "Tuyết rơi",
+   "en": "Snowfall",
+   "rain": 2,
+   "minutes": 60,
+   "snow": 6,
+   "wind": 6,
+   "temp": -6
+  }
+ },
+ "sight": {
+  "rain": [
+   0.000334,
+   0.64
+  ],
+  "snow": 10,
+  "fog": 3.912,
+  "ghost": [
+   0.0015,
+   0.06
+  ],
+  "ghostAt": [
+   10,
+   100
+  ],
+  "near": [
+   0.5,
+   18
+  ],
+  "wet_mm": 1.2,
+  "keep": [
+   [
+    0,
+    0.96
+   ],
+   [
+    45,
+    1
+   ],
+   [
+    60,
+    0.99
+   ],
+   [
+    70,
+    0.92
+   ],
+   [
+    75,
+    0.81
+   ],
+   [
+    80,
+    0.61
+   ],
+   [
+    85,
+    0.29
+   ],
+   [
+    90,
+    0
+   ]
+  ],
+  "drop": 0.0025,
+  "flat": 70,
+  "sound": [
+   331.3,
+   0.606,
+   340
+  ]
+ },
+ "why": {
+  "friction": {
+   "asphalt": {
+    "dry": {
+     "kind": "measured",
+     "source": [
+      "BMS100",
+      "WABIAN",
+      "WONG"
+     ]
+    },
+    "dry_dusty": {
+     "kind": "measured",
+     "source": [
+      "BMS100"
+     ]
+    },
+    "damp": {
+     "kind": "estimate",
+     "source": [
+      "BEAUTRU",
+      "BMS100"
+     ]
+    },
+    "wet": {
+     "kind": "measured",
+     "source": [
+      "PERSSON04",
+      "BMS100",
+      "KANG"
+     ]
+    },
+    "flooded": {
+     "kind": "estimate",
+     "source": [
+      "BMS100",
+      "PERSSON04"
+     ]
+    },
+    "frost": {
+     "kind": "measured",
+     "source": [
+      "ICEASPH",
+      "JAKOBSEN"
+     ]
+    },
+    "snow": {
+     "kind": "measured",
+     "source": [
+      "KANG",
+      "WONG",
+      "HSU"
+     ]
+    }
+   },
+   "concrete": {
+    "dry": {
+     "kind": "measured",
+     "source": [
+      "BMS100"
+     ]
+    },
+    "dry_dusty": {
+     "kind": "measured",
+     "source": [
+      "BMS100"
+     ]
+    },
+    "damp": {
+     "kind": "estimate",
+     "source": [
+      "BEAUTRU",
+      "BMS100"
+     ]
+    },
+    "wet": {
+     "kind": "measured",
+     "source": [
+      "BMS100",
+      "RR"
+     ]
+    },
+    "flooded": {
+     "kind": "estimate",
+     "source": [
+      "BMS100"
+     ]
+    },
+    "frost": {
+     "kind": "estimate",
+     "source": [
+      "ICEASPH",
+      "JAKOBSEN"
+     ]
+    },
+    "snow": {
+     "kind": "measured",
+     "source": [
+      "KANG",
+      "WONG",
+      "HSU"
+     ]
+    }
+   },
+   "paving_brick": {
+    "dry": {
+     "kind": "measured",
+     "source": [
+      "BMS100"
+     ]
+    },
+    "dry_dusty": {
+     "kind": "measured",
+     "source": [
+      "BMS100"
+     ]
+    },
+    "damp": {
+     "kind": "estimate",
+     "source": [
+      "BEAUTRU",
+      "BMS100"
+     ]
+    },
+    "wet": {
+     "kind": "measured",
+     "source": [
+      "BMS100",
+      "KANG"
+     ]
+    },
+    "flooded": {
+     "kind": "estimate",
+     "source": [
+      "BMS100"
+     ]
+    },
+    "frost": {
+     "kind": "estimate",
+     "source": [
+      "JAKOBSEN",
+      "ICEASPH"
+     ]
+    },
+    "snow": {
+     "kind": "measured",
+     "source": [
+      "KANG",
+      "HSU"
+     ]
+    }
+   },
+   "tile_glossy": {
+    "dry": {
+     "kind": "measured",
+     "source": [
+      "TILE21",
+      "BMS100",
+      "WABIAN"
+     ]
+    },
+    "dry_dusty": {
+     "kind": "measured",
+     "source": [
+      "BMS100"
+     ]
+    },
+    "damp": {
+     "kind": "estimate",
+     "source": [
+      "TILE21",
+      "BMS100"
+     ]
+    },
+    "wet": {
+     "kind": "measured",
+     "source": [
+      "TILE21",
+      "BMS100"
+     ]
+    },
+    "flooded": {
+     "kind": "estimate",
+     "source": [
+      "BMS100"
+     ]
+    },
+    "frost": {
+     "kind": "estimate",
+     "source": [
+      "JAKOBSEN",
+      "HSU"
+     ]
+    },
+    "snow": {
+     "kind": "estimate",
+     "source": [
+      "HSU"
+     ]
+    }
+   },
+   "epoxy": {
+    "dry": {
+     "kind": "measured",
+     "source": [
+      "BMS100"
+     ]
+    },
+    "dry_dusty": {
+     "kind": "measured",
+     "source": [
+      "BMS100"
+     ]
+    },
+    "damp": {
+     "kind": "estimate",
+     "source": [
+      "BMS100"
+     ]
+    },
+    "wet": {
+     "kind": "measured",
+     "source": [
+      "BMS100"
+     ]
+    },
+    "flooded": {
+     "kind": "estimate",
+     "source": [
+      "BMS100"
+     ]
+    },
+    "frost": {
+     "kind": "estimate",
+     "source": [
+      "JAKOBSEN"
+     ]
+    },
+    "snow": {
+     "kind": "estimate",
+     "source": [
+      "HSU"
+     ]
+    }
+   },
+   "wood": {
+    "dry": {
+     "kind": "measured",
+     "source": [
+      "BMS100",
+      "WABIAN"
+     ]
+    },
+    "dry_dusty": {
+     "kind": "measured",
+     "source": [
+      "BMS100"
+     ]
+    },
+    "damp": {
+     "kind": "estimate",
+     "source": [
+      "BMS100"
+     ]
+    },
+    "wet": {
+     "kind": "measured",
+     "source": [
+      "BMS100"
+     ]
+    },
+    "flooded": {
+     "kind": "estimate",
+     "source": [
+      "BMS100"
+     ]
+    },
+    "frost": {
+     "kind": "estimate",
+     "source": [
+      "JAKOBSEN"
+     ]
+    },
+    "snow": {
+     "kind": "estimate",
+     "source": [
+      "HSU",
+      "WONG"
+     ]
+    }
+   },
+   "metal": {
+    "dry": {
+     "kind": "measured",
+     "source": [
+      "BMS100",
+      "WABIAN"
+     ]
+    },
+    "dry_dusty": {
+     "kind": "measured",
+     "source": [
+      "BMS100"
+     ]
+    },
+    "damp": {
+     "kind": "estimate",
+     "source": [
+      "BMS100"
+     ]
+    },
+    "wet": {
+     "kind": "measured",
+     "source": [
+      "BMS100",
+      "KANG"
+     ]
+    },
+    "flooded": {
+     "kind": "estimate",
+     "source": [
+      "BMS100"
+     ]
+    },
+    "frost": {
+     "kind": "estimate",
+     "source": [
+      "JAKOBSEN"
+     ]
+    },
+    "snow": {
+     "kind": "measured",
+     "source": [
+      "KANG",
+      "HSU"
+     ]
+    }
+   },
+   "gravel": {
+    "dry": {
+     "kind": "tyre",
+     "source": [
+      "WONG"
+     ]
+    },
+    "damp": {
+     "kind": "estimate",
+     "source": [
+      "WONG"
+     ]
+    },
+    "wet": {
+     "kind": "estimate",
+     "source": [
+      "WONG"
+     ]
+    },
+    "flooded": {
+     "kind": "estimate",
+     "source": [
+      "WONG"
+     ]
+    },
+    "frost": {
+     "kind": "estimate",
+     "source": [
+      "JAKOBSEN",
+      "WONG"
+     ]
+    },
+    "snow": {
+     "kind": "tyre",
+     "source": [
+      "WONG"
+     ]
+    }
+   },
+   "rock": {
+    "dry": {
+     "kind": "measured",
+     "source": [
+      "WABIAN",
+      "BMS100"
+     ]
+    },
+    "dry_dusty": {
+     "kind": "measured",
+     "source": [
+      "BMS100"
+     ]
+    },
+    "damp": {
+     "kind": "estimate",
+     "source": [
+      "BMS100"
+     ]
+    },
+    "wet": {
+     "kind": "measured",
+     "source": [
+      "BMS100"
+     ]
+    },
+    "flooded": {
+     "kind": "estimate",
+     "source": [
+      "BMS100"
+     ]
+    },
+    "wet_mossy": {
+     "kind": "estimate",
+     "source": []
+    },
+    "frost": {
+     "kind": "estimate",
+     "source": [
+      "JAKOBSEN"
+     ]
+    },
+    "snow": {
+     "kind": "measured",
+     "source": [
+      "KANG",
+      "HSU"
+     ]
+    }
+   },
+   "dirt": {
+    "dry": {
+     "kind": "tyre",
+     "source": [
+      "WONG",
+      "MANUWA"
+     ]
+    },
+    "damp": {
+     "kind": "measured",
+     "source": [
+      "MANUWA"
+     ]
+    },
+    "wet": {
+     "kind": "tyre",
+     "source": [
+      "WONG",
+      "MANUWA"
+     ]
+    },
+    "flooded": {
+     "kind": "estimate",
+     "source": [
+      "WONG",
+      "MANUWA"
+     ]
+    },
+    "frost": {
+     "kind": "estimate",
+     "source": [
+      "JAKOBSEN"
+     ]
+    },
+    "snow": {
+     "kind": "tyre",
+     "source": [
+      "WONG"
+     ]
+    }
+   },
+   "mud": {
+    "dry": {
+     "kind": "measured",
+     "source": [
+      "MANUWA"
+     ]
+    },
+    "damp": {
+     "kind": "measured",
+     "source": [
+      "MANUWA"
+     ]
+    },
+    "wet": {
+     "kind": "estimate",
+     "source": [
+      "MANUWA",
+      "WONG"
+     ]
+    },
+    "flooded": {
+     "kind": "estimate",
+     "source": [
+      "CHENMUD"
+     ]
+    },
+    "frost": {
+     "kind": "estimate",
+     "source": [
+      "JAKOBSEN"
+     ]
+    },
+    "snow": {
+     "kind": "estimate",
+     "source": [
+      "WONG"
+     ]
+    }
+   },
+   "grass": {
+    "dry": {
+     "kind": "measured",
+     "source": [
+      "WABIAN"
+     ]
+    },
+    "damp": {
+     "kind": "estimate",
+     "source": [
+      "WABIAN"
+     ]
+    },
+    "wet": {
+     "kind": "estimate",
+     "source": [
+      "WABIAN"
+     ]
+    },
+    "flooded": {
+     "kind": "estimate",
+     "source": []
+    },
+    "frost": {
+     "kind": "estimate",
+     "source": []
+    },
+    "snow": {
+     "kind": "estimate",
+     "source": [
+      "WONG"
+     ]
+    }
+   },
+   "leaves": {
+    "dry": {
+     "kind": "estimate",
+     "source": [
+      "FORD"
+     ]
+    },
+    "damp": {
+     "kind": "estimate",
+     "source": [
+      "FORD"
+     ]
+    },
+    "wet": {
+     "kind": "measured",
+     "source": [
+      "FORD"
+     ]
+    },
+    "flooded": {
+     "kind": "estimate",
+     "source": [
+      "FORD"
+     ]
+    },
+    "frost": {
+     "kind": "estimate",
+     "source": []
+    },
+    "snow": {
+     "kind": "estimate",
+     "source": [
+      "WONG"
+     ]
+    }
+   },
+   "sand": {
+    "dry": {
+     "kind": "estimate",
+     "source": [
+      "MANUWA"
+     ]
+    },
+    "damp": {
+     "kind": "estimate",
+     "source": [
+      "MANUWA"
+     ]
+    },
+    "wet": {
+     "kind": "estimate",
+     "source": [
+      "MANUWA"
+     ]
+    },
+    "flooded": {
+     "kind": "estimate",
+     "source": []
+    },
+    "frost": {
+     "kind": "estimate",
+     "source": []
+    },
+    "snow": {
+     "kind": "estimate",
+     "source": [
+      "WONG"
+     ]
+    }
+   },
+   "packed_gravel": {
+    "dry": {
+     "kind": "tyre",
+     "source": [
+      "WONG"
+     ]
+    },
+    "damp": {
+     "kind": "estimate",
+     "source": [
+      "WONG"
+     ]
+    },
+    "wet": {
+     "kind": "estimate",
+     "source": [
+      "WONG"
+     ]
+    },
+    "flooded": {
+     "kind": "estimate",
+     "source": [
+      "WONG"
+     ]
+    },
+    "frost": {
+     "kind": "estimate",
+     "source": [
+      "JAKOBSEN",
+      "WONG"
+     ]
+    },
+    "snow": {
+     "kind": "tyre",
+     "source": [
+      "WONG"
+     ]
+    }
+   },
+   "forest_floor": {
+    "dry": {
+     "kind": "measured",
+     "source": [
+      "WABIAN"
+     ]
+    },
+    "damp": {
+     "kind": "estimate",
+     "source": [
+      "WABIAN"
+     ]
+    },
+    "wet": {
+     "kind": "estimate",
+     "source": [
+      "WABIAN"
+     ]
+    },
+    "flooded": {
+     "kind": "estimate",
+     "source": []
+    },
+    "frost": {
+     "kind": "estimate",
+     "source": []
+    },
+    "snow": {
+     "kind": "estimate",
+     "source": [
+      "WONG"
+     ]
+    }
+   }
+  },
+  "choices": "s0, layer, drain, most, dries, shade, reach, fill, leg, wetK and the firm soil of dirt and grass are choices of ours, not measurements. Everything else comes from the sources below; research/NOTES.md says how well each is known.",
+  "dries": "mm/h under clouds without wind; from an energy balance, no measurement found",
+  "wind": "gust: spread along, across and up in units of u*, along = 1.3 times the textbook value to match measurements at 1.75 m (TURB)"
+ },
+ "sources": [
+  {
+   "id": "BMS100",
+   "title": "Sigler 1943, Relative slipperiness of floor and deck surfaces, NBS Report BMS100",
+   "url": "https://nvlpubs.nist.gov/nistpubs/Legacy/BMS/nbsbuildingmaterialsstructures100.pdf",
+   "where": "Table 1, pp. 4-7, rubber heel columns",
+   "seen": "opened",
+   "licence": "US government work, public domain"
+  },
+  {
+   "id": "WABIAN",
+   "title": "Brandao et al., Material recognition CNNs and hierarchical planning for biped robot locomotion on slippery terrain",
+   "url": "https://arxiv.org/abs/1706.08685",
+   "where": "Table I",
+   "seen": "opened",
+   "licence": "not checked"
+  },
+  {
+   "id": "WONG",
+   "title": "Tyre friction table quoting Wong, Theory of Ground Vehicles, 2nd ed., p. 26 (second-hand)",
+   "url": "https://hpwizard.com/tire-friction-coefficient.html",
+   "where": "tables on the page",
+   "seen": "opened",
+   "licence": "not checked"
+  },
+  {
+   "id": "BEAUTRU",
+   "title": "Beautru et al. 2012, Influence of thin water film on skid resistance (SURF 2012)",
+   "url": "https://vtechworks.lib.vt.edu/server/api/core/bitstreams/1b0cd260-5201-4d92-a645-03c9ce7a5e91/content",
+   "where": "Fig. 10a, Fig. 14, critical depth table",
+   "seen": "opened",
+   "licence": "not checked"
+  },
+  {
+   "id": "PERSSON04",
+   "title": "Persson et al. 2004, Sealing is at the origin of rubber slipping on wet roads",
+   "url": "https://ar5iv.labs.arxiv.org/html/cond-mat/0412045",
+   "where": "text and wet/dry figures",
+   "seen": "opened",
+   "licence": "not checked"
+  },
+  {
+   "id": "KANG",
+   "title": "Kim and Kang, Skid resistance of sidewalk in wet, sludgy and snowy conditions (PIARC 2014, paper 203)",
+   "url": "https://proceedings-andorra2014.piarc.org/content/actes/203_eng.pdf",
+   "where": "Tables 1-5, pendulum values",
+   "seen": "opened",
+   "licence": "not checked"
+  },
+  {
+   "id": "ICEASPH",
+   "title": "Experimental study on wet skid resistance of asphalt pavements in icy conditions",
+   "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6515379/",
+   "where": "pendulum values with 1 mm ice",
+   "seen": "opened",
+   "licence": "open access at PMC; exact licence not checked"
+  },
+  {
+   "id": "JAKOBSEN",
+   "title": "Jakobsen et al. 2023, Dynamic and static friction of elastomer footwear blocks on ice, Tribology Int. 178, 108064",
+   "url": "https://doi.org/10.1016/j.triboint.2022.108064",
+   "where": "Tables 3-6, material RU; read as the Aalborg University PDF",
+   "seen": "opened",
+   "licence": "CC BY"
+  },
+  {
+   "id": "FEKR",
+   "title": "Winter boots on cold and melting ice, SATRA STM603",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7825554",
+   "where": "Table 3",
+   "seen": "opened",
+   "licence": "open access at PMC; exact licence not checked"
+  },
+  {
+   "id": "HSU",
+   "title": "Winter footwear on snow and ice: walking on a slope, and a bench slip test",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4917907",
+   "where": "results: largest slope walked and bench friction",
+   "seen": "opened",
+   "licence": "open access at PMC; exact licence not checked"
+  },
+  {
+   "id": "CLARKE",
+   "title": "Clarke et al. 2015, Understanding the friction measured by standardised test methodologies",
+   "url": "https://eprints.whiterose.ac.uk/id/eprint/90813/",
+   "where": "Table 1",
+   "seen": "opened",
+   "licence": "not checked"
+  },
+  {
+   "id": "RR",
+   "title": "RunRepeat lab guide, hiking shoes, SATRA TM144 on wet concrete, 500 N",
+   "url": "https://runrepeat.com/guides/best-high-traction-hiking-shoes",
+   "where": "0.65-0.84, mean about 0.68",
+   "seen": "opened",
+   "licence": "not checked"
+  },
+  {
+   "id": "TILE21",
+   "title": "SBR sliders on ceramic tiles, 90 kPa, dry and wet",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8624764",
+   "where": "Table 2",
+   "seen": "opened",
+   "licence": "open access at PMC; exact licence not checked"
+  },
+  {
+   "id": "WALKCOF",
+   "title": "Walking and slip-resistance study with measured friction",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4246531",
+   "where": "text: about 0.4 needed",
+   "seen": "opened",
+   "licence": "open access at PMC; exact licence not checked"
+  },
+  {
+   "id": "MANUWA",
+   "title": "Manuwa 2012, Effect of moisture content on rubber, steel and PTFE sliding on textured soils, Modern Applied Science 6(4)",
+   "url": "https://ccsenet.org/journal/index.php/mas/article/view/13934",
+   "where": "article 13934, Figs 1-3, read off the plots",
+   "seen": "opened",
+   "licence": "not checked"
+  },
+  {
+   "id": "FORD",
+   "title": "Ford Europe press article 2018-11, leaves on a test track",
+   "url": "https://fordeurope.blogspot.com/2018/11/how-slippery-are-autumn-leaves.html",
+   "where": "text: 0.3-0.4; press, not a paper",
+   "seen": "opened",
+   "licence": "not checked"
+  },
+  {
+   "id": "SWMM",
+   "title": "US EPA Storm Water Management Model, reference tables",
+   "url": "https://usepa.github.io/SWMM-GUI/de/d22/reference.html",
+   "where": "soil characteristics, depression storage, Horton notes",
+   "seen": "opened",
+   "licence": "US government work, public domain"
+  },
+  {
+   "id": "ZEMKE",
+   "title": "Zemke 2016, Runoff and soil erosion assessment on forest roads (Hydrology 3(3), 25)",
+   "url": "https://www.mdpi.com/2306-5338/3/3/25",
+   "where": "section 3.1: runoff share at 45 mm/h, 3 x 30 min",
+   "seen": "opened",
+   "licence": "MDPI, CC BY"
+  },
+  {
+   "id": "PICPREV",
+   "title": "Review of permeable block paving, Brunel repository 2438/33751",
+   "url": "https://bura.brunel.ac.uk/handle/2438/33751",
+   "where": "50 mm/h after 20 years",
+   "seen": "snippet",
+   "licence": "not checked"
+  },
+  {
+   "id": "LILITTER",
+   "title": "Li et al. 2013, Study on hydrological functions of litter layers in North China, PLoS ONE",
+   "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3728107/",
+   "where": "storage tables",
+   "seen": "opened",
+   "licence": "PLoS ONE, CC BY"
+  },
+  {
+   "id": "CHENMUD",
+   "title": "Chen, Yi, Shan 2024, A reduced-order resistive force model for robotic foot-mud interactions",
+   "url": "https://arxiv.org/abs/2403.02617",
+   "where": "Table I",
+   "seen": "opened",
+   "licence": "not checked"
+  },
+  {
+   "id": "ADHESION",
+   "title": "Soil-rubber adhesion against moisture, Coatings 15(4), 375",
+   "url": "https://www.mdpi.com/2079-6412/15/4/375",
+   "where": "peak adhesion against moisture",
+   "seen": "opened",
+   "licence": "CC BY"
+  },
+  {
+   "id": "MUDSUCTION",
+   "title": "Morphing foot for mud, arXiv 2604.12006",
+   "url": "https://arxiv.org/abs/2604.12006",
+   "where": "suction against support force",
+   "seen": "opened",
+   "licence": "CC BY-NC-ND 4.0"
+  },
+  {
+   "id": "KTCCBR",
+   "title": "Kentucky Transportation Center KTC-06-13/SPR270-03-1F, stabilised and untreated subgrades",
+   "url": "https://rosap.ntl.bts.gov/view/dot/21649/dot_21649_DS1.pdf",
+   "where": "executive summary and Figs 4-5: CBR 11.5 unsoaked, 3.0 soaked",
+   "seen": "opened",
+   "licence": "not checked"
+  },
+  {
+   "id": "UTMCBR",
+   "title": "Soaked and unsoaked CBR of sand with clay and gravel, Malaysian J. Civil Eng.",
+   "url": "https://journals.utm.my/mjce/article/download/15712/7199/47725",
+   "where": "35.7 -> 15 -> 12.2 -> 8.6",
+   "seen": "snippet",
+   "licence": "not checked"
+  },
+  {
+   "id": "MEPDG",
+   "title": "AASHTO MEPDG modulus-moisture sigmoid",
+   "url": "https://rosap.ntl.bts.gov/view/dot/89731",
+   "where": "coefficients fine a=-0.5934 b=0.4 k=6.1324, coarse a=-0.3123 b=0.3 k=6.8157; not found in the report I opened",
+   "seen": "memory",
+   "licence": "not checked"
+  },
+  {
+   "id": "SMSP",
+   "title": "ERDC TN-16-1, soil moisture strength prediction, lean clay",
+   "url": "https://apps.dtic.mil/sti/pdfs/AD1006483.pdf",
+   "where": "RCI = exp(15.506 - 3.530 ln MC)",
+   "seen": "snippet",
+   "licence": "not checked"
+  },
+  {
+   "id": "VANAPALLI",
+   "title": "Bearing capacity of unsaturated sandy soil, Mohamed and Vanapalli",
+   "url": "",
+   "where": "5-7 times the saturated value at 2-6 kPa suction; no page opened",
+   "seen": "snippet",
+   "licence": "not checked"
+  },
+  {
+   "id": "SANDSUCTION",
+   "title": "Plate tests (150 mm) on saturated and unsaturated soil",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8950206",
+   "where": "Table 1: 593/617 kPa saturated, 879-2095 kPa with a lowered water table",
+   "seen": "opened",
+   "licence": "open access at PMC; exact licence not checked"
+  },
+  {
+   "id": "FALL",
+   "title": "Fall et al. 2014, Sliding friction on wet and dry sand, PRL 112, 175502",
+   "url": "https://physics.aps.org/articles/v7/s51",
+   "where": "direction only: a little water helps, too much does not",
+   "seen": "snippet",
+   "licence": "not checked"
+  },
+  {
+   "id": "TURF",
+   "title": "Penn State, How to measure and manage surface hardness on natural turf",
+   "url": "https://plantscience.psu.edu/research/centers/ssrc/resources/surface-hardness-natural-turf-guide.pdf",
+   "where": "dry soil gives the hardest turf; no curve",
+   "seen": "opened",
+   "licence": "not checked"
+  },
+  {
+   "id": "SNOWDENS",
+   "title": "UBC ATSC 113, new snow density",
+   "url": "https://www.eoas.ubc.ca/courses/atsc113/snow/met_concepts/07-met_concepts/07b-newly-fallen-snow-density/",
+   "where": "30-300 kg/m3 for new snow",
+   "seen": "opened",
+   "licence": "not checked"
+  },
+  {
+   "id": "SHENVI",
+   "title": "Shenvi, Sandu, Untaroiu 2022, Review of compressed snow mechanics, J. Terramechanics 100",
+   "url": "https://par.nsf.gov/servlets/purl/10390372",
+   "where": "introduction: 70-150 new, 370-560 compacted, 917 ice",
+   "seen": "opened",
+   "licence": "not checked"
+  },
+  {
+   "id": "SNOWSHEAR",
+   "title": "The Cryosphere 20, 4401 (2026), direct shear of natural and machine-made snow",
+   "url": "https://tc.copernicus.org/articles/20/4401/2026/",
+   "where": "section 3.2.1",
+   "seen": "opened",
+   "licence": "not checked"
+  },
+  {
+   "id": "WONGSNOW",
+   "title": "Wong, Theory of Ground Vehicles, terrain value table (snow rows)",
+   "url": "",
+   "where": "from memory, book not opened",
+   "seen": "memory",
+   "licence": "not checked"
+  },
+  {
+   "id": "WISDOT",
+   "title": "Wisconsin DOT 0092-23-02 final report, spring thaw stiffness",
+   "url": "https://wisconsindot.gov/documents2/research/0092-23-02-final-report.pdf",
+   "where": "2.8-4.8 times frozen; subgrade 40 % in thaw",
+   "seen": "snippet",
+   "licence": "not checked"
+  },
+  {
+   "id": "TRB1949",
+   "title": "Highway Research Board Special Report 2, Minnesota bearing tests",
+   "url": "https://onlinepubs.trb.org/Onlinepubs/sr/sr2/sr2-025.pdf",
+   "where": "about 50 % loss in spring",
+   "seen": "snippet",
+   "licence": "not checked"
+  },
+  {
+   "id": "WMORAIN",
+   "title": "WMO community, rain intensity terms",
+   "url": "https://community.wmo.int/node/36998",
+   "where": "node 36998: heavy rain > 4, heavy showers > 10, violent > 50 mm/h",
+   "seen": "opened",
+   "licence": "not checked"
+  },
+  {
+   "id": "RAINSCALE",
+   "title": "Common rain scale 2.5 / 7.6 / 50 mm/h",
+   "url": "",
+   "where": "search result lines only",
+   "seen": "snippet",
+   "licence": "not checked"
+  },
+  {
+   "id": "AMSDRIZZLE",
+   "title": "AMS Glossary, drizzle and rain",
+   "url": "https://glossary.ametsoc.org/",
+   "where": "0.5 mm limit",
+   "seen": "snippet",
+   "licence": "not checked"
+  },
+  {
+   "id": "KTTV",
+   "title": "Vietnamese forecast classes, article on daibieunhandan.vn",
+   "url": "https://daibieunhandan.vn/hoi-dap-ve-cac-hien-tuong-khi-tuong-thuy-van-10141405.html",
+   "where": "article 10141405",
+   "seen": "opened",
+   "licence": "not checked"
+  },
+  {
+   "id": "MARSHALL",
+   "title": "Marshall and Palmer 1948 drop size law",
+   "url": "",
+   "where": "several search results agree",
+   "seen": "snippet",
+   "licence": "not checked"
+  },
+  {
+   "id": "ATLAS",
+   "title": "Atlas et al. 1973 fall speed fit",
+   "url": "",
+   "where": "several search results agree",
+   "seen": "snippet",
+   "licence": "not checked"
+  },
+  {
+   "id": "BEAUFORT",
+   "title": "Beaufort scale, Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/Beaufort_scale",
+   "where": "table and formula",
+   "seen": "opened",
+   "licence": "CC BY-SA"
+  },
+  {
+   "id": "ROUGHNESS",
+   "title": "Roughness length, Wikipedia (Davenport classes)",
+   "url": "https://en.wikipedia.org/wiki/Roughness_length",
+   "where": "table",
+   "seen": "opened",
+   "licence": "CC BY-SA"
+  },
+  {
+   "id": "TURB",
+   "title": "Observation of the atmospheric surface layer at 1.75 m, arXiv 1902.07445",
+   "url": "https://arxiv.org/abs/1902.07445",
+   "where": "section III",
+   "seen": "opened",
+   "licence": "not checked"
+  },
+  {
+   "id": "ESDU",
+   "title": "ESDU length scale formula",
+   "url": "",
+   "where": "from memory",
+   "seen": "memory",
+   "licence": "not checked"
+  },
+  {
+   "id": "PERSON",
+   "title": "J. Appl. Physiol. 137, 616-628 (2024), drag of walking and running people",
+   "url": "https://doi.org/10.1152/japplphysiol.00253.2024",
+   "where": "Fig. 4",
+   "seen": "opened",
+   "licence": "not checked"
+  },
+  {
+   "id": "LISA",
+   "title": "Kilic et al. 2021, LISA",
+   "url": "https://arxiv.org/abs/2107.07004",
+   "where": "Eq. 6, after Ulbrich and Atlas",
+   "seen": "opened",
+   "licence": "not checked"
+  },
+  {
+   "id": "GOODIN",
+   "title": "Goodin et al. 2019, Predicting the influence of rain on LIDAR, Electronics 8(1), 89",
+   "url": "https://www.mdpi.com/2079-9292/8/1/89",
+   "where": "main equations",
+   "seen": "opened",
+   "licence": "CC BY"
+  },
+  {
+   "id": "LIDARMEAS",
+   "title": "Measuring the influence of environmental conditions on automotive lidar sensors",
+   "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9315550/",
+   "where": "false-return and range results",
+   "seen": "opened",
+   "licence": "open access at PMC; exact licence not checked"
+  },
+  {
+   "id": "KOSCH",
+   "title": "Koschmieder visibility relation",
+   "url": "",
+   "where": "from memory",
+   "seen": "memory",
+   "licence": "not checked"
+  },
+  {
+   "id": "SNOWEXT",
+   "title": "Laser attenuation in falling snow, Opt. Eng. 60(9) 094102",
+   "url": "https://doi.org/10.1117/1.OE.60.9.094102",
+   "where": "abstract line",
+   "seen": "snippet",
+   "licence": "not checked"
+  },
+  {
+   "id": "HAHNER",
+   "title": "Hahner et al. 2022, LiDAR snowfall simulation (CVPR)",
+   "url": "https://openaccess.thecvf.com/content/CVPR2022/html/Hahner_LiDAR_Snowfall_Simulation_for_Robust_3D_Object_Detection_CVPR_2022_paper.html",
+   "where": "section 3.1, Eqs 12-17, Fig. 5; texture depths from their code",
+   "seen": "opened",
+   "licence": "code CC BY-NC 4.0: use the formula, do not copy the code"
+  },
+  {
+   "id": "D435",
+   "title": "Field test of a depth camera, arXiv 2011.01022",
+   "url": "https://arxiv.org/abs/2011.01022",
+   "where": "result line",
+   "seen": "snippet",
+   "licence": "not checked"
+  },
+  {
+   "id": "STTOF",
+   "title": "ST community forum, water on the VL53L1X cover glass",
+   "url": "https://community.st.com/imaging-sensors-49/condensed-humidity-will-affect-time-of-flight-sensors-readings-10140",
+   "where": "staff answers",
+   "seen": "snippet",
+   "licence": "not checked"
+  },
+  {
+   "id": "TIULTRA",
+   "title": "TI ultrasonic sensing notes",
+   "url": "",
+   "where": "search result lines only",
+   "seen": "snippet",
+   "licence": "not checked"
+  },
+  {
+   "id": "RMA",
+   "title": "Kumar et al. 2021, RMA",
+   "url": "https://ar5iv.labs.arxiv.org/html/2107.04034",
+   "where": "range table",
+   "seen": "opened",
+   "licence": "not checked"
+  },
+  {
+   "id": "WTW",
+   "title": "Margolis and Agrawal 2022, Walk These Ways",
+   "url": "https://ar5iv.labs.arxiv.org/html/2212.03238",
+   "where": "Table 6",
+   "seen": "opened",
+   "licence": "not checked"
+  },
+  {
+   "id": "LEGGED",
+   "title": "legged_gym documentation",
+   "url": "",
+   "where": "search result lines only",
+   "seen": "snippet",
+   "licence": "not checked"
+  },
+  {
+   "id": "RAIBO",
+   "title": "Choi et al. 2023, Science Robotics",
+   "url": "",
+   "where": "search result line only",
+   "seen": "snippet",
+   "licence": "not checked"
+  }
+ ]
+}

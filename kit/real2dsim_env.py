@@ -4,6 +4,7 @@
   python real2dsim_env.py --view          the same in a window
   python real2dsim_env.py --policy my.onnx --speed 0.5 [--view]
   python real2dsim_env.py --soil medium   ground that gives way (firm or medium, off by default)
+  python real2dsim_env.py --weather storm mild to extreme, see real2dsim_weather.py
   python real2dsim_env.py --sensor vl53   a simulated sensor on the robot (ten of them, see real2dsim_sensors.py)
 
 Another robot: in the Robot panel of the web page press "Save files for MuJoCo", then put the files in this folder. Legs, wheels, your own or one of the ready ones.
@@ -14,7 +15,9 @@ Ground shape is measured, friction is an estimate: change it with Env(friction=.
 Env(soil="firm") lets the feet sink in. The depth is a level you choose, not something measured on this ground: see class Soil.
 reset() sets the robot down as the web page does: tilted along the slope, feet under its weight. env.still is the action that keeps it like that. An action of
 zeros is the standing pose for level ground: on a steep slope the robot falls over with it.
-Env(sensor="mid360") puts a simulated sensor on the robot, env.sense is its last reading. obs() stays the same with and without one."""
+Env(sensor="mid360") puts a simulated sensor on the robot, env.sense is its last reading. obs() stays the same with and without one.
+Env(weather="storm") rains, freezes and blows: grip, puddles, soft ground and wind, see real2dsim_weather.py. env.now is what the robot meets at the moment.
+Env(weather="random:0.7") draws new weather at every reset(), 0 = mild, 1 = extreme. The simulated sensors feel the weather as well."""
 import argparse, json, time
 from pathlib import Path
 
@@ -34,6 +37,7 @@ class Soil:
     With medium the web page and this file can differ: at 2 of 12 places by 11 and 12 % in depth, most likely because they run different MuJoCo versions."""
     LEVELS = {"firm": (1977225.4, 0.5019), "medium": (1924476.1, 0.6910)}  # k in Pa/m^n, n
     FINE, EVERY, TAU, VMAX, VMIN = 3, 2, 0.02, 0.15, 0.02
+    shin = None
 
     @staticmethod
     def finer(z, r=FINE):
@@ -68,7 +72,7 @@ class Soil:
         y = np.maximum(0, z - (r - np.sqrt(np.maximum(0, r * r - x * x)))) ** self.n * 2 * np.pi * x
         return float(((y[1:] + y[:-1]) / 2 * np.diff(x)).sum())
 
-    def law(self, f, force):
+    def law(self, f, force, i=None, j=None):  # i, j: the cell, for ground that is not the same everywhere (real2dsim_weather.py)
         return float(np.interp(force / self.k, self.cap[f], self.zz))
 
     def source_z(self, x, y):
@@ -93,6 +97,9 @@ class Soil:
                 if a >= 0:
                     now[f] += abs(R[2] * d.efc_force[a] + (R[5] * d.efc_force[a + 1] + R[8] * d.efc_force[a + 2] if q.dim > 1 else 0))
                 pen[f] = max(pen[f], -q.dist * abs(R[2]))
+            elif f >= 0 and self.shin:
+                self.side(f, q)
+        self.now = now
         self.sink(now, pen, d.geom_xpos)
 
     def sink(self, now, pen, at):  # feet pushing with now[f], pen[f] deep in the surface, at at[f]
@@ -104,7 +111,7 @@ class Soil:
             i, j = int(np.floor(v + 0.5)), int(np.floor(u + 0.5))
             if not (2 <= i < self.nr - 2 and 2 <= j < self.nc - 2) or force <= 1e-3 or now[f] <= 0 or pen[f] <= 0:
                 continue
-            deep, want = self.source_z(x, y) - (z - r), self.law(f, force)
+            deep, want = self.source_z(x, y) - (z - r), self.law(f, force, i, j)
             if want > deep:  # never far away from the foot, never stuck behind a stiff contact
                 go = min((want - deep) * self.dt / self.TAU, self.VMAX * self.dt, max(0.4 * pen[f], self.VMIN * self.dt))
                 self.press(i, j, u, v, z - r + pen[f] - go, r)
@@ -194,9 +201,20 @@ class Env:
     ACTION_SCALE = 0.25  # target angle = standing angle + 0.25 * action
     WHEEL_SCALE = 5.0    # target speed of a wheel = 5 * action, rad/s
 
-    def __init__(self, folder=HERE, friction=None, seed=0, soil=None, sensor=None):
+    def __init__(self, folder=HERE, friction=None, seed=0, soil=None, sensor=None, weather=None, surface=None):
         self.folder = folder = Path(folder)
-        self.sensor = self.sense = None
+        if weather is not None and (soil is not None or friction is not None):
+            raise ValueError("weather brings its own grip and its own soft ground: leave friction and soil out (weather has grip from 0 to 1)")
+        self.rng, self.wet, self.level = np.random.default_rng(seed), None, None
+        if weather is not None:
+            from real2dsim_weather import level_of, random_weather
+            self.level = level_of(weather)
+            weather = weather if self.level is None else random_weather(self.level, self.rng)
+        self.build(friction, seed, soil, sensor, weather, surface)
+
+    def build(self, friction, seed, soil, sensor, weather, surface):
+        folder, self.building = self.folder, True
+        self.sensor = self.sense = self.weather = None
         self.robot = json.loads((folder / "robot.json").read_text(encoding="utf-8"))
         self.ground = json.loads((folder / "ground.json").read_text(encoding="utf-8"))
         scene = folder / "scene.xml"
@@ -209,6 +227,8 @@ class Env:
             (folder / "ground_fine.hf").write_bytes(np.array(fine.shape, "<i4").tobytes() + fine.astype("<f4").tobytes())
             scene = folder / "scene_soft.xml"
             scene.write_text((folder / "scene.xml").read_text(encoding="utf-8").replace('file="ground.hf"', 'file="ground_fine.hf"'), encoding="utf-8")
+        elif weather is not None:
+            scene = self.cover(weather, surface)
         self.m = mujoco.MjModel.from_xml_path(str(scene))
         self.d = mujoco.MjData(self.m)
         self.trial = mujoco.MjData(self.m)  # to try poses on
@@ -220,7 +240,6 @@ class Env:
                 js = [j for j in range(self.m.body_jntadr[c], self.m.body_jntadr[c] + self.m.body_jntnum[c]) if self.m.jnt_type[j] != mujoco.mjtJoint.mjJNT_FREE] + js
                 c = int(self.m.body_parentid[c])
             self.legs.append((b, np.array(f["at"], float), js))
-        self.rng = np.random.default_rng(seed)
         self.stand = np.array([j["stand"] for j in self.robot["joints"]])
         self.n = len(self.stand)
         self.wheel = np.array(["drive" in j for j in self.robot["joints"]])
@@ -229,7 +248,7 @@ class Env:
         h = self.m.hfield("ground")
         nr, nc, a = int(h.nrow[0]), int(h.ncol[0]), int(h.adr[0])
         self.z = self.m.hfield_data[a:a + nr * nc].reshape(nr, nc) * h.size[2] + self.m.geom("ground").pos[2]
-        if soil is not None:
+        if soil is not None or nr > self.ground["ny"]:
             self.z = self.z[::Soil.FINE, ::Soil.FINE].copy()  # height() keeps answering with the measured ground
         self.soil = None
         self.sub = round(1 / self.RATE / self.m.opt.timestep)
@@ -239,10 +258,41 @@ class Env:
         if soil is not None:
             self.soil = Soil(self.m, self.d, self.foot_balls(), soil)
             self.reset()
+        if weather is not None:
+            from real2dsim_weather import Weather, soft_ground
+            if nr > self.ground["ny"]:
+                self.soil = soft_ground(Soil)(self.m, self.d, self.foot_balls(), self.wet)
+            b = self.robot.get("base", [0.2, 0.1])
+            self.weather = Weather(self.m, self.d, self.wet, self.z, self.robot.get("trunk") or [[-b[0], -b[1], -0.05], [b[0], b[1], 0.05]], self.robot["leg"], self.robot.get("kind", "quad"), self.soil)
+            self.reset()
         if sensor is not None:
             from real2dsim_sensors import Sensor
             self.sensor = Sensor(self, sensor, seed=seed)
             self.sense = self.sensor.due()
+        self.building = False
+
+    def cover(self, weather, surface=None):
+        """The scene as this weather leaves it: snow or frozen puddles on top, cells split 3 x 3 where feet sink in."""
+        import re
+        from real2dsim_weather import Wet, pick, surface_of
+        folder, g = self.folder, self.ground
+        raw, text = (folder / "ground.hf").read_bytes(), (folder / "scene.xml").read_text(encoding="utf-8")
+        z = np.frombuffer(raw, "<f4", offset=8).reshape(g["ny"], g["nx"]).astype(float)
+        if self.wet is None:
+            bits, num = folder / "ground_seen.bits", lambda q: [float(v) for v in q.split()]
+            seen = np.unpackbits(np.frombuffer(bits.read_bytes(), "u1"), bitorder="little")[:z.size].reshape(z.shape) if bits.exists() else np.ones(z.shape)
+            boxes = [[*p[:2], *h[:2], p[2] - h[2], p[2] + h[2], num(t)[2] if t else 0] for h, p, t in ((num(a), num(b), c) for a, b, c in re.findall(r'type="box" size="([^"]+)" pos="([^"]+)"(?: euler="([^"]+)")?', text))]
+            self.wet = Wet(z, seen, surface_of(folder, z.shape, surface), g["cell"], g["x0"], g["y0"], boxes, folder / "weather_basin.npz")
+        self.wet.set(pick(weather))
+        z = z + self.wet.raise_
+        if self.wet.soft and self.robot.get("kind", "quad") == "quad" and "feet" in self.robot:
+            z = Soil.finer(z)
+        lo, hi = float(z.min()), float(z.max())
+        (folder / "ground_weather.hf").write_bytes(np.array(z.shape, "<i4").tobytes() + z.astype("<f4").tobytes())
+        text = re.sub(r'file="ground.hf" size="(\S+) (\S+) \S+ ', lambda q: f'file="ground_weather.hf" size="{q[1]} {q[2]} {max(hi - lo, 0.001):.4f} ', text)
+        text = re.sub(r'(name="ground" type="hfield" hfield="ground" pos="\S+ \S+ )[^"]+', lambda q: f"{q[1]}{lo:.4f}", text)
+        (folder / "scene_weather.xml").write_text(text, encoding="utf-8")
+        return folder / "scene_weather.xml"
 
     def foot_balls(self):
         """The ball at the end of every leg: the sphere of the model nearest to the foot named in robot.json."""
@@ -256,6 +306,11 @@ class Env:
             out.append(min(balls, key=lambda i: np.linalg.norm(d.geom_xpos[i] - p)))
         return out
 
+    @property
+    def now(self):
+        """The weather at the robot: grip, surface, water, wind, push of the wind. None without a weather. Not part of obs(): a real robot does not know these either."""
+        return self.weather.now() if self.weather else None
+
     def height(self, x, y):
         g = self.ground
         u = np.clip((x - g["x0"]) / g["cell"] - 0.5, 0, g["nx"] - 1.001)
@@ -264,8 +319,23 @@ class Env:
         a, b, z = u - i, v - j, self.z
         return (z[j, i] * (1 - a) + z[j, i + 1] * a) * (1 - b) + (z[j + 1, i] * (1 - a) + z[j + 1, i + 1] * a) * b
 
-    def reset(self, x=None, y=None, yaw=None, random=False):
-        """Set the robot down at the start of the real ANYmal's walk, or at a random place along it: tilted along the slope, feet under its weight."""
+    def reset(self, x=None, y=None, yaw=None, random=False, weather=None):
+        """Set the robot down at the start of the real ANYmal's walk, or at a random place along it: tilted along the slope, feet under its weight.
+        weather: other weather from now on, for an Env that was made with one. With "random:0.7" every reset() draws a new one. Snow, frost and thaw change the shape of the ground: env.m and env.d are then new."""
+        if (weather is not None or self.level is not None) and not self.building:
+            from real2dsim_weather import level_of, pick, random_weather
+            if weather is not None:
+                self.level = level_of(weather)
+            weather = weather if self.level is None else random_weather(self.level, self.rng)
+            if self.weather is None:
+                raise ValueError('make the Env with a weather first: Env(weather="clear")')
+            was, soft = self.wet.raise_, self.soil is not None
+            self.wet.set(pick(weather))
+            quad = self.robot.get("kind", "quad") == "quad" and "feet" in self.robot
+            if (self.wet.soft and quad) != soft or not np.array_equal(self.wet.raise_, was):
+                self.build(None, int(self.rng.integers(2**31)), None, self.sensor and self.sensor.id, weather, None)
+            else:
+                self.weather.set()
         w = self.walk
         k = int(self.rng.integers(0, len(w) - 10)) if random else 0
         x, y = (w[k, 1] if x is None else x), (w[k, 2] if y is None else y)
@@ -293,6 +363,8 @@ class Env:
         self.d.ctrl[:] = pose
         self.still = (pose - self.stand) / self.scale  # the action that keeps this pose
         mujoco.mj_forward(self.m, self.d)
+        if self.weather:
+            self.weather.restart()
         self.last, self.command = np.zeros(self.n), np.zeros(3)
         if self.sensor:
             self.sensor.restart()
@@ -344,6 +416,8 @@ class Env:
             mujoco.mj_step(self.m, self.d)
             if self.soil:
                 self.soil.step()
+            if self.weather:
+                self.weather.step()
             if self.sensor:  # at its own rate; between two readings the last one stays
                 self.sense = self.sensor.due() or self.sense
         v, w, g = self.feel()
@@ -361,9 +435,11 @@ def main():
     p.add_argument("--seconds", type=float, default=5)
     p.add_argument("--soil", choices=list(Soil.LEVELS), help="let the feet sink in (a level you choose, not a measurement)")
     p.add_argument("--sensor", help="mid360 l2 xt32 vlp16 a1 d435i vl53 luna sr04 mpu")
+    p.add_argument("--weather", help="a name from weather_table.json (clear to extreme), or random:0.7 (0 mild, 1 severe)")
+    p.add_argument("--surface", help="what the whole ground is made of, when the package has no ground_surface.gz: gravel, grass, mud, asphalt ...")
     p.add_argument("--view", action="store_true")
     a = p.parse_args()
-    env = Env(soil=a.soil, sensor=a.sensor)
+    env = Env(soil=a.soil, sensor=a.sensor, weather=a.weather, surface=a.surface)
     print(env.ground["name"], "|", env.robot["robot"], "|", env.n, "joints |", OBS)
     act = lambda o: env.still
     if env.robot.get("kind") == "wheels" and a.speed is not None:

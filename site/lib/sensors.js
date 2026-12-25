@@ -1,7 +1,9 @@
 // Simulated sensors: numbers from the makers' own papers, ray patterns, and what comes out. No dependencies: the page and the tests share this file.
 // Sensor axes: x forward, y left, z up. What is a guess is listed in `guess` and shown on the page.
 import { T } from './lang.js';
-import { ROBOT, NONE, Mesh } from './rays.js'; import { fk, rot, add } from './robot.js';
+import { ROBOT, NONE, GROUND, Mesh } from './rays.js'; import { kept } from './weather.js'; import { TABLE } from './weather_table.js'; import { fk, rot, add } from './robot.js';
+/** What stopped a ray: a rain drop or a snow flake. */
+export const DROP = 5;
 const D = Math.PI / 180, TAU = 2 * Math.PI, GOLD = .6180339887498949;
 /** A small random generator, so that a run can be repeated. */
 export class Rnd { constructor(s = 1) { this.s = s >>> 0 || 1; this.k = null; } u() { let x = this.s; x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; this.s = x >>> 0; return this.s / 4294967296; } n() { if (this.k !== null) { const k = this.k; this.k = null; return k; } const r = Math.sqrt(-2 * Math.log(1 - this.u() * .999999999)), a = TAU * this.u(); this.k = r * Math.sin(a); return r * Math.cos(a); } }
@@ -49,18 +51,23 @@ function part(rob) { for (const l of rob.links) { const lo = [1e9, 1e9, 1e9], hi
 /** One sensor in one world. shot(p, R): the place and the turning of the sensor in the world. */
 export class Sensor {
   constructor(id, seed = 1) { const s = this.s = SENSORS[id]; if (!s) throw new Error(T('Không có cảm biến này.', 'No such sensor.')); this.id = id; this.k = 0; this.rnd = new Rnd(seed * 7919 + 17); this.dir = new Float64Array(3 * s.n); this.r = new Float32Array(s.n); this.kind = new Uint8Array(s.n); this.off = s.bias ? Float64Array.from({ length: s.lines }, () => s.bias * (2 * this.rnd.u() - 1)) : null; if (s.give === 'imu') { this.g0 = [0, 1, 2].map(() => s.gyro0 * (2 * this.rnd.u() - 1)); this.a0 = s.acc0.map(v => v * (2 * this.rnd.u() - 1)); } }
-  /** clean: no noise and no limits of the sensor, for the tests. from, by: only every by-th ray, when several threads share one scan. */
+  /** air: what sight() of weather.js says, or null. clean: no noise and no limits of the sensor, for the tests. from, by: only every by-th ray, when several threads share one scan. */
   shot(world, p, R, clean, from = 0, by = 1) {
-    const { s, dir: Q, r, kind, rnd } = this, n = s.n, echo = s.echo, far = s.max * 1.05, z = s.give === 'depth'; if (!this.still) { s.aim(Q, this.k); this.still = s.n !== 20000 && s.n !== 11532; } this.k++; let self = 0, none = 0;
+    const { s, dir: Q, r, kind, rnd } = this, n = s.n, echo = s.echo, A = clean || echo ? null : this.air, G = world.g, W = TABLE.sight, [near, deep] = W.near, far = s.max * 1.05, z = s.give === 'depth'; if (!this.still) { s.aim(Q, this.k); this.still = s.n !== 20000 && s.n !== 11532; } this.k++; let self = 0, none = 0;
     for (let i = from; i < n; i += by) {
-      let a = Q[3 * i], b = Q[3 * i + 1], c = Q[3 * i + 2]; if (s.tilt && !clean) { const e = s.tilt * D; a += e * rnd.n(); b += e * rnd.n(); c += e * rnd.n(); const l = 1 / Math.hypot(a, b, c); a *= l; b *= l; c *= l; } const t = world.ray(p[0], p[1], p[2], R[0] * a + R[1] * b + R[2] * c, R[3] * a + R[4] * b + R[5] * c, R[6] * a + R[7] * b + R[8] * c, z ? far / Q[3 * i] : far), k = world.kind; kind[i] = k; r[i] = 0;
-      if (k === NONE) { none++; continue; } if (k === ROBOT) { self++; if (s.give === 'points') continue; } if (echo && world.face < .7071) { kind[i] = NONE; continue; } let v = z ? t * Q[3 * i] : t; if (clean) { r[i] = v; continue; } if (v < s.min || v > (s.most ? s.most(i) : s.max)) { kind[i] = NONE; continue; }
-      if (z) { if (i % s.w < s.f * s.base / v) { kind[i] = NONE; continue; } v += v * v * s.sub / (s.f * s.base) * rnd.n(); } else if (s.give === 'points') v += s.sigma(v) * rnd.n() + (this.off ? this.off[i % s.lines] : 0); r[i] = Math.max(v, .001);
+      let a = Q[3 * i], b = Q[3 * i + 1], c = Q[3 * i + 2]; if (s.tilt && !clean) { const e = s.tilt * D; a += e * rnd.n(); b += e * rnd.n(); c += e * rnd.n(); const l = 1 / Math.hypot(a, b, c); a *= l; b *= l; c *= l; } const dx = R[0] * a + R[1] * b + R[2] * c, dy = R[3] * a + R[4] * b + R[5] * c, t = world.ray(p[0], p[1], p[2], dx, dy, R[6] * a + R[7] * b + R[8] * c, z ? far / Q[3 * i] : far), k = world.kind; kind[i] = k; r[i] = 0;
+      if (A && A.ghost && s.give === 'points' && rnd.u() < A.ghost) { const e = 1 / (1 / near - rnd.u() * (1 / near - 1 / deep)); if (e < t && e >= s.min && e <= s.max) { kind[i] = DROP; r[i] = e; continue; } } // most of them close by, where the beam is narrow and bright
+      if (k === NONE) { none++; continue; } if (k === ROBOT) { self++; if (s.give === 'points') continue; } if (echo && world.face < .7071) { kind[i] = NONE; continue; } let v = z ? t * Q[3 * i] : t; if (clean) { r[i] = v; continue; } const top = s.most ? s.most(i) : s.max; if (v < s.min || v > top) { kind[i] = NONE; continue; } let blur = 1;
+      if (A) { // a target still answers when it sends back as much light as the darkest one at full range in clear air; the depth camera loses pixels and contrast instead
+        let keep = 1, blind = false; if (k === GROUND && A.mm) { const h = A.mm[Math.min(G.ny - 1, Math.max(0, Math.floor((p[1] + t * dy - G.y0) / G.cell))) * G.nx + Math.min(G.nx - 1, Math.max(0, Math.floor((p[0] + t * dx - G.x0) / G.cell)))]; if (h > 0) { keep = kept(h, world.face); blind = h > 3 && Math.abs(world.face) < Math.cos(W.flat * D); } }
+        if (z ? blind || rnd.u() < A.drop || rnd.u() > keep : t * t * Math.exp(2 * A.alpha * t) > top * top * keep) { kind[i] = NONE; continue; } blur = Math.exp(A.alpha * t);
+      }
+      if (z) { if (i % s.w < s.f * s.base / v) { kind[i] = NONE; continue; } v += blur * v * v * s.sub / (s.f * s.base) * rnd.n(); } else if (s.give === 'points') v += s.sigma(v) * rnd.n() + (this.off ? this.off[i % s.lines] : 0); r[i] = Math.max(v, .001);
     }
     const o = { id: this.id, k: this.k, rays: n, self, none }; if (s.give === 'zones') o.zones = this.zones(clean); else if (s.give === 'one') o.distance = echo ? this.first(clean) : this.mixed(clean); return o;
   }
   noisy(v, clean) { const s = this.s; return clean || !v ? v : v < s.min || v > s.max ? 0 : Math.max(.001, v + s.sigma(v) * this.rnd.n()); }
-  first(clean) { let b = 1e9; for (let i = 0; i < this.s.n; i++) if (this.kind[i] && this.r[i] < b) b = this.r[i]; return b > 1e8 ? 0 : this.noisy(b, clean); } // the nearest echo wins
+  first(clean) { let b = 1e9; for (let i = 0; i < this.s.n; i++) if (this.kind[i] && this.r[i] < b) b = this.r[i]; return b > 1e8 ? 0 : this.noisy(b, clean) * (clean || !this.air ? 1 : this.air.sound); } // the nearest echo wins. It counts with the speed of sound of a mild day
   mixed(clean) { let a = 0, w = 0, m = 0; for (let i = 0; i < this.s.n; i++) if (this.kind[i]) { const q = 1 / (this.r[i] * this.r[i]); a += q * this.r[i]; w += q; m++; } return m * 2 < this.s.n ? 0 : this.noisy(a / w, clean); }
   zones(clean) { const out = new Float32Array(64), q = []; for (let z = 0; z < 64; z++) { q.length = 0; for (let i = 25 * z; i < 25 * z + 25; i++) if (this.kind[i]) q.push(this.r[i]); if (q.length < 7) continue; q.sort((a, b) => a - b); let best = 0, val = 0; for (let i = 0; i < q.length;) { let j = i, w = 0, a = 0; while (j < q.length && q[j] - q[i] < .3) { const g = 1 / (q[j] * q[j]); w += g; a += g * q[j]; j++; } if (w > best) { best = w; val = a / w; } i = j; } const u = Math.abs(z % 8 - 3.5), v = Math.abs((z >> 3) - 3.5), lim = clean ? 9 : u + v > 5 ? .65 : .8, d = val <= lim ? this.noisy(val, clean) : 0; out[z] = d; } return out; }
   imu(a, w, clean) { const { s, rnd } = this; this.k++; return { id: this.id, k: this.k, acc: a.map((v, i) => clean ? v : v + this.a0[i] + s.acc * rnd.n()), gyro: w.map((v, i) => clean ? v : v + this.g0[i] + s.gyro * rnd.n()) }; }

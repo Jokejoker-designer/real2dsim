@@ -1,26 +1,57 @@
 // Physics in its own thread: the drawing stays smooth, and a student's endless loop can be stopped by ending this thread.
 import load from './vendor/mujoco/mujoco.js';
-import { parseURDF, RobotError, quatR } from './lib/robot.js'; import { Sim } from './lib/sim.js'; import { PolicyRunner } from './lib/policy.js'; import { loadONNX } from './lib/onnx.js'; import { T, setLang } from './lib/lang.js';
+import { parseURDF, RobotError, quatR, analyse, setup } from './lib/robot.js'; import { Sim } from './lib/sim.js'; import { Wet, CLASSES } from './lib/weather.js'; import { PolicyRunner } from './lib/policy.js'; import { bind, plain, writeSettings } from './lib/settings.js'; import { openPolicy, readings } from './lib/load.js'; import { exam, choose } from './lib/trial.js'; import { Link, Ros, waiting } from './lib/link.js'; import { loadONNX } from './lib/onnx.js'; import { T, setLang } from './lib/lang.js';
 
-let mj, g, sim, paused = false, last = 0, acc = 0, auto = false, cmd = [0, 0, 0], brain = null, t0 = null, from = 0, hist = new Float32Array(41), fast = 1, wall = 0, ran = 0, told = false, marks = 0, reading = null, feel = {};
+let mj, g, sim, paused = false, last = 0, acc = 0, auto = false, cmd = [0, 0, 0], brain = null, t0 = null, from = 0, hist = new Float32Array(41), fast = 1, wall = 0, ran = 0, told = false, marks = 0, reading = null, feel = {}, cls = null, wet = null, made = null;
+let body = null, use = null, job = null, asked = 0, ros = null; // body: the robot { rob, an, set } without a policy's motors. use: the policy in use { net, P, … }. job: an exam on a flat floor, done in small pieces
 const say = (t, o = {}) => postMessage({ t, ...o }), fail = (e, where) => say('error', { where, text: e instanceof RobotError || e?.name === 'Error' ? e.message : String(e?.message ?? e).slice(0, 300) });
 
 function start() { marks = 0; say('prints', { fresh: true, list: [] }); t0 = null; hist.fill(0); told = false; from = sim.s; last = performance.now(); acc = 0; }
-function makeBrain() { // the chosen controller, made fresh for the robot now standing there
-  if (!brain || brain.kind === 'gait') return sim.use(null);
-  const o = { order: brain.order, scales: brain.scales, action_scale: brain.gain > 0 ? brain.gain : undefined };
-  if (brain.kind === 'onnx') { const p = loadONNX(brain.buf), m = p.meta || {}, list = s => String(s).split(',').map(v => v.trim()).filter(Boolean), names = m.joint_names && list(m.joint_names); if (names?.every(n => sim.set.joints.some(j => j.name === n))) o.order = names; if (m.action_scale && list(m.action_scale).length === 1 && +m.action_scale > 0) o.action_scale = +m.action_scale; sim.use(new PolicyRunner(p.run, p.size, sim.set, sim.an, o)); }
-  else { const f = new Function(`${brain.code}\n;return typeof policy === 'function' ? policy : null;`)(); if (!f) throw new Error(T('Không thấy hàm policy(obs, t) trong code.', 'There is no function policy(obs, t) in the code.')); sim.use(new PolicyRunner((obs, t) => f(obs, t, reading), null, sim.set, sim.an, o)); }
+let has = ''; function sky(w, c, key) { if (c && key !== has) { cls = c; has = key; wet = null; } wet ||= new Wet(g, cls); return wet.set(w); }
+function tell() { // what the weather did to the ground, for the drawing and the panel
+  if (!sim.weather) return say('wet', { w: null }); const n = new Float64Array(CLASSES.length), mu = new Float64Array(CLASSES.length); let all = 0; for (let k = 0; k < g.state.length; k++) if (g.state[k]) { n[cls[k]]++; mu[cls[k]] += wet.mu[k]; all++; }
+  const list = CLASSES.map((c, i) => ({ c, share: n[i] / all, mu: mu[i] / n[i], sat: wet.sat[i], deep: sim.soil ? wet.deep[i] : 0 })).filter(o => o.share > .002).sort((a, b) => b.share - a.share); const { w, film, pond, sat, white, ice, wetPart, pondPart, deepest, V } = wet; let water = 0; for (const v of V) water += v; say('wet', { w, film, pond, cls, sat, white, ice, wetPart, pondPart, deepest, list, stick: wet.stick, water: water * g.cell ** 2, soft: !!sim.soil });
 }
+const outside = () => brain && brain.kind !== 'gait', where = () => { const q = sim.d.qpos; return [q[0], q[1], Math.atan2(2 * (q[3] * q[6] + q[4] * q[5]), 1 - 2 * (q[5] ** 2 + q[6] ** 2))]; }, sheetOf = m => ({ ...m.setup, ready: m.ready });
+const motors = () => use?.P?.motors && Object.keys(use.P.motors).length ? use.P.motors : undefined;
+function build(m, at) { // the robot with the motors the chosen policy was trained with, or with its own
+  const old = sim, same = old && made && body && m.urdf === made.urdf && m.setup === made.setup && m.ready === made.ready, key = JSON.stringify(motors() ?? 0); sim = null; try { old?.free(); } catch { } if (!same) { const rob = parseURDF(m.urdf, m.meshes), an = analyse(rob); body = { rob, an, set: setup(rob, an, sheetOf(m)) }; }
+  const now = JSON.stringify(motors() ?? 0); sim = new Sim(mj, g, body.rob, { like: same && key === now && old.motorKey === now ? old : undefined, an: body.an, setup: { ...sheetOf(m), policy: motors() }, friction: m.friction, blocks: m.blocks, soil: m.soil, wet: m.weather ? sky(m.weather, m.cls, m.key) : undefined }); sim.motorKey = now; made = m; if (at) sim.place(...at);
+  if (m.ready?.policy) { const n = loadONNX(m.net); sim.own = new PolicyRunner(n, bind(plain({ ...m.ready.policy, ready: true }), body.rob, body.an, sim.set, n), sim.g); } control(); start();
+}
+function control() { // hands the robot to the chosen controller. A policy that is refused or still being looked at leaves the robot holding its pose, never on the sample gait
+  if (!outside()) return sim.use(null); if (brain.kind === 'ros') return sim.use(ros && !ros.dead ? ros.joints(sim.set) : false); if (!use?.P) return sim.use(false); const run = new PolicyRunner(use.net, use.P, sim.g); sim.use(use.net instanceof Link ? waiting(run, use.net) : run);
+}
+function fit() { // after the choice of a controller: other motors need a robot built anew
+  if (JSON.stringify(motors() ?? 0) !== sim.motorKey) { build(made, where()); tell(); } else { sim.place(...where()); control(); start(); } say('set', { set: sim.set, kind: sim.an.kind });
+}
+function report() { // what was understood, for the panel
+  const { P, net } = use, J = sim.set.joints; let at = 0; return { name: use.model, kind: net.kind, activation: net.guess || null, source: P.source, how: use.how, guess: !!P.guess, tried: use.tried || 0, hz: P.hz, size: P.size, n: P.n, joints: J.length, frames: P.past && !P.terms.some(t => t.take) ? P.past.take.length : 1, by: P.past?.by, terms: P.terms.map(t => { const n = t.size * (t.frames ?? 1), a = at; at += n; return { name: t.name, at: a, n, scale: Array.isArray(t.scale) && t.scale.every(v => v === t.scale[0]) ? t.scale[0] : t.scale ?? 1, clip: t.clip ?? null, frames: t.frames ?? 1, of: t.J && t.J.length !== P.n ? t.J.length : null }; }), acts: P.acts.map(a => ({ joint: J[a.j].name, type: a.type, scale: a.scale, offset: a.offset, kp: J[a.j].kp, kd: J[a.j].kd, tau: J[a.j].tau, from: J[a.j].from })), at: P.at, near: P.told.near, notes: P.told.notes, guesses: P.told.guesses, cmd: P.cmd, exam: use.exam || null, file: JSON.stringify(writeSettings(P, body.rob, sim.set), null, 1) };
+}
+function* examine(net) { const r = yield* exam(mj, body.rob, body.an, sheetOf(made), net, use.P, [1.5, 5, 2.5]); use.exam = r; say('policy', { report: report() }); }
+function* pickOne(net, L) { const G = choose(mj, body.rob, body.an, sheetOf(made), net, L); let r, i = -1; while (!(r = G.next()).done) { if (r.value.i !== i) { i = r.value.i; say('trying', r.value); } yield; } use.P = r.value.P; use.how = r.value.name; use.tried = L.length; fit(); say('brain', { kind: brain.kind }); say('policy', { report: report() }); yield* examine(net); }
 const does = {
   lang(m) { setLang(m.lang); },
   async init(m) { setLang(m.lang); mj = await load(); say('engine'); },
-  ground(m) { sim?.free(); sim = null; g = m.g; },
-  robot(m) {
-    const old = sim; sim = null; try { old?.free(); } catch { } sim = new Sim(mj, g, parseURDF(m.urdf, m.meshes), { setup: { ...m.setup, ready: m.ready }, friction: m.friction, blocks: m.blocks, soil: m.soil }); if (m.ready?.policy) { const n = loadONNX(m.net); sim.own = new PolicyRunner(n.run, n.size, sim.set, sim.an, m.ready.policy); } let bad = null; try { makeBrain(); } catch (e) { bad = e; sim.use(null); } start();
-    say('robot', { set: sim.set, kind: sim.an.kind, warn: sim.rob.warn, len: sim.cum.at(-1) }); if (bad) fail(bad, 'policy');
+  ground(m) { sim?.free(); sim = null; g = m.g; cls = null; has = ''; wet = null; },
+  robot(m) { const again = !!m.at; if (!again) { job = null; use = null; asked++; } build(m, m.at); tell(); if (again) return; say('robot', { set: sim.set, kind: sim.an.kind, warn: sim.rob.warn, len: sim.cum.at(-1) }); if (ros && !ros.dead) ros.names = sim.set.joints.map(j => j.name); if (outside()) return does.brain({ brain }); }, // the policy is fitted anew to the robot now standing there
+  /** Other weather. The robot stays where it is, the scene is only built anew when the shape of the ground (snow, ice) or its give changes. w = null: no weather. */
+  weather(m) {
+    if (!made) return; if (!m.w || !sim?.weather || m.cls) { const q = sim?.d.qpos, yaw = q && Math.atan2(2 * (q[3] * q[6] + q[4] * q[5]), 1 - 2 * (q[5] ** 2 + q[6] ** 2)); return does.robot({ ...made, soil: undefined, weather: m.w, cls: m.cls ?? made.cls, key: m.key ?? made.key, at: q ? [q[0], q[1], yaw] : undefined }); }
+    const soft = wet.soft, was = wet.raise.slice(); sky(m.w); made.weather = m.w; if (wet.soft !== soft || was.some((v, i) => v !== wet.raise[i])) { const q = sim.d.qpos; return does.robot({ ...made, at: [q[0], q[1], Math.atan2(2 * (q[3] * q[6] + q[4] * q[5]), 1 - 2 * (q[5] ** 2 + q[6] ** 2))] }); } sim.weather.set(m.w); tell();
   },
-  brain(m) { brain = m.brain; if (!sim) return; try { makeBrain(); say('brain', { kind: brain.kind }); } catch (e) { sim.use(null); brain = null; fail(e, 'policy'); } },
+  async brain(m) {
+    const my = ++asked; brain = m.brain; job = null; if (use?.net instanceof Link) use.net.close(); use = null; if (!sim) return; const o = { way: brain.way, order: brain.order, gain: brain.gain > 0 ? brain.gain : undefined }, { rob, an, set } = body;
+    try {
+      if (!outside() || brain.kind === 'ros') { if (brain.kind === 'ros' && brain.effort) use = { P: { motors: Object.fromEntries(set.joints.map(j => [j.name, { drive: 'torque' }])) } }; fit(); return say('brain', { kind: brain.kind }); }
+      if (brain.kind === 'code') { const f = new Function(`${brain.code}\n;return typeof policy === 'function' ? policy : null;`)(); if (!f) throw new Error(T('Không thấy hàm policy(obs, t) trong code.', 'There is no function policy(obs, t) in the code.')); use = { net: { size: null, acts: null, kind: 'JavaScript', run: (x, t) => f(x, t, reading) }, model: 'JavaScript' }; use.P = readings(use.net, null, rob, an, set, { ...o, way: o.way || 'one', order: o.order || 'urdf' })[0].P; fit(); say('brain', { kind: brain.kind }); return say('policy', { report: report() }); }
+      if (brain.kind === 'link') { const n = await new Link(brain.url).open({ name: rob.name, joints: rob.joints.map(j => j.name), stand: set.joints.map(j => j.stand), kp: set.joints.map(j => j.kp), kd: set.joints.map(j => j.kd), torque: set.joints.map(j => j.tau) }); if (my !== asked) return n.close(); use = { net: n, model: n.name || 'policy' }; use.P = (n.settings ? readings(n, n.settings, rob, an, set) : readings(n, null, rob, an, set, { ...o, way: o.way || 'one', order: o.order || 'urdf' }))[0].P; use.how = use.P.source; fit(); say('brain', { kind: brain.kind }); return say('policy', { report: report() }); }
+      const O = await openPolicy(brain.files); if (my !== asked) return; const L = readings(O.net, O.settings, rob, an, set, { ...o, ready: made.ready }); if (O.clip_actions && !O.settings) for (const l of L) l.P.clip_act ??= [Array(l.P.n).fill(-O.clip_actions), Array(l.P.n).fill(O.clip_actions)]; use = { net: O.net, model: O.model, given: !!O.settings }; if (L.length > 1) { fit(); job = pickOne(O.net, L); return; }
+      use.P = L[0].P; use.how = L[0].name; fit(); say('brain', { kind: brain.kind }); say('policy', { report: report() }); const net = O.net.memory?.length ? (await openPolicy(brain.files)).net : O.net; if (my === asked) job = examine(net); // a network with memory gets a second copy for the exam, or the two would share it
+    } catch (e) { if (my !== asked) return; use = null; if (sim) fit(); fail(e, 'policy'); }
+  },
+  /** Connects to ROS 2 through rosbridge, or lets go. The link stays while the controller changes: /cmd_vel can drive any of them. */
+  async ros(m) { ros?.close(); ros = null; if (!m.url) { say('ros', { on: false }); if (brain?.kind === 'ros' && sim) control(); return; } const r = new Ros(m.url, o => { if (ros === r || !ros) say('ros', o); }); try { await r.open(body.set.joints.map(j => j.name)); ros = r; if (brain?.kind === 'ros') control(); } catch (e) { say('ros', { on: false, text: e.message }); } },
   place(m) { if (!sim) return; sim.place(m.x ?? 0, m.y ?? 0, m.yaw ?? null); start(); },
   sense(m) { reading = m.r; }, // what the simulated sensor last saw, for the student's own code
   cmd(m) { cmd = m.v; }, auto(m) { auto = m.on; }, pause(m) { paused = m.on; last = performance.now(); acc = 0; },
@@ -31,13 +62,15 @@ const used = () => { let n = hist.reduce((a, b) => a + b, 0) * .95, i = 0; while
 function tick() {
   const now = performance.now(); if (sim && !paused && !sim.fallen) {
     acc = Math.min(acc + (now - last) / 1000, .06); sim.auto = auto; if (!auto) sim.cmd = cmd; let k = 0; const v0 = Array.from(sim.d.qvel.subarray(0, 3));
-    try { while (acc >= sim.dt && !sim.fallen && performance.now() - now < 40) { sim.step(); acc -= sim.dt; k++; } } catch (x) { sim.use(null); brain = null; fail(x, 'policy'); }
+    const way = ros?.drive(); if (way && !auto) sim.cmd = way; const room = job && use?.P ? 20 : 40;
+    try { while (acc >= sim.dt && !sim.fallen && performance.now() - now < room) { if (sim.step() === false) break; acc -= sim.dt; k++; } } catch (x) { sim.fallen = 'policy'; job = null; fail(x, 'policy'); } // the run ends here and does not count. The sample gait does not step in
     if (k) { const v = sim.d.qvel, R = quatR(sim.d.qpos.subarray(3, 7)), a = [0, 1, 2].map(i => (v[i] - v0[i]) / (k * sim.dt) + (i === 2 ? 9.81 : 0)); feel = { acc: [0, 1, 2].map(i => R[i] * a[0] + R[3 + i] * a[1] + R[6 + i] * a[2]), gyro: [v[3], v[4], v[5]] }; } // what an accelerometer and a gyro in the trunk feel, averaged over these steps
     ran += k * sim.dt; if (now - wall > 1000) { fast = wall ? ran / ((now - wall) / 1000) : 1; ran = 0; wall = now; }
     if (t0 == null && sim.cmd.some(v => Math.abs(v) > .02)) t0 = sim.t; const s = sim.state; if (t0 != null) hist[Math.min(40, Math.round(40 * Math.max(...sim.set.joints.map((j, i) => Math.abs(s.tau[i]) / j.tau))))]++;
   }
-  if (sim?.soil && sim.soil.prints.length > marks) { say('prints', { list: sim.soil.prints.slice(marks) }); marks = sim.soil.prints.length; }
-  last = now; if (sim) { const q = Float32Array.from(sim.d.qpos.subarray(0, 7 + sim.n)), s = sim.state, end = sim.fallen || sim.done; say('state', { q, clock: sim.t, ...feel, time: t0 == null ? 0 : sim.t - t0, s: sim.s - from, dist: sim.dist, len: sim.cum.at(-1), whole: from < .6, v: Math.hypot(s.v[0], s.v[1]), load: end ? used() : 0, fast, cmd: sim.cmd, fallen: sim.fallen, stuck: sim.stuck, done: !!sim.done, news: end && !told }); if (end) told = true; }
+  if (sim?.soil && sim.soil.prints.length > marks) { say('prints', { list: sim.weather ? sim.soil.prints.slice(marks).filter(p => p[2] > .004) : sim.soil.prints.slice(marks) }); marks = sim.soil.prints.length; }
+  if (ros && sim) ros.publish(sim.state, feel.acc); if (job) { const end = performance.now() + (use?.P ? 12 : 40), my = asked; try { while (job && my === asked && performance.now() < end) if (job.next().done) job = null; } catch (x) { job = null; if (!use?.P) { use = null; fit(); } fail(x, 'policy'); } }
+  last = now; if (sim) { const q = Float32Array.from(sim.d.qpos.subarray(0, 7 + sim.n)), s = sim.state, end = sim.fallen || sim.done; say('state', { q, wait: sim.ctl ? undefined : outside(), air: sim.weather?.now(), clock: sim.t, ...feel, time: t0 == null ? 0 : sim.t - t0, s: sim.s - from, dist: sim.dist, len: sim.cum.at(-1), whole: from < .6, v: Math.hypot(s.v[0], s.v[1]), load: end ? used() : 0, fast, cmd: sim.cmd, fallen: sim.fallen, stuck: sim.stuck, done: !!sim.done, news: end && !told }); if (end) told = true; }
   setTimeout(tick, 6);
 }
 tick();

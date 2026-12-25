@@ -30,7 +30,7 @@ export class Soil {
   depth(f) { const p = this.d.geom_xpos, k = 3 * f.geom; return this.sourceZ(p[k], p[k + 1]) - (p[k + 2] - f.r); }
   step() { // after every mj_step
     if (++this.t % EVERY) return; const { d, feet } = this; for (const f of feet) { f.now = 0; f.pen = 0; } const n = d.ncon;
-    if (n) { const C = d.contact, ef = d.efc_force; for (let i = 0; i < n; i++) { const c = C.get(i), g1 = c.geom1, g2 = c.geom2, o = g1 === 0 ? g2 : g2 === 0 ? g1 : -1, f = o < 0 ? null : feet.find(q => q.geom === o); if (f) { const R = c.frame, a = c.efc_address; if (a >= 0) f.now += Math.abs(R[2] * ef[a] + (c.dim > 1 ? R[5] * ef[a + 1] + R[8] * ef[a + 2] : 0)); f.pen = Math.max(f.pen, -c.dist * Math.abs(R[2])); } c.delete(); } C.delete(); }
+    if (n) { const C = d.contact, ef = d.efc_force; for (let i = 0; i < n; i++) { const c = C.get(i), g1 = c.geom1, g2 = c.geom2, o = g1 === 0 ? g2 : g2 === 0 ? g1 : -1, f = o < 0 ? null : feet.find(q => q.geom === o); if (f) { const R = c.frame, a = c.efc_address; if (a >= 0) f.now += Math.abs(R[2] * ef[a] + (c.dim > 1 ? R[5] * ef[a + 1] + R[8] * ef[a + 2] : 0)); f.pen = Math.max(f.pen, -c.dist * Math.abs(R[2])); } else if (o >= 0 && this.side) this.side(o, c); c.delete(); } C.delete(); }
     this.sink(d.geom_xpos);
   }
   sink(p) { // feet pushing with f.now, f.pen deep in the surface, at p
@@ -39,7 +39,7 @@ export class Soil {
       f.hist[slot] = f.now; const F = f.F = f.hist.slice().sort((a, b) => a - b)[WINDOW >> 1], x = p[3 * f.geom], y = p[3 * f.geom + 1], z = p[3 * f.geom + 2]; // median: a one-step spike must not dig
       const u = (x - this.pos[0] + this.rx) / this.dx, v = (y - this.pos[1] + this.ry) / this.dy, i = Math.round(v), j = Math.round(u); if (i < 2 || i >= this.nr - 2 || j < 2 || j >= this.nc - 2) continue;
       if (F <= 1e-3 || f.now <= 0 || f.pen <= 0) { if (f.print && ++f.off > 8) { this.prints.push(f.print); f.print = null; } continue; }
-      const low = z - f.r, depth = this.sourceZ(x, y) - low, want = this.law(f, F); f.off = 0; if (f.print && Math.hypot(f.print[0] - x, f.print[1] - y) > f.r) { this.prints.push(f.print); f.print = null; } if (depth > .001 && (!f.print || depth > f.print[2])) f.print = [x, y, depth, f.r];
+      const low = z - f.r, depth = this.sourceZ(x, y) - low, want = this.law(f, F, i, j); f.off = 0; if (f.print && Math.hypot(f.print[0] - x, f.print[1] - y) > f.r) { this.prints.push(f.print); f.print = null; } if (depth > .001 && (!f.print || depth > f.print[2])) f.print = [x, y, depth, f.r];
       if (want <= depth) continue; const go = Math.min((want - depth) * dt / TAU, VMAX * dt, Math.max(.4 * f.pen, VMIN * dt)); this.press(i, j, u, v, low + f.pen - go, f.r); // never far away from the foot, never stuck behind a stiff contact
     }
   }

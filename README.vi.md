@@ -54,19 +54,51 @@ Hai policy hình người được tác giả huấn luyện trên sàn phẳng 
 
 ## Làm được gì
 
-- Nạp URDF của bạn, robot có chân hay có bánh xe đều được. Trang đoán lực động cơ, độ cứng khớp và thế đứng, đánh dấu chỗ nào là đoán, bạn sửa lại được.
-- Lái bằng W A S D, hoặc chạy policy: viết JavaScript ngay trên trang, hoặc nạp file ONNX. Policy kiểu LSTM và CNN chưa chạy được.
+- Nạp URDF của bạn, robot có chân hay có bánh xe đều được, kèm mesh `.stl`, `.obj`, `.dae`, thả cả thư mục hoặc file zip. Trang đoán lực động cơ, độ cứng khớp và thế đứng, đánh dấu chỗ nào là đoán, bạn sửa lại được.
+- Lái bằng W A S D, hoặc chạy policy: viết JavaScript ngay trên trang, hoặc nạp mạng đã huấn luyện kèm file cấu hình của nó. Xem mục kế tiếp.
 - Gắn một trong mười cảm biến giả, từ HC-SR04 đến Hesai XT32. Góc nhìn, số tia và độ nhiễu lấy theo tài liệu hãng, số nào phải đoán thì có ghi.
+- Bật thời tiết, tự chỉnh hoặc bốc ngẫu nhiên từ ôn hòa tới khắc nghiệt: mưa ngấm xuống và đọng ở chỗ trũng, gió giật, tuyết, băng, sương mù. Độ bám, đất mềm, lực đẩy vào robot và cảm biến đổi theo. Không số nào đo tại các sân này: trong 105 số độ bám, 36 số có phép đo đã công bố cho loại bề mặt đó, 7 số đo bằng lốp xe, 62 số là ước lượng.
 - Tải sân về, huấn luyện bằng Python và MuJoCo trên máy mình. Policy nhận cùng những con số như trên trang.
 - Nối trợ lý AI qua MCP ở địa chỉ `/mcp`. Trợ lý phải cho bạn đọc luật và dùng dòng ghi nguồn do chính bạn viết.
 
 ```
 pip install mujoco numpy
 python real2dsim_env.py --sensor xt32
+python real2dsim_env.py --weather storm
 ```
+
+## Nạp policy của bạn
+
+Thả file mạng và file cấu hình lúc huấn luyện vào trang. Thứ tự khớp, tỉ lệ, số khung quá khứ, nhịp chạy, kp, kd và thế đứng đều lấy từ file cấu hình. Trang cho xem nó đã hiểu gì, rồi cho policy đi thử vài giây trên sàn phẳng.
+
+| Huấn luyện bằng | File cần thả | Đọc từ file đã công bố và đi được |
+|---|---|---|
+| Isaac Lab, mẫu của Isaac Sim | `.pt` và `env.yaml` | 2 trên 2 |
+| Isaac Lab, checkpoint rsl_rl của NVIDIA | chỉ `.pt` | 9 trên 11 |
+| Isaac Lab, checkpoint skrl của NVIDIA | chỉ `.pt` | 3 trên 11 |
+| Unitree RL Lab | `.onnx` và `deploy.yaml` | 1 trên 1 |
+| unitree_rl_gym | `.pt` và file `.yaml` của nó | 4 trên 4 |
+| rl_sar | `.pt`, `config.yaml`, `base.yaml` | 13 trên 13 |
+| MuJoCo Playground | chỉ `.onnx` | 2 trên 2 |
+
+"Đi được" nghĩa là 16 giây trên sàn phẳng không ngã, và đạt ít nhất một nửa tốc độ yêu cầu 0,5 m/s. Không nhập tay số nào. Robot là file URDF do hãng hoặc các dự án này công bố: A1, Go1, Go2, Go2W, B2, B2W, G1, H1, H1_2, ANYmal B, C, D, Lite3, D1, L4W4, TITA, GR1T1, GR1T2 và Berkeley Humanoid. Đi được trên sàn phẳng chưa có nghĩa là qua được năm sân thật.
+
+Mười policy chưa đi được: tám mạng của ANYmal, A1, Go1, Go2 đứng vững nhưng không tiến lên khi nhận lệnh đi sau lúc đứng yên. Hai mạng Cassie không khớp với file URDF chúng tôi tìm được, vì tên khớp khác nhau. Chưa rõ tám mạng đầu có như vậy trong Isaac Lab hay không.
+
+- Trang còn đọc `_config.py` của legged_gym và mạng GRU, CNN dạng ONNX. Phần này mới so số với một chương trình thứ hai hoặc onnxruntime, chưa cho robot đi thử bằng policy đã công bố.
+- Đã có phần đọc checkpoint rl_games và Stable-Baselines3 nhưng chưa thử với file nào.
+- Không có file cấu hình thì trang thử các cách đọc quen thuộc, giữ cách đi tốt nhất và ghi rõ là đoán.
+- File không khớp thì trang từ chối, nói lý do, robot giữ thế đứng. Dáng đi mẫu không bao giờ chạy thay.
+- Nút "Lưu policy.json" ghi mọi thứ trang đã hiểu vào một file, thả lại là dùng được.
+- Policy bám theo chuyển động mẫu, như bài nhảy, thì bị từ chối.
+
+Tự kiểm với file của bạn: `node test/policies.mjs cases.json`. Policy và robot trong bảng không nằm trong kho này.
 
 ## Chỗ chưa tốt
 
+- Chưa nối được ROS 2 và policy chạy trong chương trình Python riêng. Mã ở `site/lib/link.js` chưa thử với ROS 2 thật, nên trang chưa mở mục đó.
+- Bộ Python chỉ nhận policy theo cách sắp xếp cơ bản, chưa đọc file cấu hình và `policy.json`.
+- Policy cần bản đồ độ cao thì được trang đưa độ cao thật của sân, không phải thứ cảm biến nhìn thấy.
 - Ở Lối đá trong rừng thông (`loi-da`) có một mảng 3,8 m² sát lối đi LiDAR không thấy, phải nối từ xung quanh. Ngưỡng tự đặt là 2 m², nên sân này trượt bài kiểm tra đó.
 - Khúc gỗ, pallet thấp hơn khoảng 80 cm chưa có khối cản, robot đi xuyên qua.
 - LiDAR giả được chấm với 12 lượt quét thật ở mỗi sân, ngưỡng đặt trước khi chấm. Hai sân dùng để chỉnh thì đạt. Ba sân còn lại trượt ngưỡng 90 % cho tia chạm mặt đất, thấp nhất là Dốc rừng 77,9 %.

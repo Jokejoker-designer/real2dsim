@@ -15,6 +15,7 @@
 | MuJoCo for the browser | `site/vendor/mujoco/` | [Apache-2.0](site/vendor/mujoco/LICENSE.txt) | Google DeepMind |
 | three.js | `site/vendor/three/` | [MIT](site/vendor/three/LICENSE.txt) | three.js authors |
 | Soil numbers in `site/lib/soil.js` and `kit/real2dsim_env.py` | | CC BY 4.0, refitted | [Terramechanics Reference Data](https://zenodo.org/records/24634640), UW-Madison |
+| Standing poses, motor gains and action scales of Isaac Lab's robots, in `site/lib/known.js` | | [BSD-3-Clause](site/lib/LICENSE-isaaclab.txt) | [Isaac Lab](https://github.com/isaac-sim/IsaacLab) v2.2.0, The Isaac Lab Project Developers |
 | Film | `site/media/` | CC BY-SA 4.0 | real2Dsim. Shows the parts above. Music made with ACE-Step 1.5 |
 
 About the grounds: the GrandTour project page states CC BY-SA 4.0 for the data, and the tag on Hugging Face says MIT (both seen on 24 December 2026). We follow the stricter one.
