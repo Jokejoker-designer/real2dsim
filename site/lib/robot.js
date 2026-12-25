@@ -1,3 +1,10 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: MPL-2.0
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // URDF in, a robot ready to stand out: legs or wheels found, standing pose searched, motor values taken from the file or guessed (and marked as guessed).
 // No dependencies: the page, the MCP server and the tests share this file.
 import { T } from './lang.js'; import { readDAE } from './dae.js';

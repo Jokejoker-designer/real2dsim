@@ -1,3 +1,10 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: MPL-2.0
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // A short exam for a policy on a flat floor: stand, walk, turn. Used to check that a policy was read the right way, and to choose between ways of reading when its files do not say.
 import { Sim } from './sim.js'; import { setup } from './robot.js'; import { PolicyRunner } from './policy.js';
 export function flat() { const n = 500, w = []; for (let i = 0; i <= 160; i++) w.push([i / 4, i * .1, 0, .6]); return { id: 'flat', name: 'flat', mission: '-', cell: .1, nx: n, ny: n, x0: -25, y0: -25, z: new Float32Array(n * n), state: new Uint8Array(n * n).fill(1), boxes: [], walk: w, stats: {} }; }

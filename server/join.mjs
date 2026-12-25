@@ -1,3 +1,10 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: MPL-2.0
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // Puts two zip files made by site/lib/zip.js into one without reading the second one's contents, so a download costs the server almost nothing.
 const END = 22, le = u => new DataView(u.buffer, u.byteOffset, u.byteLength);
 export const split = z => { const v = le(z), dir = v.getUint32(z.length - 6, true); return { body: z.subarray(0, dir), dir: z.subarray(dir, z.length - END), size: dir }; }; // -> files | list of files

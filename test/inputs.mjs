@@ -1,3 +1,18 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: Apache-2.0
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     https://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 // The numbers a policy gets, against a second program written from the deployment code of each project (test/inputs.py).   node test/inputs.mjs <cases.json> <out.json> name ...
 // Random robot states, commands and network answers; no physics. Writes everything down, then inputs.py works out the same numbers its own way.
 import fs from 'fs'; import path from 'path'; import { load } from './robot.mjs'; import { analyse, setup, quatR, rot, tr } from '../site/lib/robot.js'; import { openPolicy, readings } from '../site/lib/load.js'; import { readSettings } from '../site/lib/settings.js'; import { PolicyRunner } from '../site/lib/policy.js';

@@ -1,3 +1,18 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: Apache-2.0
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     https://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 // Drawing the weather: sky, rain and snow in the air, wet ground, puddles, snow cover, blown leaves. What it shows comes from the physics (lib/weather.js):
 // the water stands where the simulation has it, the streaks lean with the simulated wind. Nothing here changes the physics.
 import * as THREE from './vendor/three/three.module.min.js'; import { height, stateAt } from './lib/ground.js'; import { CLASSES } from './lib/weather.js';

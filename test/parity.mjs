@@ -1,3 +1,18 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: Apache-2.0
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     https://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 // The same robot state seen by the page and by the Python kit must give the same numbers.   node test/parity.mjs <folder of a downloaded ground>
 import fs from 'fs'; import { execFileSync } from 'child_process'; import { load } from './robot.mjs'; import { analyse, setup, quatR, rot, tr } from '../site/lib/robot.js'; import { PolicyRunner } from '../site/lib/policy.js'; import { plain, bind } from '../site/lib/settings.js';
 const dir = process.argv[2], r = load('site/robots/go2/go2.urdf'), an = analyse(r), set = setup(r, an), n = 12, R = () => Math.random() * 2 - 1, st = []; for (let i = 0; i < 50; i++) { const q = [R(), R(), R(), R()], l = Math.hypot(...q); st.push({ qpos: [R(), R(), 1, ...q.map(v => v / l), ...set.joints.map(j => j.stand + .3 * R())], qvel: Array.from({ length: 18 }, () => 2 * R()), cmd: [R(), R(), R()], last: Array.from({ length: n }, R) }); }

@@ -1,3 +1,18 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: Apache-2.0
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     https://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 // Three kinds of wheeled robots a student may bring, written here as small URDF files: does the page find the wheels, and does the robot go where it is told?   node test/wheels.mjs
 import { parseURDF, analyse } from '../site/lib/robot.js'; import { engine } from './walk.mjs'; import { Sim } from '../site/lib/sim.js';
 const I = (m, r) => `<inertial><mass value="${m}"/><inertia ixx="${m * r * r / 4}" ixy="0" ixz="0" iyy="${m * r * r / 2}" iyz="0" izz="${m * r * r / 4}"/></inertial>`, wheel = (n, r, l) => `<link name="${n}">${I(.4, r)}<collision><origin rpy="1.5708 0 0"/><geometry><cylinder radius="${r}" length="${l}"/></geometry></collision></link>`, box = (n, m, x, y, z, up = 0, more = '') => `<link name="${n}"><inertial><origin xyz="0 0 ${up}"/><mass value="${m}"/><inertia ixx="${m * (y * y + z * z) / 12}" ixy="0" ixz="0" iyy="${m * (x * x + z * z) / 12}" iyz="0" izz="${m * (x * x + y * y) / 12}"/></inertial><collision><origin xyz="0 0 ${up}"/><geometry><box size="${x} ${y} ${z}"/></geometry></collision>${more}</link>`, joint = (n, t, a, b, p, axis, lim = '') => `<joint name="${n}" type="${t}"><parent link="${a}"/><child link="${b}"/><origin xyz="${p}"/><axis xyz="${axis}"/>${lim}</joint>`;

@@ -1,3 +1,10 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: MPL-2.0
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // How a policy was trained, read from the files that training leaves behind, and fitted to the robot that stands on the page.
 // One form for all (real2dsim-policy/1). A value that is not in the files is marked as a guess, and anything the page does not know is refused by name instead of being filled in.
 import { T } from './lang.js'; import { parseYAML } from './yaml.js'; import { TERMS, CONTRACT } from './policy.js'; import { KNOWN, MOTOR_NETS } from './known.js';

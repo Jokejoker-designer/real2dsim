@@ -1,3 +1,10 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: MPL-2.0
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // Opens what was dropped: the network, and the files that say how it was trained. Then fits it to the robot, or tries the likely readings on a flat floor.
 import { T } from './lang.js'; import { loadONNX } from './onnx.js'; import { loadTorch } from './torch.js'; import { unzip } from './zip.js'; import { readSettings, knownFor, bind, plain, WAYS } from './settings.js';
 const no = (vi, en) => { throw new Error(T(vi, en)); }, base = n => n.split(/[\\/]/).pop(), kindOf = n => /\.onnx$/i.test(n) ? 'onnx' : /\.(pt|pth|jit)$/i.test(n) ? 'torch' : /\.(ya?ml|json|py)$/i.test(n) ? 'text' : /\.(onnx[._]data|data|bin|weights)$/i.test(n) ? 'side' : null;

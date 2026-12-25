@@ -1,3 +1,12 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: MPL-2.0
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+// [Experimental / Untested] External Python policy WebSocket bridge (`Link`) and ROS 2 bridge (`Ros` via rosbridge_server).
+// Neither bridge has been verified end-to-end against a live ROS 2 / external Python setup yet; UI entry is currently gated off (`OUT = false` in site/panels.js).
 // Policies and programs outside the page. Two ways in, both over a WebSocket that the page opens to an address the person typed:
 // Link: a program on the same computer (kit/serve_policy.py, or anything that speaks this small JSON protocol) gets the robot state and answers with the action. Time in the simulation waits for the answer, so a slow program gives the same result as a fast one.
 // Ros: a ROS 2 system through rosbridge_server. Time runs on, as with a real robot. The page sends joint states, IMU, odometry and clock, and takes /cmd_vel and joint commands.

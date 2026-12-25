@@ -1,3 +1,18 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: Apache-2.0
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     https://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 // L6 and L9: every sensor in front of a flat wall, then its speed on a real ground.   node test/sensors.mjs [ground]
 import { Sensor, SENSORS } from '../site/lib/sensors.js'; import { GROUND, NONE } from '../site/lib/rays.js'; import { worldOf } from './rays.mjs';
 const I = [1, 0, 0, 0, 1, 0, 0, 0, 1], wall = d => ({ kind: GROUND, face: 1, ray(ox, oy, oz, dx, dy, dz, most) { const t = dx > 1e-9 ? (d - ox) / dx : 1e9; this.kind = t < most ? GROUND : NONE; return Math.min(t, most); } }), sph = d => ({ kind: GROUND, face: 1, ray(a, b, c, d1, e, f, most) { this.kind = d < most ? GROUND : NONE; return Math.min(d, most); } }), sd = v => { const m = v.reduce((a, b) => a + b, 0) / v.length; return [m, Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length)]; }; let bad = 0; const line = (ok, t) => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', t); };

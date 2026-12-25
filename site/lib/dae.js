@@ -1,3 +1,10 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: MPL-2.0
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // Collada (.dae): only the shape is read, as corner points of triangles in metres. As ROS does, the <up_axis> of the file is ignored and its <unit> is used.
 const I4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0], mul = (A, B) => { const C = Array(12); for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) C[i * 4 + j] = A[i * 4] * B[j] + A[i * 4 + 1] * B[4 + j] + A[i * 4 + 2] * B[8 + j] + (j === 3 ? A[i * 4 + 3] : 0); return C; };
 const attr = (t, k) => new RegExp(`\\s${k}\\s*=\\s*["']([^"']*)["']`).exec(t)?.[1], nums = s => s.trim().split(/\s+/).map(Number), near = v => Math.abs(v) < 1e-12 ? 0 : v;

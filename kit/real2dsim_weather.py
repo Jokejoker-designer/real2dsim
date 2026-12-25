@@ -1,3 +1,10 @@
+# Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+# SPDX-License-Identifier: MPL-2.0
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """Weather that changes the physics: where rain runs and stands, how much a foot still grips there, how soft the ground gets, how hard the wind pushes.
 
   env = Env(weather="storm")                          one of PRESETS

@@ -1,3 +1,13 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Copyright (c) 2022-2025, The Isaac Lab Project Developers (https://github.com/isaac-sim/IsaacLab/blob/main/CONTRIBUTORS.md)
+// See LICENSE-isaaclab.txt in this directory for the full BSD-3-Clause license text.
+//
+// Third-party data notice: Robot standing poses, joint regex patterns, motor gains, torque limits,
+// and action scales in KNOWN below are reference parameters from Isaac Lab v2.2.0 (isaaclab_assets
+// and isaaclab_tasks) and remain strictly under BSD-3-Clause (NOT relicensed to MPL-2.0).
+// Additional real2dsim glue (MOTOR_NETS linear fits and bilingual NET helper):
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer), provided under the same BSD-3-Clause license.
+//
 // How Isaac Lab trained its own robots: standing angles, motor values, action scale. Copied as numbers from isaaclab_assets and isaaclab_tasks v2.2.0 (BSD-3-Clause, Copyright (c) 2022-2025, The Isaac Lab Project Developers).
 /** In training, the motors of these robots were a small network that was taught by the real motor. A straight line fitted to that network (torque = kp × angle error − kd × speed) gives these numbers. */
 export const MOTOR_NETS = { anydrive: { kp: 80, kd: 5.5 }, go1: { kp: 20, kd: .8 } }; // fitted with r² .98 and .997

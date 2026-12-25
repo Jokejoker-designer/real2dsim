@@ -1,3 +1,20 @@
+/*
+ * Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 /* Hallmark · shape: app screen · genre: modern-minimal · theme: custom, from the colours drawn in the 3D scene · redesign: full
  * nav: one bar whose tabs say what is loaded (ground, robot, policy, sensor) · signature: the height profile of the walk, with the robot and the real ANYmal on it · states: loading, waiting, driving, following, fallen, finished
  * critique: Philosophy 4 · Hierarchy 4 · Execution 4 · Specificity 5 · Restraint 4 · Variety 3 · weakest: Variety, a docked bar, side panel and console are the shell of most simulators; the profile is what sets it apart */

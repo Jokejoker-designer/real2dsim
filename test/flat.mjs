@@ -1,3 +1,18 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: Apache-2.0
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     https://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 import { engine } from './walk.mjs'; import { load } from './robot.mjs'; import { Sim } from '../site/lib/sim.js';
 const mj = await engine(), nx = 400, ny = 200, flat = { id: 'flat', name: 'flat', mission: '-', nx, ny, cell: .05, x0: -5, y0: -5, z: new Float32Array(nx * ny).map((_, i) => i ? 0 : .01), state: new Uint8Array(nx * ny).fill(2), boxes: [], walk: [[0, 0, 0, 0], [20, 14, 0, 0]] };
 for (const f of ['site/robots/go2/go2.urdf', 'test/robots/spotmicro/spot_micro.urdf']) for (const c of (process.env.C || '.3,0,0 .5,0,0 0,.2,0 0,0,.6').split(' ')) {

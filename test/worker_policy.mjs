@@ -1,3 +1,18 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: Apache-2.0
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     https://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 // The physics thread of the page, driven with the messages the page sends: real policies dropped on real robots, wrong files, a policy that breaks while walking.   node test/worker_policy.mjs <cases.json> [part of a name ...]
 import fs from 'fs'; import path from 'path'; import { load } from './robot.mjs'; import { ground } from './walk.mjs'; import { flat } from '../site/lib/trial.js';
 const C = JSON.parse(fs.readFileSync(process.argv[2])), pick = process.argv.slice(3), at = f => path.resolve(C.root, f), inbox = []; globalThis.postMessage = m => { inbox.push(m); }; globalThis.onmessage = null; await import('../site/worker.js'); const send = (t, o = {}) => globalThis.onmessage({ data: { t, ...o } }), sleep = ms => new Promise(ok => setTimeout(ok, ms)); let bad = 0; const say = (ok, name, text) => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', name.padEnd(34), text); };

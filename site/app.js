@@ -1,3 +1,18 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: Apache-2.0
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     https://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 // The page: loads a ground, keeps the student's robots in this browser, talks to the physics thread, fills the panels.
 import { View } from './view.js'; import { decode, gunzip, robotFile } from './lib/ground.js'; import { parseURDF, analyse, setup, readMesh, RobotError } from './lib/robot.js'; import { expand, sort, meshesFor, bundle } from './lib/intake.js';
 import { CHANGES, RULES, LINKS, filmed, creditParts, checkRequest } from './lib/source.js'; import { zip } from './lib/zip.js'; import { LEVELS } from './lib/soil.js'; import { Senses, SENSORS } from './senses.js'; import { trunk } from './lib/sensors.js'; import { CALM, CLASSES, randomWeather } from './lib/weather.js'; import { TABLE } from './lib/weather_table.js'; import { short, RAIN, FOG } from './sky.js'; import { panels, esc, own, ownName } from './panels.js'; import { Hud } from './hud.js'; import { Film } from './film.js';

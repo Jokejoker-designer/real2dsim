@@ -1,3 +1,10 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: MPL-2.0
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // Finer lidar points for the sensors, data/<id>.dots.gz. Per small voxel: where the points in it lie, and what share of the real lidar's rays it stopped.
 // Layout, little endian: 'DOT1', then for the near and the far voxels: bricks nb u4, points np u4, voxel mm u4; then per kind: brick place nb x 3 i2 (in bricks of 4 x 4 x 4 voxels), which voxels nb x 8 u1 (bit = z << 4 | y << 2 | x), and per point u2: x, y, z inside the voxel in sixteenths, stopped share in sixteenths.
 import { T } from './lang.js';

@@ -1,6 +1,13 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: MPL-2.0
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // Where everything comes from, the rules of use, and the check before a download. Shared by the page and the MCP server.
 import { SOFT } from './soil.js'; import { SENSORS } from './sensors.js'; import { about } from './sensors_en.js'; import { T, named, num, dec as c, many as vn } from './lang.js';
-export const SITE = 'real2Dsim', LINKS = { data: 'https://huggingface.co/datasets/leggedrobotics/grand_tour_dataset', project: 'https://grand-tour.leggedrobotics.com/', paper: 'https://arxiv.org/abs/2602.18164', licence: 'https://creativecommons.org/licenses/by-sa/4.0/', mujoco: 'https://github.com/google-deepmind/mujoco', menagerie: 'https://github.com/google-deepmind/mujoco_menagerie', code: 'https://polyformproject.org/licenses/noncommercial/1.0.0', repo: 'https://github.com/Jokejoker-designer/real2dsim' };
+export const SITE = 'real2Dsim', LINKS = { data: 'https://huggingface.co/datasets/leggedrobotics/grand_tour_dataset', project: 'https://grand-tour.leggedrobotics.com/', paper: 'https://arxiv.org/abs/2602.18164', licence: 'https://creativecommons.org/licenses/by-sa/4.0/', mujoco: 'https://github.com/google-deepmind/mujoco', menagerie: 'https://github.com/google-deepmind/mujoco_menagerie', code: 'https://mozilla.org/MPL/2.0/', apache: 'https://www.apache.org/licenses/LICENSE-2.0', repo: 'https://github.com/Jokejoker-designer/real2dsim' };
 export const RULES = { code: 'LUAT-2026-12-24-B', get list() { return [
   T('Sân tập theo giấy phép CC BY-SA 4.0. Bạn được dùng, sửa và chia sẻ, kể cả để kiếm tiền. Chia sẻ bản đã sửa thì ghi rõ đã sửa gì và giữ đúng giấy phép này.', 'The grounds are licensed under CC BY-SA 4.0. You may use, change and share them, also to earn money. If you share a changed version, say what you changed and keep this licence.'),
   T('Ghi nguồn đầy đủ ở mọi nơi dùng sân tập (bài báo cáo, video, mã nguồn, trang web): GrandTour kèm link dữ liệu, bài báo arXiv:2602.18164, mã chuyến đi của sân, giấy phép CC BY-SA 4.0, và real2Dsim.', 'Give full credit wherever a ground is used (report, video, source code, website): GrandTour with the link to the data, the paper arXiv:2602.18164, the mission code of the ground, the licence CC BY-SA 4.0, and real2Dsim.'),
@@ -61,7 +68,7 @@ NGUỒN
   - Đã sửa so với bản gốc: ${CHANGES(g)}
   - Mức lún của nền (Env(soil=...), mặc định tắt): Terramechanics Reference Data, UW-Madison, CC BY 4.0, https://zenodo.org/records/24634640, khớp lại trên cát khô.
   - Robot mẫu Unitree Go2: MuJoCo Menagerie, BSD-3. ${LINKS.menagerie}
-  - Mã Python trong gói (real2dsim_*.py): PolyForm Noncommercial 1.0.0, chỉ dùng phi thương mại. ${LINKS.code}
+  - Mã Python trong gói (real2dsim_*.py): MPL-2.0 (sửa các tệp này phải chia sẻ lại phần sửa theo MPL-2.0). ${LINKS.code}
   - Cảm biến giả (Env(sensor=...), mặc định tắt): số từ tài liệu của từng hãng, xem SENSORS.vi.txt.
 
 ${S.titles[0].toUpperCase()}
@@ -99,7 +106,7 @@ SOURCES
   - Changed from the original: ${CHANGES(g)}
   - Sinking ground (Env(soil=...), off by default): Terramechanics Reference Data, UW-Madison, CC BY 4.0, https://zenodo.org/records/24634640, fitted again on dry sand.
   - Sample robot Unitree Go2: MuJoCo Menagerie, BSD-3. ${LINKS.menagerie}
-  - Python code in this package (real2dsim_*.py): PolyForm Noncommercial 1.0.0, noncommercial use only. ${LINKS.code}
+  - Python code in this package (real2dsim_*.py): MPL-2.0 (modifications to these files must be shared under MPL-2.0). ${LINKS.code}
   - Simulated sensors (Env(sensor=...), off by default): figures from each maker's documents, see SENSORS.txt.
 
 ${S.titles[0].toUpperCase()}

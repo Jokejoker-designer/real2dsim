@@ -1,3 +1,10 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: MPL-2.0
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // Sample controller for any four-legged robot: a trot that feels the ground through its motors. It does not see the ground.
 // Standing legs push: the force that keeps the body level with the ground and at speed is shared between the feet. Swinging legs follow a path.
 import { fkLeg, ikLeg, jacLeg, add, sub, cross } from './robot.js';

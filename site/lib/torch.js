@@ -1,5 +1,12 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: MPL-2.0
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // PyTorch files without PyTorch. A TorchScript file (torch.jit) carries its own code as text: that text is read and run here, on the page's own arithmetic.
-// A training checkpoint (rsl_rl, rl_games, skrl, Stable-Baselines3) carries only weights: the layers are put together from their names, and a file with weights nobody used is refused.
+// A training checkpoint (rsl_rl, skrl; plus [Experimental / Untested] rl_games and Stable-Baselines3 readers) carries only weights: the layers are put together from their names, and a file with weights nobody used is refused.
 // Nothing in a file is ever run as Python or JavaScript: the pickle is read as data, and only the operations listed below exist.
 import { T } from './lang.js'; import { unzip } from './zip.js';
 import { ten, count, scalar, axis, expand, bin, un, matmul, linear, transpose, take, slice, concat, reshape, squeeze, unsqueeze, reduce, softmax, layerNorm, conv, pool, recurrent, F } from './tensor.js';
@@ -101,8 +108,10 @@ const normal = (mean, vari, std, eps, root, clip) => mean && { f: x => { let o =
 function checkpoint(top, want = {}) {
   const get = (m, ...p) => p.reduce((o, k) => o instanceof Map ? o.get(k) : undefined, m), T0 = top instanceof Map ? top : null; if (!T0) return null; const flat = m => m instanceof Map && [...m.values()].some(isT); let sd, kind, norm = null, act = want.activation, dflt = 'elu', end = null, used = new Set(), body, mem = null; const free = [/critic/, /value/, /(^|\.)(log_)?std$/, /log_std/, /std_param/, /distribution/, /sigma/, /entropy/, /count$/, /\.count/, /num_batches/, /encoder_target/, /disc/i];
   if (flat(get(T0, 'policy')) && (get(T0, 'policy').has('net_container.0.weight') || [...get(T0, 'policy').keys()].some(k => /policy_layer|net_container/.test(k)))) { kind = 'skrl'; sd = get(T0, 'policy'); const p = get(T0, 'state_preprocessor') ?? get(T0, 'observation_preprocessor'); if (p instanceof Map && p.get('running_mean')) norm = normal(p.get('running_mean'), p.get('running_variance'), null, 1e-8, false, 5); const h = [...sd.keys()].find(k => /net_container\.0\.weight$/.test(k))?.replace('0.weight', '') ?? 'net_container.'; body = layers(sd, used, h, ['policy_layer.weight', 'mean_layer.weight']); free.push(/value_layer/); }
+  // [Experimental / Untested] rl_games checkpoint reader — not yet verified against a real rl_games checkpoint file.
   else if (flat(get(T0, 'model')) && [...get(T0, 'model').keys()].some(k => k.startsWith('a2c_network.'))) { kind = 'rl_games'; sd = get(T0, 'model'); const m = sd.get('running_mean_std.running_mean'); if (m) { norm = normal(m, sd.get('running_mean_std.running_var'), null, 1e-5, true, 5); ['running_mean', 'running_var', 'count'].forEach(k => used.add(`running_mean_std.${k}`)); } mem = 'a2c_network.rnn.rnn'; body = layers(sd, used, 'a2c_network.actor_mlp.', ['a2c_network.mu.weight']); free.push(/value_mean_std/, /critic_mlp/); }
   else { const raw = get(T0, 'model_state_dict') ?? get(T0, 'actor_state_dict') ?? get(T0, 'state_dict') ?? (flat(T0) ? T0 : null); if (!raw || !flat(raw)) return null; sd = new Map([...raw].map(([k, v]) => [k.replace(/^module\.|^_orig_mod\./, ''), v])); const has = p => [...sd.keys()].some(k => k.startsWith(p)), h = ['actor.', 'mlp.', 'actor_body.', 'net.', 'policy.'].find(p => sd.has(`${p}0.weight`));
+    // [Experimental / Untested] Stable-Baselines3 (PPO/SAC/TD3) checkpoint readers — not yet verified against real SB3 zip/pth files.
     if (has('mlp_extractor.policy_net.') || sd.has('action_net.weight')) { kind = 'Stable-Baselines3 PPO'; dflt = 'tanh'; body = layers(sd, used, 'mlp_extractor.policy_net.', ['action_net.weight']); } else if (has('actor.latent_pi.')) { kind = 'Stable-Baselines3 SAC'; dflt = 'relu'; body = layers(sd, used, 'actor.latent_pi.', ['actor.mu.weight']); end = 'tanh'; } else if (has('actor.mu.0')) { kind = 'Stable-Baselines3 TD3'; dflt = 'relu'; body = layers(sd, used, 'actor.mu.'); end = 'tanh'; free.push(/actor_target/); }
     else if (h) { kind = 'rsl_rl'; body = layers(sd, used, h); mem = has('memory_a.rnn') ? 'memory_a.rnn' : has('rnn.') ? 'rnn' : null; const o = get(T0, 'obs_norm_state_dict'), p = has('actor_obs_normalizer.') ? 'actor_obs_normalizer.' : has('obs_normalizer.') ? 'obs_normalizer.' : null; if (o instanceof Map && o.get('_mean')) norm = normal(o.get('_mean'), null, o.get('_std'), 1e-2, false); else if (p && sd.has(`${p}_mean`)) { norm = normal(sd.get(`${p}_mean`), null, sd.get(`${p}_std`), 1e-2, false); ['_mean', '_var', '_std', 'count'].forEach(k => used.add(p + k)); } free.push(/memory_c/); } else return null; }
   if (!body?.length) return null; let rnn = null; if (mem && [...sd.keys()].some(k => k.startsWith(mem))) { const P = []; for (let l = 0; sd.has(`${mem}.weight_ih_l${l}`); l++) for (const k of ['weight_ih', 'weight_hh', 'bias_ih', 'bias_hh']) { const n = `${mem}.${k}_l${l}`; used.add(n); P.push(sd.get(n)); } const H = P[1].dims[1], G = P[1].dims[0] / H; rnn = { P, H, G, n: P.length / 4 }; }
@@ -112,7 +121,7 @@ function checkpoint(top, want = {}) {
   return { kind, size, meta: {}, run, reset, ops: [rnn ? rnn.G === 4 ? 'LSTM' : 'GRU' : null, `${lin.length} × Linear`, name].filter(Boolean), memory: rnn ? ['h'] : [], acts: lin.at(-1).w.dims[0], guess: act ? null : name, normal: !!norm };
 }
 
-/** Reads a .pt, .pth or Stable-Baselines3 .zip. want.activation: the activation named in the training settings, when known. */
+/** Reads a .pt, .pth or [Experimental / Untested] Stable-Baselines3 .zip. want.activation: the activation named in the training settings, when known. */
 export async function loadTorch(buf, want = {}) {
   let files = await unzip(buf); if (!files) no('File .pt kiểu cũ hoặc hỏng. Lưu lại bằng PyTorch 1.6 trở lên.', 'An old style or damaged .pt file. Save it again with PyTorch 1.6 or later.');
   if (files['policy.pth']) { let a = want.activation; try { const j = JSON.parse(new TextDecoder().decode(files.data)), s = JSON.stringify(j.policy_kwargs ?? '').match(/activation[^}]*?\.(ReLU|Tanh|ELU|SiLU|GELU|LeakyReLU|SELU)\b/); if (s) a = s[1].toLowerCase(); } catch { } files = await unzip(files['policy.pth'].slice().buffer); want = { ...want, activation: a }; }

@@ -1,3 +1,10 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: MPL-2.0
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // The English side of the sheets in sensors.js. Numbers and links are only written there; about(id) gives the sheet in the language that is on.
 import { SENSORS } from './sensors.js'; import { lang } from './lang.js';
 const EN = {

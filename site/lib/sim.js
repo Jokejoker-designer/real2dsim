@@ -1,3 +1,10 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: MPL-2.0
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // One robot on one ground, stepped by MuJoCo (runs on the visitor's own machine, or in node for the tests).
 import { T } from './lang.js';
 import { analyse, setup, quatR, rot, tr, fkLeg, ikLeg, add } from './robot.js'; import { sceneXML, hfieldFile, height, stateAt } from './ground.js'; import { Trot } from './gait.js'; import { Drive } from './drive.js'; import { Soil, finer } from './soil.js'; import { SoftGround, Weather } from './weather.js'; import { trunk } from './sensors.js';

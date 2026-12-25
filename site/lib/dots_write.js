@@ -1,3 +1,10 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: MPL-2.0
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // The points drawn on a ground without a finer file, in the layout that lib/dots.js reads. Used for the package of a ground made from video.
 export async function writeDots({ n, p, near, v }) { // every point stops all rays, as on the page; a cube with several points gets its brick listed again
   const head = [], body = []; for (const [i, size] of v.entries()) {

@@ -1,3 +1,10 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: MPL-2.0
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // Ground that gives way under the feet. Off unless a person picks a soil; the measured ground is never edited.
 // A foot keeps its normal MuJoCo contact with the height field. Its push is compared with what the soil carries at that depth, p = k z^n.
 // Pushes harder than that lower the few cells under the foot. They never rise again, so a footprint stays until the robot is set down anew.

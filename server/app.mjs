@@ -1,3 +1,10 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: MPL-2.0
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // The site's small server part: the MCP door and the download desk. A plain fetch handler, so it runs in node here and later in a Cloudflare Worker.
 // Nothing sent in is stored: no accounts, no list of names, no URDF kept.
 import { parseURDF, analyse, setup, readMesh, RobotError } from '../site/lib/robot.js';
@@ -25,7 +32,7 @@ Changes made by real2Dsim: part of the point map of one mission cut out, points 
 
 You may use, change and share it, also commercially. Give credit, say what you changed, and share changed versions under the same licence. No warranty, see section 5 of the licence.
 The robot model in this package has its own licence (Unitree_Go2_BSD3.txt).
-The Python files (real2dsim_*.py) are for noncommercial use only (CODE_PolyForm-Noncommercial-1.0.0.txt).
+The Python files (real2dsim_*.py) are licensed under Mozilla Public License 2.0 (CODE_MPL-2.0.txt).
 `;
 const S = (properties, required = []) => ({ type: 'object', properties, required }), str = description => ({ type: 'string', ...(description && { description }) });
 
@@ -43,7 +50,7 @@ export function makeApp({ asset, secret, made }) { // asset(path) -> Uint8Array 
   const seen = g => { const b = new Uint8Array(Math.ceil(g.state.length / 8)); g.state.forEach((s, i) => { if (s) b[i >> 3] |= 1 << (i & 7); }); return b; }; // one bit per cell: is there ground at all
   async function rest(m) { // all files of a package that do not depend on who asks
     const g = decode(m, await gunzip(await asset(`data/${m.id}.bin.gz`))), rob = parseURDF(await text('robots/go2/go2.urdf')), an = analyse(rob), set = setup(rob, an), d = `real2dsim_${m.id}/`;
-    return zip({ [d + 'scene.xml']: sceneXML(g), [d + 'ground.hf']: hfieldFile(g), [d + 'robot.xml']: robotFile(rob, an, set), [d + 'robot.json']: JSON.stringify({ ...set, trunk: await body() }, null, 1), [d + 'ground_seen.bits']: seen(g), [d + 'sensor_points.gz']: await asset(`data/${m.id}.dots.gz`).catch(() => writeDots(drawn(g))), [d + 'SENSORS.txt']: inLang('en', () => sensorText(m)), [d + 'SENSORS.vi.txt']: inLang('vi', () => sensorText(m)), [d + 'real2dsim_env.py']: await asset('kit/real2dsim_env.py'), [d + 'real2dsim_sensors.py']: await asset('kit/real2dsim_sensors.py'), [d + 'real2dsim_fast.py']: await asset('kit/real2dsim_fast.py'), [d + 'real2dsim_weather.py']: await asset('kit/real2dsim_weather.py'), [d + 'weather_table.json']: await asset('kit/weather_table.json'), ...await asset(`data/${m.id}.surface.gz`).then(b => ({ [d + 'ground_surface.gz']: b }), () => ({})), [d + 'LICENSES/GROUND_CC-BY-SA-4.0.txt']: LICENCE, [d + 'LICENSES/CODE_PolyForm-Noncommercial-1.0.0.txt']: await asset('kit/LICENSE'), [d + 'LICENSES/Unitree_Go2_BSD3.txt']: await asset('robots/go2/LICENSE') });
+    return zip({ [d + 'scene.xml']: sceneXML(g), [d + 'ground.hf']: hfieldFile(g), [d + 'robot.xml']: robotFile(rob, an, set), [d + 'robot.json']: JSON.stringify({ ...set, trunk: await body() }, null, 1), [d + 'ground_seen.bits']: seen(g), [d + 'sensor_points.gz']: await asset(`data/${m.id}.dots.gz`).catch(() => writeDots(drawn(g))), [d + 'SENSORS.txt']: inLang('en', () => sensorText(m)), [d + 'SENSORS.vi.txt']: inLang('vi', () => sensorText(m)), [d + 'real2dsim_env.py']: await asset('kit/real2dsim_env.py'), [d + 'real2dsim_sensors.py']: await asset('kit/real2dsim_sensors.py'), [d + 'real2dsim_fast.py']: await asset('kit/real2dsim_fast.py'), [d + 'real2dsim_weather.py']: await asset('kit/real2dsim_weather.py'), [d + 'weather_table.json']: await asset('kit/weather_table.json'), ...await asset(`data/${m.id}.surface.gz`).then(b => ({ [d + 'ground_surface.gz']: b }), () => ({})), [d + 'LICENSES/GROUND_CC-BY-SA-4.0.txt']: LICENCE, [d + 'LICENSES/CODE_MPL-2.0.txt']: await asset('kit/LICENSE'), [d + 'LICENSES/Unitree_Go2_BSD3.txt']: await asset('robots/go2/LICENSE') });
   }
   async function pack(r) { // the person's own two files first, then the rest
     const m = await meta(r.ground), d = `real2dsim_${m.id}/`, { boxes, n, ...info } = m;

@@ -1,3 +1,18 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: Apache-2.0
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     https://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 // Weather in words, for the tab, the panel and the small display over the scene. Rain names follow the usual hourly limits, wind names the Beaufort scale.
 import { T, num } from './lib/lang.js'; import { TABLE } from './lib/weather_table.js';
 export const RAIN = [0, .5, 1, 2, 3, 5, 8, 12, 20, 30, 50, 75, 100, 150], FOG = [0, 500, 300, 200, 100, 60, 30, 15, 8]; // stops of the sliders

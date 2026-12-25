@@ -1,3 +1,10 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: MPL-2.0
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // What a person dropped on the page: robots, policies, or both in one folder or zip. Only the mesh files a robot really names are read.
 import { unzip } from './zip.js'; import { readMesh } from './robot.js';
 const low = s => s.toLowerCase(), base = s => s.split(/[\\/]/).pop(), read = async f => new Uint8Array(await f.file.arrayBuffer());

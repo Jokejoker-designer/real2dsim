@@ -1,0 +1,103 @@
+real2dsim (real2Dsim)
+Copyright 2026 Phan Tran Anh Quan (Jokejoker-designer)
+https://github.com/Jokejoker-designer/real2dsim
+
+This product includes software developed by Phan Tran Anh Quan (Jokejoker-designer).
+
+===============================================================================
+DUAL-TIER LICENSING OF real2dsim ORIGINAL CODE
+===============================================================================
+
+1. Core Engine, Simulation, Policy Readers, Python Kit, and Server (MPL-2.0)
+   The core source files of real2dsim — including site/lib/* (except
+   site/lib/lang.js and site/lib/known.js), kit/*, server/app.mjs,
+   server/join.mjs, server/worker.mjs, tools/surface_map.py, and
+   tools/weather_table.* — are licensed under the Mozilla Public License,
+   Version 2.0 (see LICENSE and https://mozilla.org/MPL/2.0/). Modifications
+   to MPL-2.0 covered files must be made available under the MPL-2.0.
+
+2. Web Interface, Utilities, Build Scripts, and Tests (Apache-2.0)
+   The web UI shell, client glue, localization helper, local development
+   server, robot/site build scripts, and first-party test suite — including
+   site/index.html, site/style.css, site/*.js, site/lib/lang.js,
+   server/dev.mjs, tools/build_go2.py, tools/build_robots.py,
+   tools/build_site.mjs, and test/* (excluding test/robots/spotmicro/) — are
+   licensed under the Apache License, Version 2.0 (see LICENSE-APACHE and
+   https://www.apache.org/licenses/LICENSE-2.0).
+
+See LICENSES.md for the complete per-file licensing map.
+
+===============================================================================
+THIRD-PARTY COMPONENTS AND DATA (SEPARATELY LICENSED)
+===============================================================================
+
+The following third-party datasets, models, libraries, and parameter tables
+bundled with or referenced by real2dsim remain under their own original
+licenses and are NOT relicensed under MPL-2.0 or Apache-2.0:
+
+- GrandTour LiDAR Grounds (site/data/*)
+  Source: Robotic Systems Lab, ETH Zurich (arXiv:2602.18164,
+  https://grand-tour.leggedrobotics.com/)
+  License: CC BY-SA 4.0 (see LICENSE-GROUNDS). Adapted by real2dsim.
+
+- Isaac Lab v2.2.0 Robot Reference Parameters (site/lib/known.js)
+  Copyright (c) 2022-2025, The Isaac Lab Project Developers
+  Source: https://github.com/isaac-sim/IsaacLab
+  License: BSD-3-Clause (see site/lib/LICENSE-isaaclab.txt).
+
+- MuJoCo WebAssembly (site/vendor/mujoco/*)
+  Copyright 2021-2026 DeepMind Technologies Limited
+  Source: https://github.com/google-deepmind/mujoco
+  License: Apache-2.0 (see site/vendor/mujoco/LICENSE.txt).
+
+- three.js (site/vendor/three/*)
+  Copyright 2010-2026 three.js authors
+  License: MIT (see site/vendor/three/LICENSE.txt).
+
+- Unitree Go2 & Unitree G1 Models (site/robots/go2/, site/robots/unitree_g1/)
+  Copyright (c) 2016-2023 HangZhou YuShu TECHNOLOGY CO.,LTD. ("Unitree Robotics")
+  Source: MuJoCo Menagerie (https://github.com/google-deepmind/mujoco_menagerie)
+  License: BSD-3-Clause (see LICENSE in each robot folder).
+
+- Booster T1 Model (site/robots/booster_t1/)
+  Source: Booster Robotics, via MuJoCo Menagerie
+  License: Apache-2.0 (see site/robots/booster_t1/LICENSE).
+
+- Unitree G1 & Booster T1 Walking Policies (walk.onnx, setup.json)
+  Source: Google DeepMind, MuJoCo Playground
+  (https://github.com/google-deepmind/mujoco_playground)
+  License: Apache-2.0 (see LICENSE-walk.onnx in each robot folder).
+
+- Clearpath Husky A200 & Jackal J100 Models
+  (site/robots/clearpath_husky_a200/, site/robots/clearpath_jackal_j100/)
+  Copyright (c) 2023, Clearpath Robotics
+  Source: https://github.com/clearpathrobotics/clearpath_common
+  License: BSD-3-Clause (see LICENSE in each robot folder).
+
+- SpotMicro Test Model (test/robots/spotmicro/)
+  Copyright (c) 2020 mike4192
+  License: MIT (see test/robots/spotmicro/LICENSE).
+
+- Procedural Trees and Bushes (site/assets/*)
+  Copyright (c) 2026 SamG-Coder and contributors (ProcThreeTree)
+  Source: https://github.com/SamG-Coder/ProcThreeTree
+  License: MIT (see site/assets/LICENSES.txt).
+
+- Vehicle, Firewood, Pallet, and Timber Rail Assets (site/assets/*)
+  Source: Real2Sim3D, created with Meshy (https://www.meshy.ai)
+  License: CC BY 4.0 (see site/assets/LICENSES.txt).
+
+- Soil Plate-Test Reference Fits (cited in site/lib/soil.js and
+  kit/real2dsim_env.py)
+  Source: Terramechanics Reference Data, UW-Madison
+  (https://zenodo.org/records/24634640)
+  License: CC BY 4.0 (refitted on dry sand).
+
+- Demonstration Films and Media (site/media/*)
+  Source: real2Dsim (depicting the GrandTour grounds above; music created
+  with ACE-Step 1.5)
+  License: CC BY-SA 4.0.
+
+real2dsim is an independent project. ETH Zurich, ANYbotics, Unitree,
+Booster Robotics, Clearpath Robotics, The Isaac Lab Project Developers, and
+Google DeepMind do not endorse it.

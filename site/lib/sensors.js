@@ -1,3 +1,10 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: MPL-2.0
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // Simulated sensors: numbers from the makers' own papers, ray patterns, and what comes out. No dependencies: the page and the tests share this file.
 // Sensor axes: x forward, y left, z up. What is a guess is listed in `guess` and shown on the page.
 import { T } from './lang.js';

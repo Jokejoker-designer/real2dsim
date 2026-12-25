@@ -1,3 +1,10 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: MPL-2.0
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // Sample driver for any robot on wheels. It does not see the ground.
 // Wheels that cannot be steered turn the robot by skidding, so the turning rate is measured and corrected. Steered wheels are pointed along their own path.
 const clip = (v, a) => Math.max(-a, Math.min(a, v));

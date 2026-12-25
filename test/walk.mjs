@@ -1,3 +1,18 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: Apache-2.0
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     https://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 // The sample gait on every ground, along the way the real ANYmal walked.  node test/walk.mjs [robot.urdf ...]
 import fs from 'fs'; import zlib from 'zlib'; import load from '../site/vendor/mujoco/mujoco.js'; import { load as rob } from './robot.mjs'; import { decode } from '../site/lib/ground.js'; import { Sim } from '../site/lib/sim.js';
 export const ground = id => { const m = JSON.parse(fs.readFileSync(`site/data/${id}.json`)); if (m.z_mm) { const z = Buffer.from(m.z_mm, 'base64'); return { ...m, boxes: [], z: Float32Array.from(new Int16Array(z.buffer.slice(z.byteOffset, z.byteOffset + z.length)), v => v / 1000), state: new Uint8Array(Buffer.from(m.state, 'base64')) }; } return decode(m, zlib.gunzipSync(fs.readFileSync(`site/data/${id}.bin.gz`))); };

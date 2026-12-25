@@ -1,3 +1,10 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: MPL-2.0
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // What a policy sees and what its numbers mean, and the loop that runs one. The same list is used by the page, the Python kit and the MCP server.
 // How a policy was trained (order, scales, history, motors) is written in its settings: see settings.js, which reads them from the files of Isaac Lab, legged_gym, Unitree, rl_sar and others.
 import { T } from './lang.js'; import { height } from './ground.js';

@@ -1,3 +1,10 @@
+# Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+# SPDX-License-Identifier: MPL-2.0
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """Which surface every cell of a ground is made of, for the weather. Works on any ground in the format of the site, also one made from video.
 
   python tools/surface_map.py site/data loi-da --path gravel --around grass --rock

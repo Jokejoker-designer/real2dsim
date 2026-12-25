@@ -1,3 +1,18 @@
+# Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+# SPDX-License-Identifier: Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 """How the kit sets a robot down (limits P1 to P6).   python test/kit_place.py <folder from place_dump.mjs> <real2dsim_env.py before> [judge standing: 1 or 0]"""
 import importlib.util, json, sys, time; from pathlib import Path; import numpy as np, mujoco
 D = Path(sys.argv[1]); sys.path.insert(0, str(D)); import real2dsim_env as E; bad = 0; judge = sys.argv[3:] != ["0"]

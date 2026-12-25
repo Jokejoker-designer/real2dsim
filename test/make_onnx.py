@@ -1,3 +1,18 @@
+# Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+# SPDX-License-Identifier: Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 """Test networks as students export them (PyTorch), with the answers of the official onnxruntime."""
 import torch, json, torch.onnx._internal.torchscript_exporter.onnx_proto_utils as U; U._add_onnxscript_fn = lambda b, _: b  # only needed for custom functions
 import json, numpy as np, onnxruntime as ort, warnings, sys; warnings.filterwarnings("ignore"); torch.manual_seed(0); T = "test/tmp/"

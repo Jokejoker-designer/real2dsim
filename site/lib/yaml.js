@@ -1,3 +1,10 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: MPL-2.0
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // Small YAML reader for training settings (Isaac Lab env.yaml, Unitree deploy.yaml, rl_sar, legged_gym). Same answers as PyYAML on those files, tags such as !!python/tuple are read as plain data and nothing is ever run.
 import { T } from './lang.js';
 const bad = (l, why = '') => new Error(T(`File YAML hỏng ở dòng ${l + 1}${why ? ': ' + why : ''}.`, `The YAML file is broken at line ${l + 1}${why ? ': ' + why : ''}.`));

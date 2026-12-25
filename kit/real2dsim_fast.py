@@ -1,3 +1,10 @@
+# Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+# SPDX-License-Identifier: MPL-2.0
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """The rays of real2dsim_sensors.py as compiled code. Used by itself when numba is there:   pip install numba
 The first readings then wait while numba compiles, the result is kept in __pycache__. It uses half of the cores; set NUMBA_NUM_THREADS before starting python for another number.
 Same steps and same answers as Field.ray and Dots.ray over there: change both or none."""

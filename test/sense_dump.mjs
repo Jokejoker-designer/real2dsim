@@ -1,3 +1,18 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: Apache-2.0
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     https://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 // First half of test/kit_sensors.py: what the page's own code answers, without noise, at 12 places of one ground, with and without the robot.   node test/sense_dump.mjs <ground> <out file>
 import fs from 'fs'; import zlib from 'zlib'; import { worldOf } from './rays.mjs'; import { load } from './robot.mjs'; import { height, decode } from '../site/lib/ground.js'; import { analyse, setup, fk, mul, rot, add, quatR } from '../site/lib/robot.js'; import { Mesh, Things, World } from '../site/lib/rays.js'; import { Sensor, SENSORS, mount, trunk } from '../site/lib/sensors.js';
 const [, , id, out] = process.argv, L = `test/tmp/${id}`, w = fs.existsSync(`site/data/${id}.json`) ? worldOf(id, false) : new World(decode(JSON.parse(fs.readFileSync(L + '.json')), zlib.gunzipSync(fs.readFileSync(L + '.bin.gz')))), g = w.g, rob = load('site/robots/go2/go2.urdf'), set = setup(rob, analyse(rob)), box = trunk(rob), flat = (R, p) => [R[0], R[1], R[2], p[0], R[3], R[4], R[5], p[1], R[6], R[7], R[8], p[2]]; let s0 = 11; const U = () => (s0 = s0 * 16807 % 2147483647) / 2147483647 * 2 - 1;

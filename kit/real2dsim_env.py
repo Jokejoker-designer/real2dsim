@@ -1,3 +1,10 @@
+# Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+# SPDX-License-Identifier: MPL-2.0
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """Run and train on a real2Dsim ground on your own computer.   pip install mujoco numpy   (onnxruntime only to run a policy file, numba only to make the simulated sensors fast)
 
   python real2dsim_env.py                 stand for 5 seconds, print what the robot feels

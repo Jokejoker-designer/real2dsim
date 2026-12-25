@@ -1,3 +1,18 @@
+# Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+# SPDX-License-Identifier: Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 """The second program of test/inputs.mjs: policy inputs and motor targets, written from the deployment code of each project and not from ours.   python inputs.py out.json
 Isaac Lab: envs/mdp/observations.py, managers/observation_manager.py. unitree_rl_lab: deploy/include/isaaclab. unitree_rl_gym: deploy/deploy_mujoco/deploy_mujoco.py. rl_sar: library/core/rl_sdk. legged_gym: envs/base/legged_robot.py. MuJoCo Playground: go1/joystick.py, berkeley_humanoid/joystick.py."""
 import json, os, re, sys, xml.etree.ElementTree as ET

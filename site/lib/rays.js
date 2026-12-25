@@ -1,3 +1,10 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: MPL-2.0
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // What a simulated sensor can see, and the rays that see it. Three things are looked at: the measured ground (the same two triangles per 5 cm cell as MuJoCo),
 // the models standing in for trees and things (holes between leaves included), and the lidar points nobody replaced by a model. The robot itself blocks rays too.
 // The solid blocks of the physics are not looked at: they are rough boxes for the legs, not shapes. No dependencies: the page and the tests share this file.

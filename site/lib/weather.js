@@ -1,3 +1,10 @@
+// Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+// SPDX-License-Identifier: MPL-2.0
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 // Weather that changes the physics: where rain runs and stands, how much a foot still grips there, how soft the ground gets, how hard the wind pushes.
 // Nothing here knows a ground by name. It reads the measured heights, the solid blocks and one surface class per cell, so a new ground works the same way.
 // All numbers of the surfaces come from weather_table.js (sources in tools/weather_table.json). They are published values for that KIND of surface,

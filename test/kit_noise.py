@@ -1,3 +1,18 @@
+# Copyright (c) 2026 Phan Tran Anh Quan (Jokejoker-designer)
+# SPDX-License-Identifier: Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 """K3 noise and limits of every sensor in front of a wall, K6 the physics untouched, K7 an old robot.json and missing files, K8 the MPU-6050 at rest.   python test/kit_noise.py <folder of a downloaded ground> [the kit before the sensors]"""
 import importlib.util, json, shutil, sys, tempfile, time, warnings; from pathlib import Path; import numpy as np
 D = Path(sys.argv[1]); sys.path.insert(0, str(D)); import real2dsim_env as E, real2dsim_sensors as S; bad = 0
