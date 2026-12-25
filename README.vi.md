@@ -1,0 +1,87 @@
+# real2Dsim
+
+[![Robot đang đi trên nền caro phẳng thì bước sang lối rừng thật rồi ngã](site/media/fall.webp)](site/media/real2dsim_vi.mp4)
+
+Lái robot có chân trên mặt đất đo từ nơi có thật, ngay trong trình duyệt. Vật lý là MuJoCo, chạy trên máy của bạn. Không cài gì, không cần tài khoản, không quảng cáo.
+
+[Xem phim 47 giây](site/media/real2dsim_vi.mp4) · [English](README.md)
+
+## Chạy thử
+
+Cần [Node.js](https://nodejs.org) bản 20 trở lên, chúng tôi thử trên bản 24.
+
+```
+git clone https://github.com/Jokejoker-designer/real2dsim
+cd real2dsim
+node server/dev.mjs
+```
+
+Mở http://localhost:8120. Không có bước build, không phải tải gì từ npm.
+
+## Năm sân tập
+
+Mỗi sân là một đoạn cắt từ bộ dữ liệu [GrandTour](https://huggingface.co/datasets/leggedrobotics/grand_tour_dataset), do robot ANYmal mang ba LiDAR đi đo.
+
+| Sân | Tên trên trang | Độ dốc thường gặp quanh lối đi | Đoạn ANYmal đã đi |
+|---|---|---|---|
+| `duong-nhua` | Đường nhựa ven đồi | 3,6° | 13,1 m |
+| `cong-truong` | Bãi công trường | 2,3° | 10,2 m |
+| `loi-la-rung` | Lối lá rụng | 10° | 7,3 m |
+| `loi-da` | Lối đá trong rừng thông | 13,5° | 9,5 m |
+| `doc-rung` | Dốc rừng | 17,9° | 10,1 m |
+
+Độ cao mặt đất là số đo LiDAR, ô 5 cm. Ô nào không có điểm thì nối từ ô sát bên, xa nhất 0,65 m, xa hơn nữa thì để trống. Bảng Nguồn trên trang ghi rõ từng sân đo được bao nhiêu phần.
+
+Ma sát và độ lún chưa đo. Ma sát đang để 0,8 cho mọi chỗ, mặt đất cứng trừ khi bạn bật nền lún.
+
+## Làm được gì
+
+- Nạp URDF của bạn. Trang đoán lực động cơ, độ cứng khớp và thế đứng, đánh dấu chỗ nào là đoán, bạn sửa lại được.
+- Lái bằng W A S D, hoặc chạy policy: viết JavaScript ngay trên trang, hoặc nạp file ONNX. Policy kiểu LSTM và CNN chưa chạy được.
+- Gắn một trong mười cảm biến giả, từ HC-SR04 đến Hesai XT32. Góc nhìn, số tia và độ nhiễu lấy theo tài liệu hãng, số nào phải đoán thì có ghi.
+- Tải sân về, huấn luyện bằng Python và MuJoCo trên máy mình. Policy nhận cùng những con số như trên trang.
+- Nối trợ lý AI qua MCP ở địa chỉ `/mcp`. Trợ lý phải cho bạn đọc luật và dùng dòng ghi nguồn do chính bạn viết.
+
+```
+pip install mujoco numpy
+python real2dsim_env.py --sensor xt32
+```
+
+## Chỗ chưa tốt
+
+- Ở Lối đá trong rừng thông (`loi-da`) có một mảng 3,8 m² sát lối đi LiDAR không thấy, phải nối từ xung quanh. Ngưỡng tự đặt là 2 m², nên sân này trượt bài kiểm tra đó.
+- Khúc gỗ, pallet thấp hơn khoảng 80 cm chưa có khối cản, robot đi xuyên qua.
+- LiDAR giả được chấm với 12 lượt quét thật ở mỗi sân, ngưỡng đặt trước khi chấm. Hai sân dùng để chỉnh thì đạt. Ba sân còn lại trượt ngưỡng 90 % cho tia chạm mặt đất, thấp nhất là Dốc rừng 77,9 %.
+- Các lượt quét đó cùng chuyến đi với bản đồ. Phép chấm cho biết chỗ robot đã đi qua được dựng lại tốt, không nói gì về chỗ robot chưa thấy.
+- Cây và xe là hình vẽ đặt vào chỗ LiDAR thấy có vật. Vật lý không dùng đến chúng.
+- Chưa thử trên Safari, Firefox và điện thoại thật.
+- Dáng đi mẫu khá đơn giản, có sân nó ngã. Cú ngã trong phim là một lần chạy thật.
+
+## Các thư mục
+
+| Thư mục | Có gì |
+|---|---|
+| `site/` | Trang web, năm sân tập, robot mẫu |
+| `server/` | Cổng MCP và phần tải về, chạy bằng Node hoặc Cloudflare Workers |
+| `kit/` | Môi trường Python nằm trong mỗi gói tải về |
+| `test/`, `tools/` | Bài kiểm tra, đoạn mã chuyển robot Go2 |
+
+Chương trình dựng sân từ bản đồ LiDAR không nằm trong kho này.
+
+## Giấy phép
+
+Kho này có nhiều giấy phép, danh sách đầy đủ ở [LICENSES.md](LICENSES.md).
+
+- Mã của chúng tôi (trang, máy chủ, bộ Python): [PolyForm Noncommercial 1.0.0](LICENSE). Học, dạy, nghiên cứu, làm cho vui đều được. Kiếm tiền thì không.
+- Năm sân tập: [CC BY-SA 4.0](LICENSE-GROUNDS), theo trang dự án GrandTour. Giấy phép này cho dùng cả vào việc kiếm tiền và chúng tôi không có quyền cấm. Bạn phải ghi nguồn, sửa rồi chia sẻ thì giữ nguyên giấy phép.
+- MuJoCo, three.js, robot và các mẫu vật giữ giấy phép riêng.
+
+real2Dsim là dự án độc lập. ETH Zurich, ANYbotics, Unitree và Google DeepMind không bảo trợ.
+
+## Ghi nguồn
+
+Dùng sân tập thì ghi GrandTour trước:
+
+> GrandTour: A Legged Robotics Dataset in the Wild for Multi-Modal Perception and State Estimation. Robotic Systems Lab, ETH Zurich. [arXiv:2602.18164](https://arxiv.org/abs/2602.18164)
+
+Rồi ghi mã chuyến đi (có trong bảng Nguồn và file `SOURCE.txt`), giấy phép CC BY-SA 4.0, và real2Dsim.

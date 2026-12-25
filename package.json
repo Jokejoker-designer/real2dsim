@@ -1,0 +1,7 @@
+{
+  "name": "real2dsim",
+  "private": true,
+  "type": "module",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "scripts": { "start": "node server/dev.mjs", "test": "node test/ground.mjs && node test/walk.mjs", "build": "node tools/build_site.mjs" }
+}

@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "Cite GrandTour first. The grounds are cut from its lidar maps."
+title: real2Dsim
+type: software
+authors:
+  - name: "The real2Dsim project"
+repository-code: "https://github.com/Jokejoker-designer/real2dsim"
+license: PolyForm-Noncommercial-1.0.0
+references:
+  - type: article
+    title: "GrandTour: A Legged Robotics Dataset in the Wild for Multi-Modal Perception and State Estimation"
+    authors:
+      - name: "Robotic Systems Lab, ETH Zurich"
+    url: "https://arxiv.org/abs/2602.18164"

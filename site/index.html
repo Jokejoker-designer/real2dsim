@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>real2Dsim: mô phỏng robot trên mặt đất đo bằng LiDAR</title>
+<meta name="description" content="Nạp URDF và policy của bạn, chạy MuJoCo ngay trong trình duyệt trên những lối đi có thật mà robot ANYmal đã đo. Phi thương mại.">
+<meta name="theme-color" content="#f5f8f7">
+<meta property="og:title" content="real2Dsim">
+<meta property="og:description" content="Lái robot có chân trên mặt đất đo từ nơi có thật, ngay trong trình duyệt.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://real2dsim.com/">
+<meta property="og:image" content="https://real2dsim.com/media/poster_vi.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2314323f'/%3E%3Cpath d='M4 23l7-6 6 3 11-11' fill='none' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="bar">
+  <h1>real2Dsim</h1>
+  <button type="button" id="now" aria-controls="panel"><b>Đang tải sân</b></button>
+  <nav aria-label="Thiết lập">
+    <button type="button" data-tab="ground" aria-controls="panel"><span>Sân</span><b id="isGround">Đang tải</b></button>
+    <button type="button" data-tab="robot" aria-controls="panel"><span>Robot</span><b id="isRobot">Đang tải</b></button>
+    <button type="button" data-tab="policy" aria-controls="panel"><span>Policy</span><b id="isPolicy">Dáng đi mẫu</b></button>
+    <button type="button" data-tab="sense" aria-controls="panel"><span>Cảm biến</span><b id="isSense">Chưa gắn</b></button>
+    <button type="button" data-tab="source" aria-controls="panel"><span>Nguồn</span></button>
+    <button type="button" data-tab="get" aria-controls="panel"><span>Tải về</span></button>
+  </nav>
+  <button type="button" id="help" data-tab="help" aria-controls="panel">Hướng dẫn</button>
+</header>
+
+<main id="stage" aria-label="Khung nhìn 3D">
+  <canvas id="view" aria-label="Sân và robot dạng 3D. Kéo để xoay, cuộn để phóng to."></canvas>
+  <section id="eye" aria-label="Số đo của cảm biến" hidden>
+    <b id="eyeName"></b>
+    <canvas id="eyePic" aria-label="Ảnh độ sâu" hidden></canvas>
+    <p id="eyeScale" hidden><span>0 m</span><i></i><span id="eyeFar"></span></p>
+    <p id="eyeText"></p>
+  </section>
+  <div id="load" role="status"><p id="loadText">Đang tải sân</p><i><b id="loadBar"></b></i></div>
+  <div id="hint" role="status" hidden></div>
+  <p id="credit"><span id="by">Mặt đất đo bởi</span> <a href="https://huggingface.co/datasets/leggedrobotics/grand_tour_dataset" target="_blank" rel="noopener">GrandTour, ETH Zurich</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a></p>
+</main>
+
+<section id="run" aria-label="Điều khiển và số đo">
+  <div id="drive">
+    <div id="pad" role="application" aria-label="Cần lái: kéo lên để tiến, kéo xuống để lùi, kéo ngang để quay"><span>tiến</span><span>lùi</span><span>trái</span><span>phải</span><i id="knob"></i></div>
+    <div id="keys">
+      <button type="button" id="auto" aria-pressed="false">Đi theo lối ANYmal</button>
+      <button type="button" id="drop" aria-pressed="false">Thả ở chỗ khác</button>
+      <button type="button" id="again">Về đầu lối</button>
+    </div>
+  </div>
+  <div id="meter">
+    <dl>
+      <div><dt>Quãng đường</dt><dd><span id="mDone">0,0</span> m</dd></div>
+      <div><dt>Thời gian</dt><dd><span id="mTime">0,0</span> s</dd></div>
+    </dl>
+    <table>
+      <thead><tr><th scope="col">Tốc độ</th><th scope="col">Lệnh</th><th scope="col">Đo được</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Đi, m/s</th><td id="mGo">0,00</td><td id="mGot">0,00</td></tr>
+        <tr><th scope="row">Quay, rad/s</th><td id="mTurn">0,00</td><td id="mTurned">0,00</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div id="way">
+    <p id="line" role="status"><b id="mState" data-is="wait">Đang tải</b> <span id="mNote"></span></p>
+    <div id="track" role="img" aria-label="Mặt cắt cao độ của lối đi">
+      <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><defs><clipPath id="gone"><rect id="mBar" width="0" height="100"/></clipPath></defs><path id="hill"/><path id="hillGone" clip-path="url(#gone)"/></svg>
+      <i id="mReal" hidden></i><i id="mAt"></i>
+    </div>
+    <p id="mOf"></p>
+  </div>
+</section>
+
+<aside id="panel" aria-labelledby="title" hidden>
+  <div id="head"><h2 id="title" tabindex="-1"></h2><button type="button" id="close" aria-label="Đóng bảng"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
+  <div id="body"></div>
+</aside>
+
+<input type="file" id="files" aria-label="File URDF và mesh" multiple hidden><input type="file" id="folder" aria-label="Thư mục robot" webkitdirectory hidden><input type="file" id="onnx" aria-label="File ONNX" accept=".onnx" hidden>
+<div id="over" hidden><p>Thả thư mục robot, file URDF hoặc file ONNX vào đây</p></div>
+<noscript>Trang cần JavaScript để chạy mô phỏng.</noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>

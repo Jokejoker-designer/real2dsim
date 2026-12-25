@@ -1,0 +1,327 @@
+"""Run and train on a real2Dsim ground on your own computer.   pip install mujoco numpy   (onnxruntime only to run a policy file, numba only to make the simulated sensors fast)
+
+  python real2dsim_env.py                 stand for 5 seconds, print what the robot feels
+  python real2dsim_env.py --view          the same in a window
+  python real2dsim_env.py --policy my.onnx --speed 0.5 [--view]
+  python real2dsim_env.py --soil medium   ground that gives way (firm or medium, off by default)
+  python real2dsim_env.py --sensor vl53   a simulated sensor on the robot (ten of them, see real2dsim_sensors.py)
+
+Your own robot: on the web page press "Lưu robot", then put robot.xml and robot.json in this folder.
+The numbers a policy receives are the same here and on the web page (see OBS below), so a network trained here can be dropped on the page.
+Ground shape is measured, friction is an estimate: change it with Env(friction=...) and train over a range.
+Env(soil="firm") lets the feet sink in. The depth is a level you choose, not something measured on this ground: see class Soil.
+reset() sets the robot down as the web page does: tilted along the slope, feet under its weight. env.still is the action that keeps it like that. An action of
+zeros is the standing pose for level ground: on a steep slope the robot falls over with it.
+Env(sensor="mid360") puts a simulated sensor on the robot, env.sense is its last reading. obs() stays the same with and without one."""
+import argparse, json, time
+from pathlib import Path
+
+import mujoco
+import numpy as np
+
+HERE = Path(__file__).parent
+OBS = "base velocity (3), base turning rate (3), gravity direction (3), command vx vy turn (3), joint angle - standing angle (n), joint speed (n), last action (n)"
+
+
+class Soil:
+    """Ground that gives way under the feet, the same steps as on the web page (lib/soil.js).
+
+    The push of a foot is compared with what the soil carries at that depth, p = k z^n. Harder pushes lower the few cells under the foot, and
+    they stay down until reset(). The two levels are fits to plate tests on one dry sand (Terramechanics Reference Data, UW-Madison, CC BY 4.0,
+    zenodo.org/records/24634640). They are not mud and were not measured on this ground.
+    With medium the web page and this file can differ: at 2 of 12 places by 11 and 12 % in depth, most likely because they run different MuJoCo versions."""
+    LEVELS = {"firm": (1977225.4, 0.5019), "medium": (1924476.1, 0.6910)}  # k in Pa/m^n, n
+    FINE, EVERY, TAU, VMAX, VMIN = 3, 2, 0.02, 0.15, 0.02
+
+    @staticmethod
+    def finer(z, r=FINE):
+        """The same surface on a finer grid: MuJoCo makes two triangles of a cell, split from its lower left to its upper right corner."""
+        ny, nx = z.shape
+        i, j = np.arange((ny - 1) * r + 1), np.arange((nx - 1) * r + 1)
+        c, k = np.minimum(j // r, nx - 2), np.minimum(i // r, ny - 2)
+        return Soil.tri(z, k[:, None], c[None], (j / r - c)[None], (i / r - k)[:, None])
+
+    @staticmethod
+    def tri(z, i, j, a, b):
+        p, s = z[i, j], z[i + 1, j + 1]
+        return np.where(a >= b, p + a * (z[i, j + 1] - p) + b * (s - z[i, j + 1]), p + b * (z[i + 1, j] - p) + a * (s - z[i + 1, j]))
+
+    def __init__(self, m, d, feet, level):  # feet: numbers of the sphere geoms
+        self.m, self.d, (self.k, self.n), h = m, d, self.LEVELS[level], m.hfield("ground")
+        self.g, self.nr, self.nc, a = m.geom("ground").id, int(h.nrow[0]), int(h.ncol[0]), int(h.adr[0])
+        self.data = m.hfield_data[a:a + self.nr * self.nc].reshape(self.nr, self.nc)
+        self.source = self.data.copy()
+        self.rx, self.ry, self.zs = map(float, h.size[:3])
+        self.pos = m.geom_pos[self.g].copy()
+        self.dx, self.dy, self.dt = 2 * self.rx / (self.nc - 1), 2 * self.ry / (self.nr - 1), m.opt.timestep * self.EVERY
+        self.zz = np.r_[0, np.geomspace(1e-5, 0.2, 400)]
+        self.feet = {int(f): float(m.geom_size[f, 0]) for f in feet}
+        self.cap = {f: np.array([self.unit(r, z) for z in self.zz]) for f, r in self.feet.items()}
+        for f in self.feet:
+            m.geom_solref[f], m.geom_solimp[f, :3] = (0.008, 1.05), (0.9, 0.9, 0.001)
+        self.restore()
+
+    def unit(self, r, z):  # push for k = 1 when the lowest point of the ball is z under the untouched surface
+        x = np.linspace(0, np.sqrt(2 * r * z - z * z) if z < r else r, 200)
+        y = np.maximum(0, z - (r - np.sqrt(np.maximum(0, r * r - x * x)))) ** self.n * 2 * np.pi * x
+        return float(((y[1:] + y[:-1]) / 2 * np.diff(x)).sum())
+
+    def law(self, f, force):
+        return float(np.interp(force / self.k, self.cap[f], self.zz))
+
+    def source_z(self, x, y):
+        u = min(max((x - self.pos[0] + self.rx) / self.dx, 0), self.nc - 1.001)
+        v = min(max((y - self.pos[1] + self.ry) / self.dy, 0), self.nr - 1.001)
+        return self.pos[2] + self.zs * float(self.tri(self.source, int(v), int(u), u - int(u), v - int(v)))
+
+    def depth(self, f):
+        x, y, z = self.d.geom_xpos[f]
+        return self.source_z(x, y) - (z - self.feet[f])
+
+    def step(self):  # after every mj_step
+        self.t += 1
+        if self.t % self.EVERY:
+            return
+        d, now, pen = self.d, dict.fromkeys(self.feet, 0.0), dict.fromkeys(self.feet, 0.0)
+        for c in range(d.ncon):
+            q = d.contact[c]
+            f = q.geom2 if q.geom1 == self.g else q.geom1 if q.geom2 == self.g else -1
+            if f in now:
+                R, a = q.frame, q.efc_address
+                if a >= 0:
+                    now[f] += abs(R[2] * d.efc_force[a] + (R[5] * d.efc_force[a + 1] + R[8] * d.efc_force[a + 2] if q.dim > 1 else 0))
+                pen[f] = max(pen[f], -q.dist * abs(R[2]))
+        self.sink(now, pen, d.geom_xpos)
+
+    def sink(self, now, pen, at):  # feet pushing with now[f], pen[f] deep in the surface, at at[f]
+        for f, r in self.feet.items():
+            self.hist[f][self.t // self.EVERY % 3] = now[f]
+            force = self.force[f] = sorted(self.hist[f])[1]  # median: a one-step spike must not dig
+            x, y, z = at[f].tolist()
+            u, v = (x - self.pos[0] + self.rx) / self.dx, (y - self.pos[1] + self.ry) / self.dy
+            i, j = int(np.floor(v + 0.5)), int(np.floor(u + 0.5))
+            if not (2 <= i < self.nr - 2 and 2 <= j < self.nc - 2) or force <= 1e-3 or now[f] <= 0 or pen[f] <= 0:
+                continue
+            deep, want = self.source_z(x, y) - (z - r), self.law(f, force)
+            if want > deep:  # never far away from the foot, never stuck behind a stiff contact
+                go = min((want - deep) * self.dt / self.TAU, self.VMAX * self.dt, max(0.4 * pen[f], self.VMIN * self.dt))
+                self.press(i, j, u, v, z - r + pen[f] - go, r)
+
+    def press(self, i, j, u, v, base, r):
+        reach = 1.42 * max(self.dx, self.dy)  # a facet between two cells must not cut into the foot
+        ri, rj = int(r / self.dy) + 3, int(r / self.dx) + 3
+        a, b = np.arange(max(0, i - ri), min(self.nr, i + ri + 1)), np.arange(max(0, j - rj), min(self.nc, j + rj + 1))
+        s = np.hypot((a[:, None] - v) * self.dy, (b[None] - u) * self.dx)
+        e = np.clip((base + r - np.sqrt(np.maximum(0, r * r - np.maximum(0, s - reach) ** 2)) - self.pos[2]) / self.zs, 0, 1)
+        q = self.data[a[0]:a[-1] + 1, b[0]:b[-1] + 1]
+        q[:] = np.where(s < r + reach, np.minimum(q, e), q)
+
+    def restore(self):
+        self.data[:] = self.source
+        self.t, self.hist, self.force = 0, {f: [0.0] * 3 for f in self.feet}, dict.fromkeys(self.feet, 0.0)
+
+
+class Env:
+    RATE = 50            # policy steps per second
+    ACTION_SCALE = 0.25  # target angle = standing angle + 0.25 * action
+
+    def __init__(self, folder=HERE, friction=None, seed=0, soil=None, sensor=None):
+        self.folder = folder = Path(folder)
+        self.sensor = self.sense = None
+        self.robot = json.loads((folder / "robot.json").read_text(encoding="utf-8"))
+        self.ground = json.loads((folder / "ground.json").read_text(encoding="utf-8"))
+        scene = folder / "scene.xml"
+        if soil is not None:  # the measured surface, cells split 3 x 3 so that a footprint is as wide as the foot
+            if soil not in Soil.LEVELS:
+                raise ValueError(f"soil must be one of {list(Soil.LEVELS)} or None")
+            raw = (folder / "ground.hf").read_bytes()
+            ny, nx = np.frombuffer(raw, "<i4", 2)
+            fine = Soil.finer(np.frombuffer(raw, "<f4", offset=8).reshape(ny, nx).astype(float))
+            (folder / "ground_fine.hf").write_bytes(np.array(fine.shape, "<i4").tobytes() + fine.astype("<f4").tobytes())
+            scene = folder / "scene_soft.xml"
+            scene.write_text((folder / "scene.xml").read_text(encoding="utf-8").replace('file="ground.hf"', 'file="ground_fine.hf"'), encoding="utf-8")
+        self.m = mujoco.MjModel.from_xml_path(str(scene))
+        self.d = mujoco.MjData(self.m)
+        self.trial = mujoco.MjData(self.m)  # to try poses on
+        self.legs = []  # last body, the foot on it, joints from the hip down
+        for f in self.robot.get("feet", []):
+            b = c = int(self.m.joint(f["joint"]).bodyid[0])
+            js = []
+            while c:
+                js = [j for j in range(self.m.body_jntadr[c], self.m.body_jntadr[c] + self.m.body_jntnum[c]) if self.m.jnt_type[j] != mujoco.mjtJoint.mjJNT_FREE] + js
+                c = int(self.m.body_parentid[c])
+            self.legs.append((b, np.array(f["at"], float), js))
+        self.rng = np.random.default_rng(seed)
+        self.stand = np.array([j["stand"] for j in self.robot["joints"]])
+        self.n = len(self.stand)
+        self.walk = np.array(self.ground["walk"])  # time, x, y, z of the camera of the real ANYmal
+        h = self.m.hfield("ground")
+        nr, nc, a = int(h.nrow[0]), int(h.ncol[0]), int(h.adr[0])
+        self.z = self.m.hfield_data[a:a + nr * nc].reshape(nr, nc) * h.size[2] + self.m.geom("ground").pos[2]
+        if soil is not None:
+            self.z = self.z[::Soil.FINE, ::Soil.FINE].copy()  # height() keeps answering with the measured ground
+        self.soil = None
+        self.sub = round(1 / self.RATE / self.m.opt.timestep)
+        if friction is not None:
+            self.m.geom_friction[:, 0] = friction
+        self.reset()
+        if soil is not None:
+            self.soil = Soil(self.m, self.d, self.foot_balls(), soil)
+            self.reset()
+        if sensor is not None:
+            from real2dsim_sensors import Sensor
+            self.sensor = Sensor(self, sensor, seed=seed)
+            self.sense = self.sensor.due()
+
+    def foot_balls(self):
+        """The ball at the end of every leg: the sphere of the model nearest to the foot named in robot.json."""
+        m, d, out = self.m, self.d, []
+        if "feet" not in self.robot:
+            raise ValueError("robot.json has no feet: save the robot again on the web page (Lưu robot)")
+        balls = [i for i in range(m.ngeom) if m.geom_type[i] == mujoco.mjtGeom.mjGEOM_SPHERE and m.geom_contype[i]]
+        for f in self.robot["feet"]:
+            b = m.joint(f["joint"]).bodyid[0]
+            p = d.xpos[b] + d.xmat[b].reshape(3, 3) @ np.array(f["at"])
+            out.append(min(balls, key=lambda i: np.linalg.norm(d.geom_xpos[i] - p)))
+        return out
+
+    def height(self, x, y):
+        g = self.ground
+        u = np.clip((x - g["x0"]) / g["cell"] - 0.5, 0, g["nx"] - 1.001)
+        v = np.clip((y - g["y0"]) / g["cell"] - 0.5, 0, g["ny"] - 1.001)
+        i, j = int(u), int(v)
+        a, b, z = u - i, v - j, self.z
+        return (z[j, i] * (1 - a) + z[j, i + 1] * a) * (1 - b) + (z[j + 1, i] * (1 - a) + z[j + 1, i + 1] * a) * b
+
+    def reset(self, x=None, y=None, yaw=None, random=False):
+        """Set the robot down at the start of the real ANYmal's walk, or at a random place along it: tilted along the slope, feet under its weight."""
+        w = self.walk
+        k = int(self.rng.integers(0, len(w) - 10)) if random else 0
+        x, y = (w[k, 1] if x is None else x), (w[k, 2] if y is None else y)
+        if yaw is None:  # along the real walk at the nearest place, over the next half metre, at the end over the last one
+            k = int(np.argmin(np.hypot(w[:, 1] - x, w[:, 2] - y)))
+            far = np.nonzero(np.hypot(w[k:, 1] - w[k, 1], w[k:, 2] - w[k, 2]) >= 0.5)[0]
+            back = np.nonzero(np.hypot(w[:k + 1, 1] - w[-1, 1], w[:k + 1, 2] - w[-1, 2]) >= 0.5)[0]
+            a, b = (k, k + far[0]) if len(far) else (back[-1] if len(back) else 0, len(w) - 1)
+            yaw = np.arctan2(w[b, 2] - w[a, 2], w[b, 1] - w[a, 1])
+        if self.soil:
+            self.soil.restore()
+        mujoco.mj_resetData(self.m, self.d)
+        r, c, s = self.robot["leg"], np.cos(yaw), np.sin(yaw)
+        at = lambda u, v: self.height(x + u * c - v * s, y + u * s + v * c)
+        up, side = (at(r, 0) - at(-r, 0)) / (2 * r), (at(0, 0.6 * r) - at(0, -0.6 * r)) / (1.2 * r)  # how steep, forwards and to the left
+        hi = max(at(u * r, v * r) - up * u * r - side * v * r for u in np.arange(-6, 7) / 5 for v in np.arange(-4, 5) / 5)
+        turn = np.zeros(4)
+        mujoco.mju_euler2Quat(turn, np.array([yaw, -np.arctan(up), np.arctan(side)]), "zyx")
+        pose = self.under(turn)
+        self.d.qpos[:7] = [x, y, hi + self.robot["height"] * 1.02 + 0.005, *turn]
+        self.d.qpos[7:7 + self.n] = pose
+        self.d.ctrl[:] = pose
+        self.still = (pose - self.stand) / self.ACTION_SCALE  # the action that keeps this pose
+        mujoco.mj_forward(self.m, self.d)
+        self.last, self.command = np.zeros(self.n), np.zeros(3)
+        if self.sensor:
+            self.sensor.restart()
+            self.sense = self.sensor.due()
+        return self.obs()
+
+    def under(self, turn):
+        """Joint angles that put the feet under the weight of a body turned like this. Only for robots with four legs, the others keep the standing pose."""
+        if self.robot.get("kind") != "quad" or "feet" not in self.robot:
+            return self.stand.copy()
+        m, d, T = self.m, self.trial, np.zeros(9)
+        mujoco.mju_quat2Mat(T, turn)
+        g = T.reshape(3, 3).T @ np.array([0, 0, -1.0])
+        shift = np.r_[g[:2] / max(0.3, -g[2]) * self.robot["height"], 0]
+        d.qpos[:7], d.qpos[7:7 + self.n] = [0, 0, 0, 1, 0, 0, 0], self.stand
+        reach, J, want = 1e-4 * self.robot["leg"] ** 2 + 1e-7, np.zeros((3, m.nv)), None
+        for _ in range(12):  # damped least squares, all legs at once
+            mujoco.mj_kinematics(m, d)
+            mujoco.mj_comPos(m, d)
+            p = [d.xpos[b] + d.xmat[b].reshape(3, 3) @ f for b, f, _ in self.legs]
+            want = want or [q + shift for q in p]
+            miss = [w - q for w, q in zip(want, p)]
+            if max(np.linalg.norm(e) for e in miss) < 1e-4:
+                break
+            for (b, _, js), q, e in zip(self.legs, p, miss):
+                mujoco.mj_jac(m, d, J, None, q, b)
+                A, k = J[:, m.jnt_dofadr[js]], m.jnt_qposadr[js]
+                go = np.clip(A.T @ np.linalg.solve(A @ A.T + reach * np.eye(3), e), -0.4, 0.4)
+                free = m.jnt_limited[js] == 0
+                d.qpos[k] = np.where(free, d.qpos[k] + go, np.clip(d.qpos[k] + go, m.jnt_range[js, 0], m.jnt_range[js, 1]))
+        return d.qpos[7:7 + self.n].copy()
+
+    def feel(self):
+        T = np.zeros(9)
+        mujoco.mju_quat2Mat(T, self.d.qpos[3:7])
+        T = T.reshape(3, 3).T
+        return T @ self.d.qvel[:3], self.d.qvel[3:6].copy(), T @ np.array([0, 0, -1.0])
+
+    def obs(self):
+        v, w, g = self.feel()
+        n = self.n
+        return np.r_[v, w, g, self.command, self.d.qpos[7:7 + n] - self.stand, self.d.qvel[6:6 + n], self.last].astype(np.float32)
+
+    def step(self, action):
+        """One 20 ms step: obs, reward, done. The reward is only an example: follow the command, stay upright, spend little."""
+        self.last = np.asarray(action, float).copy()
+        self.d.ctrl[:] = self.stand + self.ACTION_SCALE * self.last
+        for _ in range(self.sub):
+            mujoco.mj_step(self.m, self.d)
+            if self.soil:
+                self.soil.step()
+            if self.sensor:  # at its own rate; between two readings the last one stays
+                self.sense = self.sensor.due() or self.sense
+        v, w, g = self.feel()
+        x, y, z = self.d.qpos[:3]
+        done = bool(not np.isfinite(z) or g[2] > -0.5 or z - self.height(x, y) < 0.3 * self.robot["height"])
+        r = np.exp(-np.sum((self.command[:2] - v[:2]) ** 2) / 0.25) + 0.5 * np.exp(-(self.command[2] - w[2]) ** 2 / 0.25)
+        r -= 0.5 * np.sum(g[:2] ** 2) + 1e-4 * np.sum(self.d.actuator_force ** 2) / self.robot["mass"] + (2 if done else 0)
+        return self.obs(), float(r), done
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--policy")
+    p.add_argument("--speed", type=float, default=0.4)
+    p.add_argument("--seconds", type=float, default=5)
+    p.add_argument("--soil", choices=list(Soil.LEVELS), help="let the feet sink in (a level you choose, not a measurement)")
+    p.add_argument("--sensor", help="mid360 l2 xt32 vlp16 a1 d435i vl53 luna sr04 mpu")
+    p.add_argument("--view", action="store_true")
+    a = p.parse_args()
+    env = Env(soil=a.soil, sensor=a.sensor)
+    print(env.ground["name"], "|", env.robot["robot"], "|", env.n, "joints |", OBS)
+    act = lambda o: env.still
+    if a.policy:
+        import onnxruntime as ort
+        s = ort.InferenceSession(a.policy)
+        i = s.get_inputs()[0]
+        env.command[0] = a.speed
+        act = lambda o: s.run(None, {i.name: (o if i.shape[-1] == len(o) else o[3:])[None]})[0][0]
+
+    def loop(tick):
+        o = env.obs()
+        for k in range(int(a.seconds * env.RATE)):
+            t = time.time()
+            o, r, done = env.step(act(o))
+            if k % 50 == 49:
+                print(f"{(k + 1) / env.RATE:.0f} s  speed {o[0]:+.2f} m/s  upright {-o[8]:.2f}  reward {r:.2f}" + (f"  {env.sensor.tell(env.sense)}" if env.sensor else ""))
+            if done:
+                return print("fell")
+            if not tick(t):
+                return
+
+    if a.view:
+        import mujoco.viewer
+        with mujoco.viewer.launch_passive(env.m, env.d) as v:
+            def tick(t):
+                v.sync()
+                time.sleep(max(0, 1 / env.RATE - (time.time() - t)))
+                return v.is_running()
+            loop(tick)
+    else:
+        loop(lambda t: True)
+
+
+if __name__ == "__main__":
+    main()
