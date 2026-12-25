@@ -1,0 +1,365 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://real2dsim.com/schema/policy.json",
+ "title": "How a policy reads and moves a robot (policy.json), as real2Dsim writes it",
+ "type": "object",
+ "required": [
+  "format",
+  "rate_hz",
+  "joints",
+  "observations",
+  "actions",
+  "stand",
+  "kp",
+  "kd",
+  "torque"
+ ],
+ "properties": {
+  "format": {
+   "const": "real2dsim-policy/1"
+  },
+  "source": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "robot": {
+   "type": "string"
+  },
+  "rate_hz": {
+   "type": "number",
+   "exclusiveMinimum": 0,
+   "maximum": 1000
+  },
+  "joints": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "minItems": 1,
+   "uniqueItems": true
+  },
+  "observations": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "name"
+    ],
+    "properties": {
+     "name": {
+      "enum": [
+       "base_lin_vel",
+       "base_ang_vel",
+       "projected_gravity",
+       "command",
+       "joint_pos",
+       "joint_pos_abs",
+       "joint_vel",
+       "joint_torque",
+       "last_action",
+       "phase",
+       "phase_feet",
+       "height_scan",
+       "base_height",
+       "quat",
+       "rpy",
+       "roll_pitch",
+       "constant",
+       "extra"
+      ]
+     },
+     "scale": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "number"
+        }
+       }
+      ]
+     },
+     "clip": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "scale_first": {
+      "type": "boolean"
+     },
+     "joints": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "zero": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "pick": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    }
+   },
+   "minItems": 1
+  },
+  "history": {
+   "type": "object",
+   "required": [
+    "frames",
+    "take",
+    "by"
+   ],
+   "properties": {
+    "frames": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "take": {
+     "type": "array",
+     "items": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "minItems": 1
+    },
+    "by": {
+     "enum": [
+      "frame",
+      "term"
+     ]
+    },
+    "start": {
+     "const": "zero"
+    }
+   },
+   "additionalProperties": false
+  },
+  "clip_observations": {
+   "type": "number",
+   "minimum": 0
+  },
+  "actions": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "joints",
+     "type",
+     "scale",
+     "offset"
+    ],
+    "properties": {
+     "joints": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1
+     },
+     "keep_order": {
+      "type": "boolean"
+     },
+     "type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      ]
+     },
+     "scale": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "number"
+        }
+       }
+      ]
+     },
+     "offset": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "number"
+        }
+       }
+      ]
+     },
+     "leave": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "clip": {
+      "type": "array",
+      "items": {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "type": "number"
+         },
+         "minItems": 2,
+         "maxItems": 2
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     }
+    },
+    "additionalProperties": false
+   },
+   "minItems": 1
+  },
+  "clip_actions": {
+   "type": "array",
+   "items": {
+    "type": "array",
+    "items": {
+     "type": "number"
+    }
+   },
+   "minItems": 2,
+   "maxItems": 2
+  },
+  "stand": {
+   "type": "array",
+   "items": {
+    "type": "number"
+   }
+  },
+  "kp": {
+   "type": "array",
+   "items": {
+    "type": "number",
+    "minimum": 0
+   }
+  },
+  "kd": {
+   "type": "array",
+   "items": {
+    "type": "number",
+    "minimum": 0
+   }
+  },
+  "torque": {
+   "type": "array",
+   "items": {
+    "type": "number",
+    "minimum": 0
+   }
+  },
+  "armature": {
+   "type": "array",
+   "items": {
+    "type": "number",
+    "minimum": 0
+   }
+  },
+  "velocity_at": {
+   "type": "array",
+   "items": {
+    "type": "number"
+   },
+   "minItems": 3,
+   "maxItems": 3
+  },
+  "command": {
+   "type": "object",
+   "required": [
+    "min",
+    "max"
+   ],
+   "properties": {
+    "min": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     }
+    },
+    "max": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     }
+    }
+   },
+   "additionalProperties": false
+  },
+  "beat_hz": {
+   "type": "number",
+   "minimum": 0
+  },
+  "hold": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "required": [
+     "stand",
+     "kp",
+     "kd"
+    ],
+    "properties": {
+     "stand": {
+      "type": "number"
+     },
+     "kp": {
+      "type": "number",
+      "minimum": 0
+     },
+     "kd": {
+      "type": "number",
+      "minimum": 0
+     },
+     "torque": {
+      "type": "number",
+      "minimum": 0
+     },
+     "armature": {
+      "type": "number",
+      "minimum": 0
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  "guessed": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  }
+ },
+ "additionalProperties": false
+}

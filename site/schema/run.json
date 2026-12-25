@@ -1,0 +1,198 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://real2dsim.com/schema/run.json",
+ "title": "One saved run for official MuJoCo (start.json)",
+ "type": "object",
+ "required": [
+  "first_step",
+  "steps",
+  "state",
+  "model",
+  "changes",
+  "geoms",
+  "joints",
+  "height",
+  "mujoco",
+  "id",
+  "shake",
+  "fell",
+  "t",
+  "end",
+  "inputs"
+ ],
+ "properties": {
+  "first_step": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "steps": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "state": {
+   "type": "array",
+   "items": {
+    "type": "number"
+   },
+   "minItems": 1
+  },
+  "model": {
+   "type": "object",
+   "required": [
+    "actuator_gainprm",
+    "actuator_biasprm",
+    "actuator_forcerange"
+   ],
+   "properties": {
+    "actuator_gainprm": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     }
+    },
+    "actuator_biasprm": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     }
+    },
+    "actuator_forcerange": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     }
+    },
+    "geom_friction": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     }
+    }
+   },
+   "additionalProperties": false
+  },
+  "changes": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "step",
+     "model"
+    ],
+    "properties": {
+     "step": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "model": {
+      "type": "object",
+      "required": [
+       "actuator_gainprm",
+       "actuator_biasprm",
+       "actuator_forcerange"
+      ],
+      "properties": {
+       "actuator_gainprm": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        }
+       },
+       "actuator_biasprm": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        }
+       },
+       "actuator_forcerange": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        }
+       },
+       "geom_friction": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        }
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  "geoms": {
+   "type": "array",
+   "items": {
+    "type": "integer",
+    "minimum": 0
+   }
+  },
+  "joints": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "minItems": 1
+  },
+  "height": {
+   "type": "number",
+   "minimum": 0
+  },
+  "mujoco": {
+   "type": "string"
+  },
+  "id": {
+   "anyOf": [
+    {
+     "enum": [
+      "delay",
+      "torque",
+      "stiffness",
+      "hidden",
+      "sheet",
+      "others",
+      "surface",
+      "wind",
+      "shape",
+      "water",
+      "cold",
+      "loose",
+      "dust",
+      "all",
+      "best",
+      "slow",
+      "strong"
+     ]
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "shake": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "fell": {
+   "type": "boolean"
+  },
+  "t": {
+   "type": "number",
+   "minimum": 0
+  },
+  "end": {
+   "type": "string"
+  },
+  "inputs": {
+   "type": [
+    "integer",
+    "null"
+   ],
+   "minimum": 1
+  }
+ },
+ "additionalProperties": false
+}

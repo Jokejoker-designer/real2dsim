@@ -55,7 +55,7 @@ export function soak(w, p, t) {
 
 // ---------- the ground as the weather leaves it
 export class Wet {
-  constructor(g, cls) { this.g = g; this.cls = cls; this.basin = new Basin(g, cls); const N = g.nx * g.ny; this.film = new Float32Array(N); this.pond = new Float32Array(N); this.mu = new Float32Array(N); this.raise = new Float32Array(N); this.icy = new Uint8Array(N); this.sat = new Float32Array(CLASSES.length); this.deep = new Float64Array(CLASSES.length); this.set(CALM); }
+  constructor(g, cls, basin) { this.g = g; this.cls = cls; this.basin = basin ?? new Basin(g, cls); const N = g.nx * g.ny; this.film = new Float32Array(N); this.pond = new Float32Array(N); this.mu = new Float32Array(N); this.raise = new Float32Array(N); this.icy = new Uint8Array(N); this.sat = new Float32Array(CLASSES.length); this.deep = new Float64Array(CLASSES.length); this.set(CALM); }
   set(o) {
     const w = this.w = { ...CALM, ...o }, B = this.basin, { have, dep, D } = B, T = TABLE, hours = w.minutes / 60, dry = w.after / 60, cold = w.temp <= 0, falls = w.rain > 0 && w.after <= 0, ice = this.ice = cold && w.rain > 0 && w.after > 0; // rain that fell before the frost has frozen
     const white = this.white = cold && !ice ? w.snow + w.rain * hours * T.snow.cm_per_mm : w.snow, P = cold && !ice ? 0 : w.rain; // below zero it snows
@@ -86,6 +86,8 @@ export class Wet {
   at(x, y) { const g = this.g, i = clamp(Math.floor((x - g.x0) / g.cell), 0, g.nx - 1), j = clamp(Math.floor((y - g.y0) / g.cell), 0, g.ny - 1); return j * g.nx + i; }
   /** The ground with the snow or the frozen puddles on top, the surface a robot meets first. */
   surface() { if (!this.raised) return this.g; const z = this.g.z.slice(); for (let k = 0; k < z.length; k++) z[k] += this.raise[k]; return { ...this.g, z }; }
+  /** The same ground in other weather, without working out again where water runs. floor: an even ground of the same size, which keeps surface, water and grip of every cell but not the edges of snow and ice. dry: hard and dry with the usual grip everywhere. */
+  twin(w = this.w, { floor, dry } = {}) { const o = new Wet(this.g, this.cls, this.basin); o.set(w); if (floor || dry) { o.raise.fill(0); o.raised = false; } if (floor) o.g = floor; if (dry) { o.mu.fill(TABLE.dry); for (const k of ['film', 'pond', 'icy', 'sat', 'deep']) o[k].fill(0); o.white = 0; o.ice = false; } return o; }
   /** Does any foot sink with this weather on this ground? */
   get soft() { return this.white > 0 || this.basin.have.some(c => this.deep[c] > .001); }
 }
@@ -174,7 +176,7 @@ export const kept = (mm, face) => 1 - Math.min(1, mm / TABLE.sight.wet_mm) * (1 
 // ---------- all of it on one MuJoCo model
 export class Weather {
   constructor(sim, w, wet, box) { this.sim = sim; this.wet = wet; this.box = box; const { m } = sim; this.EVERY = 5; this.k = 0; this.root = 1; const own = []; for (let i = 0; i < m.ngeom; i++) if (m.geom_bodyid[i] > 0) own.push(i); this.own = own; this.was = new Float64Array(2 * own.length); this.slid = new Uint8Array(own.length); for (let i = 0; i < m.ngeom; i++) if (m.geom_bodyid[i] === 0) m.geom_friction[3 * i] = .01; this.set(w); } // MuJoCo takes the larger friction of two things that touch: the ground steps back, the robot's parts carry the value of the cell they are over
-  set(w) { this.w = { ...CALM, ...w }; this.wind = new Wind(this.w, this.box, { leg: this.sim.set.leg, kind: this.sim.an.kind }, this.sim.g); this.sim.soil?.change?.(); this.restart(); }
+  set(w) { this.w = { ...CALM, ...w }; this.wind = new Wind(this.w, this.box, { leg: this.sim.set.leg, kind: this.sim.an.kind }, this.sim.g.over ?? this.sim.g); this.sim.soil?.change?.(); this.restart(); }
   /** The same gusts again, when the robot is set down anew. */
   restart() { this.wind.restart(); this.k = 0; this.slid.fill(0); this.own.forEach((g, i) => { for (const a of [0, 1]) this.was[2 * i + a] = this.sim.d.geom_xpos[3 * g + a]; }); this.feel(); }
   /** Friction of every part from the cell it is over. On ice a part that rests holds better than one that slides: it lets go above 15 cm/s and holds again below 5. */

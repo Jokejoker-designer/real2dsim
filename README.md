@@ -57,6 +57,7 @@ The two humanoid policies were trained by their authors on flat or slightly roug
 - Load your own URDF, with legs or wheels, and its `.stl`, `.obj` or `.dae` meshes, as a folder or a zip. The page guesses motor strength, joint stiffness and a standing pose, marks what it guessed, and lets you change it.
 - Drive with W A S D, or run a policy: JavaScript written on the page, a trained network with the settings it was trained with, a Python program on your computer, or ROS 2. See "Bring your own policy".
 - Put layers around the policy: a guide that gives the commands, a second script for the arms, motors that are weaker or later than in training. See "The four layers".
+- Open the block view to see what your policy reads, what it gives back and what it lives on. When the robot falls, ask why. See "Why did it fall?".
 - Attach one of ten simulated sensors, from an HC-SR04 to a Hesai XT32. Fields of view, ray counts and noise follow the makers' data sheets. The numbers we had to guess are marked.
 - Turn on the weather, set by hand or drawn at random from mild to extreme: rain that soaks in and stands in the hollows, wind with gusts, snow, ice and fog. Grip, soft ground, the push on the robot and the sensors change with it. Nothing was measured on these grounds: of 105 grip values, 36 have a published measurement for that kind of surface, 7 were measured with tyres and 62 are estimates.
 - Download a ground and train at home in Python with MuJoCo. The package gives a policy the same numbers as the page, and reads the `policy.json` that the page saves.
@@ -115,7 +116,41 @@ Each layer can be changed while the others stay. The page lists what happened fi
 
 If a policy drives only the legs, the page holds the other joints firmly enough to carry their own weight. With the soft gains of another policy the waist swayed and the G1 fell in 6 of 6 starts, with this rule in 0 of 6.
 
+### Why did it fall?
+
+Many people now let an AI write their policy, and then nobody knows how it works. The block view draws the policy as it runs, and two buttons test it. Everything runs on your own computer, and your policy is not sent anywhere.
+
+- **Cover each input.** The page covers one input at a time and walks again. "Without the sense of tilt it falls 4 times out of 4" tells you more than a picture of the network.
+- **Why did it fall?** The page repeats the exact run that fell, digit by digit. Then it takes out one thing at a time: the delay, the weak motors, the ice, the wind, the shape of the ground. A block turns red only when the robot keeps falling with it, falls at most 2 times in 12 without it, and chance explains the difference in fewer than 1 of 1000 cases. The 12 runs start a little differently from each other. Otherwise the page says that it does not know.
+
+The result has three parts: what was measured, what was tested, and what nobody can tell from here.
+
+| Check | Result |
+|---|---|
+| Faults hidden by a random draw, 18 falls | 15 causes found, 3 "not sure", none blamed wrongly |
+| An earlier rule on the same kind of draw | blamed a harmless 10 ms delay once in 20, so the rule was made stricter and all cases drawn anew |
+| Official MuJoCo 4.2.0 for Python repeats three falls and their counter-runs | same outcome in every run, joints within 0.00001 rad when it starts again every half second |
+| onnxruntime on the G1 policy | answers differ by at most 0.0000018 |
+| The policy author's own program (MuJoCo Playground), same faults | falls with the delay and with weak motors 12 of 12 each, without a fault 0 of 12 |
+| Files the page writes | valid against [JSON Schemas](site/schema), checked with Ajv |
+
+You can check any result yourself. "Save the evidence" on the page gives you a zip with the MuJoCo scene, every command to the joints and a Python file:
+
+```
+pip install mujoco==4.2.0 numpy scipy onnxruntime
+python check_run.py real2dsim_check.zip
+```
+
+Not checked by an independent tool yet:
+
+- `[NOT INDEPENDENTLY VERIFIED]` A real robot. A cause found here may not be the cause on hardware, where joints have play and batteries sag.
+- `[NOT INDEPENDENTLY VERIFIED]` Isaac Lab and unitree_mujoco. Contact is solved differently there, so a run close to the limit can end differently.
+- `[NOT INDEPENDENTLY VERIFIED]` Grip 0.8 on these dry grounds. It is an estimate, nobody measured it on site.
+- `[NOT INDEPENDENTLY VERIFIED]` Sinking ground. The page works it out itself, so official MuJoCo cannot repeat such a run, and the zip has no scene in that case.
+
 ## Known limits
+
+- A robot that gets no command for 10 seconds is paused, and the page says so. The G1 policy cannot stand still: it drifts, and after 15 to 21 seconds it falls off the edge of the path.
 
 - ROS 2 was tested with the page and `rosbridge_server`, not with Nav2 or a real robot. The messages keep the time of the simulation, so set `use_sim_time`.
 - The Python kit needs MuJoCo 4.2 for robots with flat feet. Older versions push flat feet sideways where two cells of the ground meet: an H1 that walks on the page fell after 1.7 seconds with 3.14.

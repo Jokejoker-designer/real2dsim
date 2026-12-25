@@ -57,6 +57,7 @@ Hai policy hình người được tác giả huấn luyện trên sàn phẳng 
 - Nạp URDF của bạn, robot có chân hay có bánh xe đều được, kèm mesh `.stl`, `.obj`, `.dae`, thả cả thư mục hoặc file zip. Trang đoán lực động cơ, độ cứng khớp và thế đứng, đánh dấu chỗ nào là đoán, bạn sửa lại được.
 - Lái bằng W A S D, hoặc chạy policy: viết JavaScript ngay trên trang, nạp mạng đã huấn luyện kèm file cấu hình của nó, dùng chương trình Python trên máy bạn, hoặc nối ROS 2. Xem mục "Nạp policy của bạn".
 - Đặt các tầng quanh policy: tầng dẫn đường ra lệnh, đoạn mã thứ hai điều khiển tay, động cơ yếu hơn hoặc trễ hơn lúc huấn luyện. Xem mục "Bốn tầng".
+- Mở sơ đồ khối để thấy policy đọc gì, trả ra gì và sống nhờ đâu. Robot ngã thì bấm hỏi vì sao. Xem mục "Vì sao ngã?".
 - Gắn một trong mười cảm biến giả, từ HC-SR04 đến Hesai XT32. Góc nhìn, số tia và độ nhiễu lấy theo tài liệu hãng, số nào phải đoán thì có ghi.
 - Bật thời tiết, tự chỉnh hoặc bốc ngẫu nhiên từ ôn hòa tới khắc nghiệt: mưa ngấm xuống và đọng ở chỗ trũng, gió giật, tuyết, băng, sương mù. Độ bám, đất mềm, lực đẩy vào robot và cảm biến đổi theo. Không số nào đo tại các sân này: trong 105 số độ bám, 36 số có phép đo đã công bố cho loại bề mặt đó, 7 số đo bằng lốp xe, 62 số là ước lượng.
 - Tải sân về, huấn luyện bằng Python và MuJoCo trên máy mình. Policy nhận cùng những con số như trên trang, và bộ Python đọc được file `policy.json` trang lưu ra.
@@ -115,7 +116,41 @@ Tự kiểm với file của bạn: `node test/policies.mjs cases.json`. Policy 
 
 Policy chỉ điều khiển chân thì trang giữ các khớp còn lại đủ chắc để chúng tự mang được khối lượng của mình. Dùng độ cứng mềm của một policy khác thì eo lắc và G1 ngã 6 trên 6 lần; có quy tắc này thì 0 trên 6.
 
+### Vì sao ngã?
+
+Giờ nhiều người nhờ AI viết policy, viết xong lại không biết nó đi được nhờ đâu. Sơ đồ khối vẽ policy đúng như lúc nó chạy, và có hai nút để thử nó. Mọi thứ chạy trên máy bạn, policy không gửi đi đâu.
+
+- **Bịt thử từng đầu vào.** Trang bịt lần lượt từng đầu vào rồi cho robot đi lại. Biết "bịt cảm giác nghiêng thì ngã 4 trong 4 lượt" có ích hơn nhìn hình vẽ mạng nơ-ron.
+- **Vì sao ngã?** Trang chạy lại đúng lượt vừa ngã, khớp từng chữ số. Sau đó mỗi lần bỏ một thứ: độ trễ, động cơ yếu, băng, gió, hình dạng mặt đất. Một khối chỉ đỏ khi có nó thì robot cứ ngã, bỏ nó ra thì 12 lượt ngã nhiều nhất 2, và xác suất do may rủi dưới 1 phần 1000. Mười hai lượt xuất phát lệch nhau một chút. Không đủ chừng đó thì trang nói là chưa rõ.
+
+Kết quả chia ba phần: cái đo được, cái đã thử, và cái từ đây không ai biết được.
+
+| Phép kiểm | Kết quả |
+|---|---|
+| Giấu lỗi bằng cách bốc ngẫu nhiên, 18 cú ngã | tìm đúng 15, 3 lần nói "chưa rõ", không đổ lỗi sai lần nào |
+| Luật cũ, cùng kiểu bốc ngẫu nhiên | 20 ca thì có 1 ca đổ lỗi cho độ trễ 10 ms vô hại, nên luật được siết lại và bốc lại toàn bộ ca mới |
+| MuJoCo 4.2.0 chính thức cho Python chạy lại ba cú ngã và các lượt đối chứng | lượt nào cũng ra cùng kết cục, khớp lệch dưới 0,00001 rad khi cứ nửa giây đặt lại một lần |
+| onnxruntime chạy policy của G1 | câu trả lời lệch nhiều nhất 0,0000018 |
+| Chương trình gốc của tác giả policy (MuJoCo Playground), cùng các lỗi đó | trễ lệnh ngã 12 trong 12, động cơ yếu ngã 12 trong 12, không lỗi ngã 0 trong 12 |
+| Các file trang ghi ra | đúng [JSON Schema](site/schema), kiểm bằng Ajv |
+
+Bạn tự kiểm được từng kết quả. Nút "Lưu bộ kiểm chứng" cho một file zip có cảnh MuJoCo, mọi lệnh gửi tới khớp và một file Python:
+
+```
+pip install mujoco==4.2.0 numpy scipy onnxruntime
+python check_run.py real2dsim_check.zip
+```
+
+Chưa có công cụ độc lập nào kiểm những điểm sau:
+
+- `[CHƯA KIỂM CHỨNG ĐỘC LẬP]` Robot thật. Nguyên nhân tìm được ở đây có thể không phải nguyên nhân trên máy thật, nơi khớp có độ rơ và pin tụt áp.
+- `[CHƯA KIỂM CHỨNG ĐỘC LẬP]` Isaac Lab và unitree_mujoco. Hai bên đó tính va chạm theo cách khác, nên một lượt sát giới hạn có thể kết thúc khác.
+- `[CHƯA KIỂM CHỨNG ĐỘC LẬP]` Độ bám 0,8 trên các sân khô. Đây là số ước lượng, chưa ai đo tại chỗ.
+- `[CHƯA KIỂM CHỨNG ĐỘC LẬP]` Đất lún. Phần này do trang tự tính nên MuJoCo chính thức không chạy lại được, và file zip lúc đó không có cảnh.
+
 ## Chỗ chưa tốt
+
+- Robot không nhận lệnh 10 giây thì trang tạm dừng nó và ghi rõ. Policy của G1 không đứng yên được: nó trôi dần, khoảng 15 đến 21 giây thì ngã ở mép lối đi.
 
 - ROS 2 mới thử giữa trang và `rosbridge_server`, chưa thử với Nav2 hay robot thật. Các tin mang giờ của mô phỏng, nên hãy đặt `use_sim_time`.
 - Bộ Python cần MuJoCo 4.2 cho robot bàn chân phẳng. Bản cũ hơn đẩy ngang bàn chân ở chỗ hai ô đất giáp nhau: H1 đi được trên trang lại ngã sau 1,7 giây với bản 3.14.

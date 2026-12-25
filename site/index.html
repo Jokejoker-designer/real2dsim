@@ -68,6 +68,8 @@
       <button type="button" id="filmShut" data-vi="Đóng">Close</button>
     </div>
   </section>
+  <button type="button" id="mapGo" data-tab="map" aria-controls="panel" data-vi="Sơ đồ khối">Block view</button>
+  <p id="ghost" role="status" hidden><span id="ghostText"></span><button type="button" id="ghostOff" data-vi="Đóng">Close</button></p>
   <div id="load" role="status"><p id="loadText" data-vi="Đang tải sân">Loading the ground</p><i><b id="loadBar"></b></i></div>
   <div id="hint" role="status" hidden></div>
   <p id="credit"><span id="by" data-vi="Dữ liệu của">Data by</span> <a href="https://huggingface.co/datasets/leggedrobotics/grand_tour_dataset" target="_blank" rel="noopener">GrandTour, ETH Zurich</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a></p>
@@ -96,7 +98,7 @@
     </table>
   </div>
   <div id="way">
-    <p id="line" role="status"><b id="mState" data-is="wait" data-vi="Đang tải">Loading</b> <span id="mNote"></span></p>
+    <p id="line" role="status"><b id="mState" data-is="wait" data-vi="Đang tải">Loading</b> <span id="mNote"></span> <button type="button" id="mWake" data-vi="Chạy tiếp" hidden>Run on</button></p>
     <div id="track" role="img" aria-label="Height profile of the path" data-vi-label="Mặt cắt cao độ của lối đi">
       <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><defs><clipPath id="gone"><rect id="mBar" width="0" height="100"/></clipPath></defs><path id="hill"/><path id="hillGone" clip-path="url(#gone)"/></svg>
       <i id="mReal" hidden></i><i id="mAt"></i>

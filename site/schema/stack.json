@@ -1,0 +1,176 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://real2dsim.com/schema/stack.json",
+ "title": "The four layers around a robot (stack.json)",
+ "type": "object",
+ "required": [
+  "format",
+  "layers"
+ ],
+ "properties": {
+  "format": {
+   "const": "real2dsim-stack/1"
+  },
+  "robot": {
+   "type": "string"
+  },
+  "ground": {
+   "type": "string"
+  },
+  "layers": {
+   "type": "object",
+   "required": [],
+   "properties": {
+    "guide": {
+     "type": "object",
+     "required": [
+      "module"
+     ],
+     "properties": {
+      "module": {
+       "enum": [
+        "hand",
+        "path",
+        "code",
+        "ros"
+       ]
+      },
+      "code": {
+       "type": "string"
+      },
+      "file": {
+       "type": "string"
+      },
+      "settings": {
+       "type": "string"
+      }
+     },
+     "additionalProperties": false,
+     "allOf": [
+      {
+       "if": {
+        "properties": {
+         "module": {
+          "const": "code"
+         }
+        }
+       },
+       "then": {
+        "required": [
+         "code"
+        ]
+       }
+      }
+     ]
+    },
+    "legs": {
+     "type": "object",
+     "required": [
+      "module"
+     ],
+     "properties": {
+      "module": {
+       "enum": [
+        "gait",
+        "file",
+        "code",
+        "link",
+        "ros"
+       ]
+      },
+      "code": {
+       "type": "string"
+      },
+      "file": {
+       "type": "string"
+      },
+      "settings": {
+       "type": "string"
+      }
+     },
+     "additionalProperties": false,
+     "allOf": [
+      {
+       "if": {
+        "properties": {
+         "module": {
+          "const": "code"
+         }
+        }
+       },
+       "then": {
+        "required": [
+         "code"
+        ]
+       }
+      }
+     ]
+    },
+    "others": {
+     "type": "object",
+     "required": [
+      "module"
+     ],
+     "properties": {
+      "module": {
+       "enum": [
+        "hold",
+        "code"
+       ]
+      },
+      "code": {
+       "type": "string"
+      },
+      "file": {
+       "type": "string"
+      },
+      "settings": {
+       "type": "string"
+      }
+     },
+     "additionalProperties": false,
+     "allOf": [
+      {
+       "if": {
+        "properties": {
+         "module": {
+          "const": "code"
+         }
+        }
+       },
+       "then": {
+        "required": [
+         "code"
+        ]
+       }
+      }
+     ]
+    },
+    "motors": {
+     "type": "object",
+     "required": [],
+     "properties": {
+      "delay_ms": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 200
+      },
+      "torque": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 3
+      },
+      "stiffness": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 3
+      }
+     },
+     "additionalProperties": false
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ "additionalProperties": false
+}

@@ -1,0 +1,312 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://real2dsim.com/schema/look.json",
+ "title": "What a policy lives on, tried by covering one input at a time (result.json)",
+ "type": "object",
+ "required": [
+  "format",
+  "rule",
+  "who",
+  "flat",
+  "base",
+  "senses",
+  "asked",
+  "gait",
+  "ok",
+  "runs"
+ ],
+ "properties": {
+  "format": {
+   "const": "real2dsim-look/1"
+  },
+  "rule": {
+   "type": "object"
+  },
+  "who": {
+   "type": "object",
+   "required": [
+    "senses",
+    "kind",
+    "joints"
+   ]
+  },
+  "flat": {
+   "type": "boolean"
+  },
+  "real": {
+   "type": "object",
+   "required": [
+    "fell",
+    "n"
+   ],
+   "properties": {
+    "fell": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "n": {
+     "type": "integer",
+     "minimum": 0
+    }
+   },
+   "additionalProperties": false
+  },
+  "base": {
+   "anyOf": [
+    {
+     "type": "object",
+     "required": [
+      "fell",
+      "n",
+      "way",
+      "low",
+      "high"
+     ],
+     "properties": {
+      "fell": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "n": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "way": {
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "low": {
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "high": {
+       "type": [
+        "number",
+        "null"
+       ]
+      }
+     },
+     "additionalProperties": false
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "senses": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "key",
+     "name",
+     "n",
+     "is",
+     "fell",
+     "runs"
+    ],
+    "properties": {
+     "key": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "n": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0
+     },
+     "j": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "at": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "is": {
+      "enum": [
+       "falls",
+       "shaky",
+       "worse",
+       "same",
+       "unread",
+       "flat",
+       null
+      ]
+     },
+     "fell": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "runs": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "p": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "way": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "off": {
+      "type": [
+       "number",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  "asked": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "cmd",
+     "got",
+     "fell",
+     "moved"
+    ],
+    "properties": {
+     "cmd": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+     },
+     "got": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+     },
+     "fell": {
+      "type": "boolean"
+     },
+     "moved": {
+      "type": "number",
+      "minimum": 0
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  "gait": {
+   "anyOf": [
+    {
+     "type": "object",
+     "required": [
+      "on",
+      "beat",
+      "name"
+     ],
+     "properties": {
+      "on": {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       }
+      },
+      "beat": {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0
+       }
+      },
+      "name": {
+       "enum": [
+        "walk",
+        "trot",
+        "hop",
+        "bound",
+        "pace",
+        "mixed",
+        "still"
+       ]
+      }
+     },
+     "additionalProperties": false
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "steps": {
+   "type": "array",
+   "items": {
+    "enum": [
+     0,
+     1
+    ]
+   }
+  },
+  "swing": {
+   "type": [
+    "array",
+    "null"
+   ]
+  },
+  "dead": {
+   "anyOf": [
+    {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "ok": {
+   "type": [
+    "boolean",
+    "null"
+   ]
+  },
+  "runs": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "made_with": {
+   "type": "string"
+  },
+  "robot": {
+   "type": "string"
+  },
+  "ground": {
+   "type": "string"
+  },
+  "policy": {
+   "type": "string"
+  }
+ },
+ "additionalProperties": false
+}

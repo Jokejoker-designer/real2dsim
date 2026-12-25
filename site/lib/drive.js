@@ -9,6 +9,7 @@
 // Wheels that cannot be steered turn the robot by skidding, so the turning rate is measured and corrected. Steered wheels are pointed along their own path.
 const clip = (v, a) => Math.max(-a, Math.min(a, v));
 export class Drive {
+  static reads = ['base_lin_vel', 'base_ang_vel', 'command', 'joint_pos'];
   constructor(an, set) { this.an = an; this.set = set; this.vmax = set.top[0]; const W = an.wheels.filter(w => !w.idle), fixed = W.filter(w => !w.steer); this.W = W; this.xc = (fixed.length ? fixed : W).reduce((s, w) => s + w.at[0], 0) / (fixed.length || W.length); const dx = Math.max(...W.map(w => Math.abs(w.at[0] - this.xc))), dy = Math.max(...W.map(w => Math.abs(w.at[1]))); this.skid = W.some(w => w.steer) ? 1 : 1 + (dx / dy) ** 2; // wheels that slide sideways need this much more speed: friction forces in balance (Husky 1.85, Jackal 1.49; the makers use 1.875 and 1.5)
     const st = W.filter(w => w.steer); this.bend = st.length ? Math.min(...st.map(w => Math.tan(Math.min(1.2, w.steer.hi, -w.steer.lo)) / Math.max(.05, Math.abs(w.at[0] - this.xc)))) : Infinity; this.reset(); }
   reset() { this.v = this.r = this.ev = this.er = 0; this.hold = null; }

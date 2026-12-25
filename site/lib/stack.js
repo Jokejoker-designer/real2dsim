@@ -11,7 +11,7 @@
 //   others  the joints it leaves:    one angle per joint, rad
 //   motors  target -> torque:        delay, torque limit and stiffness, compared with what the robot or the policy asks for
 // What passes from one layer to the next is checked here, and the last minute of it is kept (class Log).
-import { T } from './lang.js'; import { height } from './ground.js';
+import { T } from './lang.js'; import { height } from './ground.js'; import { cover } from './cover.js';
 export const FORMAT = 'real2dsim-stack/1', GUIDE_HZ = 10, FAST = 5, PLAIN = { delay: 0, torque: 1, stiffness: 1 };
 const clip = (v, a, b) => Math.min(b, Math.max(a, v)), no = (layer, vi, en) => { throw Object.assign(new Error(T(vi, en)), { layer }); };
 /** The names of the layers, for people. */
@@ -61,6 +61,11 @@ export class Motors {
   give(target, k, ctrl) { if (this.wait) this.queue.push([k + this.wait, target]); else for (let i = 0; i < this.n; i++) ctrl[i] = target[i]; }
   tick(k, ctrl) { while (this.queue.length && this.queue[0][0] <= k) { const t = this.queue.shift()[1]; for (let i = 0; i < this.n; i++) ctrl[i] = t[i]; } }
   limit(i) { return this.sim.set.joints[i].tau * this.o.torque; }
+}
+
+/** Puts the chosen guide, the module for the other joints and the motor values on a robot. layers: { guide: { kind, code }, others: { kind, code }, motors, hidden: what the policy is not allowed to see, see cover.js }. A module that does not run leaves its layer empty, never another module in its place. */
+export function dress(sim, layers, sense = () => null) {
+  const { guide, others, motors } = layers; sim.auto = guide.kind === 'path'; sim.guide = sim.others = null; if (guide.kind !== 'hand') sim.cmd = [0, 0, 0]; sim.guideAt = 0; sim.motors.set(motors); let bad; try { if (others.kind === 'code') sim.others = new Others(others.code); } catch (e) { bad = e; } if (guide.kind === 'code') sim.guide = new Guide(guide.code, sense); cover(sim, layers.hidden); if (bad) throw bad;
 }
 
 /** What went through the layers, 50 times a second, the last `keep` seconds; and what happened first, in order of time. */

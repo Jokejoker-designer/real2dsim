@@ -16,6 +16,7 @@ export function share(F, M, feet, L) { // smallest foot forces with sum F and mo
 }
 export const TUNE = { T: .44, duty: .55, lift: .26, more: .6, kv: 5, kz: 110, dz: 14, kt: 130, dt: 14, step: .5, lean: 1, level: 0 };
 export class Trot {
+  static reads = ['base_lin_vel', 'base_ang_vel', 'projected_gravity', 'command', 'joint_pos', 'joint_vel', 'joint_torque'];
   constructor(an, set, tune = {}) {
     this.set = set; this.c = { ...TUNE, ...tune }; this.L = an.reach; this.tm = Math.sqrt(this.L / .39); this.small = this.L < .28; if (this.small) this.c = { ...TUNE, T: .36, undamp: 0, ...tune }; this.h = set.height - Math.min(...an.legs.map(g => g.r || 0)); this.T = this.c.T * this.tm; this.duty = this.c.duty; this.vmax = .9 * this.L / this.T;
     this.undamp = this.c.undamp ?? .85; this.legs = an.legs.map((g, i) => { const q = g.js.map(j => set.joints[j.i].stand); return { g, q, home: fkLeg(g, q), ph: i === 0 || i === 3 ? 0 : .5 }; }); this.reset();
