@@ -38,15 +38,17 @@ Friction and softness were not measured. Friction is 0.8 everywhere, and the gro
 
 ## The robots
 
-Five come with the page. "Path" means following the ANYmal's path from its start, one run per ground.
+Five come with the page. The numbers say how many of four runs reach the end of the ANYmal's path. The four runs start a few centimetres and degrees apart, and each has 90 simulated seconds.
 
-| Robot | Moves with | Path |
-|---|---|---|
-| Unitree Go2, four legs | our sample gait | Finishes four grounds. Falls on the forest slope after 8.9 of 10.5 m |
-| Unitree G1, humanoid | a trained policy from [MuJoCo Playground](https://github.com/google-deepmind/mujoco_playground) | Finishes the hillside road. Falls within 1.5 m on the other four |
-| Booster T1, humanoid | a trained policy from MuJoCo Playground | Finishes the hillside road. Falls within 4.1 m on the other four |
-| Clearpath Husky A200, four wheels | our sample driver | Finishes four grounds. Gets stuck on the forest slope after 3.5 m |
-| Clearpath Jackal J100, four wheels | our sample driver | Finishes the hillside road. Gets stuck within 2.5 m on the other four |
+| Robot | Hillside road | Construction site | Leaf-covered path | Rocky forest path | Forest slope |
+|---|---|---|---|---|---|
+| Unitree Go2, four legs, our sample gait | 4 | 4 | 4 | 2 | 2 |
+| Unitree G1, humanoid, a trained policy from [MuJoCo Playground](https://github.com/google-deepmind/mujoco_playground) | 3 | 0 | 0 | 0 | 0 |
+| Booster T1, humanoid, a trained policy from MuJoCo Playground | 4 | 0 | 0 | 0 | 0 |
+| Clearpath Husky A200, four wheels, our sample driver | 4 | 1 | 4 | 4 | 0 |
+| Clearpath Jackal J100, four wheels, our sample driver | 4 | 0 | 3 | 0 | 0 |
+
+Repeat it with `STARTS=4 node test/robots.mjs`. The humanoids fall, and the vehicles get stuck with the belly on a bump or a wheel in the air.
 
 The two humanoid policies were trained by their authors on flat or slightly rough floor. Getting a humanoid across the other four grounds is open work, and a good student project.
 

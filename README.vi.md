@@ -38,15 +38,17 @@ Ma sát và độ lún chưa đo. Ma sát đang để 0,8 cho mọi chỗ, mặt
 
 ## Các robot
 
-Trang có sẵn năm robot. Cột cuối là kết quả đi theo lối của ANYmal từ đầu lối, mỗi sân chạy một lần.
+Trang có sẵn năm robot. Mỗi số là số lần đi hết lối của ANYmal trong bốn lần chạy. Bốn lần xuất phát lệch nhau vài cm và vài độ, mỗi lần có 90 giây mô phỏng.
 
-| Robot | Đi bằng gì | Đi được đến đâu |
-|---|---|---|
-| Unitree Go2, bốn chân | dáng đi mẫu của trang | Hết lối ở bốn sân. Ngã ở Dốc rừng sau 8,9 trên 10,5 m |
-| Unitree G1, hình người | policy đã huấn luyện của [MuJoCo Playground](https://github.com/google-deepmind/mujoco_playground) | Hết lối ở Đường nhựa. Ngã trong 1,5 m đầu ở bốn sân kia |
-| Booster T1, hình người | policy đã huấn luyện của MuJoCo Playground | Hết lối ở Đường nhựa. Ngã trong 4,1 m đầu ở bốn sân kia |
-| Clearpath Husky A200, bốn bánh | bộ lái mẫu của trang | Hết lối ở bốn sân. Kẹt ở Dốc rừng sau 3,5 m |
-| Clearpath Jackal J100, bốn bánh | bộ lái mẫu của trang | Hết lối ở Đường nhựa. Kẹt trong 2,5 m đầu ở bốn sân kia |
+| Robot | Đường nhựa | Bãi công trường | Lối lá rụng | Lối đá | Dốc rừng |
+|---|---|---|---|---|---|
+| Unitree Go2, bốn chân, dáng đi mẫu của trang | 4 | 4 | 4 | 2 | 2 |
+| Unitree G1, hình người, policy đã huấn luyện của [MuJoCo Playground](https://github.com/google-deepmind/mujoco_playground) | 3 | 0 | 0 | 0 | 0 |
+| Booster T1, hình người, policy đã huấn luyện của MuJoCo Playground | 4 | 0 | 0 | 0 | 0 |
+| Clearpath Husky A200, bốn bánh, bộ lái mẫu của trang | 4 | 1 | 4 | 4 | 0 |
+| Clearpath Jackal J100, bốn bánh, bộ lái mẫu của trang | 4 | 0 | 3 | 0 | 0 |
+
+Chạy lại bằng `STARTS=4 node test/robots.mjs`. Robot hình người thì ngã, còn xe thì kẹt do cấn gầm hoặc có bánh hổng khỏi đất.
 
 Hai policy hình người được tác giả huấn luyện trên sàn phẳng hoặc hơi gồ ghề. Đưa robot hình người qua bốn sân kia là việc chưa ai làm ở đây, hợp làm đồ án.
 
