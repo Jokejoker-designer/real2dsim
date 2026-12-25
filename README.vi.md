@@ -55,16 +55,18 @@ Hai policy hình người được tác giả huấn luyện trên sàn phẳng 
 ## Làm được gì
 
 - Nạp URDF của bạn, robot có chân hay có bánh xe đều được, kèm mesh `.stl`, `.obj`, `.dae`, thả cả thư mục hoặc file zip. Trang đoán lực động cơ, độ cứng khớp và thế đứng, đánh dấu chỗ nào là đoán, bạn sửa lại được.
-- Lái bằng W A S D, hoặc chạy policy: viết JavaScript ngay trên trang, hoặc nạp mạng đã huấn luyện kèm file cấu hình của nó. Xem mục kế tiếp.
+- Lái bằng W A S D, hoặc chạy policy: viết JavaScript ngay trên trang, nạp mạng đã huấn luyện kèm file cấu hình của nó, dùng chương trình Python trên máy bạn, hoặc nối ROS 2. Xem mục "Nạp policy của bạn".
+- Đặt các tầng quanh policy: tầng dẫn đường ra lệnh, đoạn mã thứ hai điều khiển tay, động cơ yếu hơn hoặc trễ hơn lúc huấn luyện. Xem mục "Bốn tầng".
 - Gắn một trong mười cảm biến giả, từ HC-SR04 đến Hesai XT32. Góc nhìn, số tia và độ nhiễu lấy theo tài liệu hãng, số nào phải đoán thì có ghi.
 - Bật thời tiết, tự chỉnh hoặc bốc ngẫu nhiên từ ôn hòa tới khắc nghiệt: mưa ngấm xuống và đọng ở chỗ trũng, gió giật, tuyết, băng, sương mù. Độ bám, đất mềm, lực đẩy vào robot và cảm biến đổi theo. Không số nào đo tại các sân này: trong 105 số độ bám, 36 số có phép đo đã công bố cho loại bề mặt đó, 7 số đo bằng lốp xe, 62 số là ước lượng.
-- Tải sân về, huấn luyện bằng Python và MuJoCo trên máy mình. Policy nhận cùng những con số như trên trang.
+- Tải sân về, huấn luyện bằng Python và MuJoCo trên máy mình. Policy nhận cùng những con số như trên trang, và bộ Python đọc được file `policy.json` trang lưu ra.
 - Nối trợ lý AI qua MCP ở địa chỉ `/mcp`. Trợ lý phải cho bạn đọc luật và dùng dòng ghi nguồn do chính bạn viết.
 
 ```
 pip install mujoco numpy
 python real2dsim_env.py --sensor xt32
 python real2dsim_env.py --weather storm
+python real2dsim_env.py --policy my.onnx --settings policy.json --speed 0.5
 ```
 
 ## Nạp policy của bạn
@@ -94,10 +96,30 @@ Mười policy chưa đi được: tám mạng của ANYmal, A1, Go1, Go2 đứn
 
 Tự kiểm với file của bạn: `node test/policies.mjs cases.json`. Policy và robot trong bảng không nằm trong kho này.
 
+### Python và ROS 2
+
+- **Policy bằng Python:** `python serve_policy.py my.onnx` (hoặc `.pt`, hoặc file `.py` của bạn) trả lời trang qua WebSocket trên máy bạn. File này có trong mỗi gói tải về và ở `/kit/serve_policy.py`. Mô phỏng chờ từng câu trả lời, nên chương trình chậm vẫn cho kết quả như chương trình nhanh. Với policy mẫu của G1, góc đặt lệch trang dưới 0,00001 rad.
+- **ROS 2:** chạy `rosbridge_server` trên máy bạn rồi nối từ bảng Policy. Mỗi giây mô phỏng trang gửi `/clock`, `/joint_states`, `/imu/data` 100 lần, `/odom` và `/tf` 50 lần. Trang nhận `/cmd_vel` (Twist hoặc TwistStamped) và lệnh khớp dạng JointState, JointTrajectory hoặc Float64MultiArray. Đã thử với ROS 2 Jazzy thật.
+- Trang mở bằng https chỉ được nối tới chương trình trên cùng máy, ở `127.0.0.1`. Đó là luật của trình duyệt.
+
+### Bốn tầng
+
+| Tầng | Nhịp | Làm gì |
+|---|---|---|
+| Dẫn đường | 10 lần mỗi giây | Ra tốc độ và hướng quay: phím của bạn, một hàm JavaScript ngắn, hoặc ROS 2 |
+| Policy | như lúc huấn luyện | Điều khiển các khớp nó đã học |
+| Khớp còn lại | 50 lần mỗi giây | Khớp policy bỏ ra thì đứng yên, hoặc theo hàm JavaScript thứ hai |
+| Động cơ | mỗi bước | Độ trễ, lực, độ cứng, để xem policy chịu được tới đâu |
+
+Đổi được từng tầng mà các tầng kia giữ nguyên. Trang liệt kê chuyện gì xảy ra trước trong một lần chạy, ví dụ "gối trái chạm trần lực lúc 4,1 giây, thân nghiêng lúc 4,4 giây, ngã lúc 4,7 giây". Đây là thứ tự thời gian, chưa phải bằng chứng về nguyên nhân. Cả cách lắp lưu được thành một file zip, mỗi lần chạy lưu được thành CSV gồm trạng thái và lệnh của mọi tầng. Mã đi kèm file zip chỉ chạy khi bạn bấm nút.
+
+Policy chỉ điều khiển chân thì trang giữ các khớp còn lại đủ chắc để chúng tự mang được khối lượng của mình. Dùng độ cứng mềm của một policy khác thì eo lắc và G1 ngã 6 trên 6 lần; có quy tắc này thì 0 trên 6.
+
 ## Chỗ chưa tốt
 
-- **[Experimental / Untested]** Cầu nối ROS 2 (`rosbridge_server`) và policy chạy trong chương trình Python ngoài (`site/lib/link.js`) chưa được thử với ROS 2 thật, nên trang đang tắt mục này (`OUT = false` trong `site/panels.js`).
-- Bộ Python chỉ nhận policy theo cách sắp xếp cơ bản, chưa đọc file cấu hình và `policy.json`.
+- ROS 2 mới thử giữa trang và `rosbridge_server`, chưa thử với Nav2 hay robot thật. Các tin mang giờ của mô phỏng, nên hãy đặt `use_sim_time`.
+- Bộ Python cần MuJoCo 4.2 cho robot bàn chân phẳng. Bản cũ hơn đẩy ngang bàn chân ở chỗ hai ô đất giáp nhau: H1 đi được trên trang lại ngã sau 1,7 giây với bản 3.14.
+- Bộ Python không đọc file cấu hình của các bộ huấn luyện. Thả chúng vào trang trước rồi lưu `policy.json`.
 - Policy cần bản đồ độ cao thì được trang đưa độ cao thật của sân, không phải thứ cảm biến nhìn thấy.
 - Ở Lối đá trong rừng thông (`loi-da`) có một mảng 3,8 m² sát lối đi LiDAR không thấy, phải nối từ xung quanh. Ngưỡng tự đặt là 2 m², nên sân này trượt bài kiểm tra đó.
 - Khúc gỗ, pallet thấp hơn khoảng 80 cm chưa có khối cản, robot đi xuyên qua.

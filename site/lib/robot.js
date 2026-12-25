@@ -132,6 +132,12 @@ export function ikLeg(g, target, q0, it = 3) { // damped least squares from the 
 function solve3(m, b) { const d = m[0] * (m[4] * m[8] - m[5] * m[7]) - m[1] * (m[3] * m[8] - m[5] * m[6]) + m[2] * (m[3] * m[7] - m[4] * m[6]); return [(b[0] * (m[4] * m[8] - m[5] * m[7]) - m[1] * (b[1] * m[8] - m[5] * b[2]) + m[2] * (b[1] * m[7] - m[4] * b[2])) / d, (m[0] * (b[1] * m[8] - m[5] * b[2]) - b[0] * (m[3] * m[8] - m[5] * m[6]) + m[2] * (m[3] * b[2] - b[1] * m[6])) / d, (m[0] * (m[4] * b[2] - b[1] * m[7]) - m[1] * (m[3] * b[2] - b[1] * m[6]) + b[0] * (m[3] * m[7] - m[4] * m[6])) / d]; }
 
 // ---------- motors: every value says where it came from
+/** What a joint carries: the mass beyond it, how far its centre lies from the joint (m) and its inertia about the joint (kg·m²), all with every joint at 0. */
+export function carried(j) {
+  const turn = (R, v) => [0, 1, 2].map(i => R[3 * i] * v[0] + R[3 * i + 1] * v[1] + R[3 * i + 2] * v[2]); let m = 0, I = 0, p = [0, 0, 0];
+  (function walk(l, o, R) { if (l.inertial) { const q = turn(R, l.inertial.p).map((v, i) => v + o[i]), w = l.inertial.m; m += w; I += w * (q[0] ** 2 + q[1] ** 2 + q[2] ** 2); p = p.map((v, i) => v + w * q[i]); } for (const k of l.kids) { const q = turn(R, k.joint.p), A = R, B = k.joint.R, C = []; for (let i = 0; i < 3; i++) for (let c = 0; c < 3; c++) C.push(A[3 * i] * B[c] + A[3 * i + 1] * B[3 + c] + A[3 * i + 2] * B[6 + c]); walk(k, o.map((v, i) => v + q[i]), C); } })(j.link, [0, 0, 0], [1, 0, 0, 0, 1, 0, 0, 0, 1]);
+  return { m, d: m ? Math.hypot(...p) / m : 0, I };
+}
 export function setup(rob, an = analyse(rob), o = {}) { // o: { strength: x, stiffness: x, height: 0..1, joints: { name: {tau,kp,kd,stand} } } — what the student changed; o.ready: the setup.json that comes with a sample robot; o.policy: { name: {tau,kp,kd,stand,arm,drive} }, the motors a policy was trained with
   if (an.kind === 'wheels') return onWheels(rob, an, o); const R = o.ready?.joints || {}, L = o.policy || {};
   const m = Math.max(rob.mass, .2), need = m * 9.81 * an.reach * .18, mgl = m * 9.81 * an.reach, h = clamp(o.height ?? (an.reach < .28 ? .65 : .75), .4, .95), st = an.stand.slice(); for (const g of an.legs) g.solve(h).forEach((v, k) => { st[g.js[k].i] = v; });

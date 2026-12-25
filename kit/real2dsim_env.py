@@ -10,6 +10,7 @@
   python real2dsim_env.py                 stand for 5 seconds, print what the robot feels
   python real2dsim_env.py --view          the same in a window
   python real2dsim_env.py --policy my.onnx --speed 0.5 [--view]
+  python real2dsim_env.py --policy my.onnx --settings policy.json   a policy trained elsewhere, see real2dsim_policy.py
   python real2dsim_env.py --soil medium   ground that gives way (firm or medium, off by default)
   python real2dsim_env.py --weather storm mild to extreme, see real2dsim_weather.py
   python real2dsim_env.py --sensor vl53   a simulated sensor on the robot (ten of them, see real2dsim_sensors.py)
@@ -32,6 +33,8 @@ import mujoco
 import numpy as np
 
 HERE = Path(__file__).parent
+if tuple(map(int, mujoco.__version__.split(".")[:2])) < (4, 2):
+    print(f"MuJoCo {mujoco.__version__} pushes flat feet sideways on a ground like this one, and robots that walk on the web page trip here. The page runs 4.2:  pip install -U mujoco")
 OBS = "base velocity (3), base turning rate (3), gravity direction (3), command vx vy turn (3), joint angle - standing angle (n), joint speed (n), last action (n)"
 
 
@@ -213,6 +216,7 @@ class Env:
         if weather is not None and (soil is not None or friction is not None):
             raise ValueError("weather brings its own grip and its own soft ground: leave friction and soil out (weather has grip from 0 to 1)")
         self.rng, self.wet, self.level = np.random.default_rng(seed), None, None
+        self.brain, self.delay, self.k, self.late = None, 0.0, 0, []  # delay: seconds from the command to the motor
         if weather is not None:
             from real2dsim_weather import level_of, random_weather
             self.level = level_of(weather)
@@ -259,6 +263,8 @@ class Env:
             self.z = self.z[::Soil.FINE, ::Soil.FINE].copy()  # height() keeps answering with the measured ground
         self.soil = None
         self.sub = round(1 / self.RATE / self.m.opt.timestep)
+        if self.brain:  # another policy brings its own rate, pose and motors
+            self.brain.fit()
         # MuJoCo takes the larger friction of the two things that touch, so the robot must not bring a higher one than the ground
         self.m.geom_friction[:, 0] = self.m.geom("ground").friction[0] if friction is None else friction
         self.reset()
@@ -372,7 +378,9 @@ class Env:
         mujoco.mj_forward(self.m, self.d)
         if self.weather:
             self.weather.restart()
-        self.last, self.command = np.zeros(self.n), np.zeros(3)
+        self.last, self.command, self.k, self.late = np.zeros(self.n), np.zeros(3), 0, []
+        if self.brain:
+            self.brain.reset()
         if self.sensor:
             self.sensor.restart()
             self.sense = self.sensor.due()
@@ -418,8 +426,11 @@ class Env:
     def step(self, action):
         """One 20 ms step: obs, reward, done. The reward is only an example: follow the command, stay upright, spend little."""
         self.last = np.asarray(action, float).copy()
-        self.d.ctrl[:] = self.stand + self.scale * self.last
+        self.late.append((self.k + round(self.delay / self.m.opt.timestep), self.stand + self.scale * self.last))
         for _ in range(self.sub):
+            while self.late and self.late[0][0] <= self.k:
+                self.d.ctrl[:] = self.late.pop(0)[1]
+            self.k += 1
             mujoco.mj_step(self.m, self.d)
             if self.soil:
                 self.soil.step()
@@ -438,6 +449,7 @@ class Env:
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--policy")
+    p.add_argument("--settings", help="policy.json, saved on the web page: how the policy was trained")
     p.add_argument("--speed", type=float, help="forward speed for a policy (0.4 when not given), or for the sample driver of a robot on wheels")
     p.add_argument("--seconds", type=float, default=5)
     p.add_argument("--soil", choices=list(Soil.LEVELS), help="let the feet sink in (a level you choose, not a measurement)")
@@ -451,7 +463,12 @@ def main():
     act = lambda o: env.still
     if env.robot.get("kind") == "wheels" and a.speed is not None:
         env.command[0], act = a.speed, Driver(env)
-    if a.policy and Path(a.policy).name == env.robot.get("policy", {}).get("file"):
+    if a.policy and a.settings:
+        from real2dsim_policy import Policy
+        act = Policy(env, a.policy, a.settings)
+        env.reset()
+        env.command[0] = 0.4 if a.speed is None else a.speed
+    elif a.policy and Path(a.policy).name == env.robot.get("policy", {}).get("file"):
         env.command[0] = 0.4 if a.speed is None else a.speed
         act = Ready(env, a.policy)
     elif a.policy:

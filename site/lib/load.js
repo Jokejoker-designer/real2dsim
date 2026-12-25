@@ -19,7 +19,7 @@ export async function openPolicy(files, o = {}) {
 /** Ways to read a policy on this robot, best guess first: [{ name, P }]. With settings there is one; without, those whose number of inputs fits. */
 export function readings(net, settings, rob, an, set, o = {}) {
   if (settings) return [{ name: settings.source, P: bind(settings, rob, an, set, net) }];
-  if (o.way) { const S = plain({ scales: o.way, order: o.order || undefined, action_scale: o.gain || undefined }); return [{ name: S.source, P: bind(S, rob, an, set, net) }]; }
+  if (o.way) { const S = plain({ scales: o.way, order: o.order || undefined, action_scale: o.gain || undefined, ...(o.ready?.policy?.scales === o.way ? { imu: o.ready.policy.imu, beat_hz: o.ready.policy.beat_hz } : {}) }); return [{ name: S.source, P: bind(S, rob, an, set, net) }]; }
   const out = [], fit = (name, S, guess = true) => { try { const P = bind(S, rob, an, set, net); P.guess = guess; if (!out.some(q => q.key === key(P))) out.push({ name, P, key: key(P) }); } catch { } }, key = P => JSON.stringify([P.terms.map(t => [t.name, t.scale, t.J, t.y]), P.acts, P.motors, P.at]);
   if (o.ready?.policy) fit(T('cấu hình có sẵn của robot này', 'the settings that come with this robot'), plain({ ...o.ready.policy, ready: true }), false); if (out.length) return out; const k = knownFor(rob, net); if (k) fit(k.source, k);
   for (const order of ['isaac_lab', 'isaac_gym', 'urdf']) for (const w of WAYS) fit(`${w.name}, ${order}`, { ...plain({ scales: w.id, order }), source: w.name }); if (out.length) return out;

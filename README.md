@@ -55,16 +55,18 @@ The two humanoid policies were trained by their authors on flat or slightly roug
 ## What you can do
 
 - Load your own URDF, with legs or wheels, and its `.stl`, `.obj` or `.dae` meshes, as a folder or a zip. The page guesses motor strength, joint stiffness and a standing pose, marks what it guessed, and lets you change it.
-- Drive with W A S D, or run a policy: JavaScript written on the page, or a trained network with the settings it was trained with. See the next section.
+- Drive with W A S D, or run a policy: JavaScript written on the page, a trained network with the settings it was trained with, a Python program on your computer, or ROS 2. See "Bring your own policy".
+- Put layers around the policy: a guide that gives the commands, a second script for the arms, motors that are weaker or later than in training. See "The four layers".
 - Attach one of ten simulated sensors, from an HC-SR04 to a Hesai XT32. Fields of view, ray counts and noise follow the makers' data sheets. The numbers we had to guess are marked.
 - Turn on the weather, set by hand or drawn at random from mild to extreme: rain that soaks in and stands in the hollows, wind with gusts, snow, ice and fog. Grip, soft ground, the push on the robot and the sensors change with it. Nothing was measured on these grounds: of 105 grip values, 36 have a published measurement for that kind of surface, 7 were measured with tyres and 62 are estimates.
-- Download a ground and train at home in Python with MuJoCo. The package gives a policy the same numbers as the page.
+- Download a ground and train at home in Python with MuJoCo. The package gives a policy the same numbers as the page, and reads the `policy.json` that the page saves.
 - Connect an AI assistant through MCP at `/mcp`. It has to show you the rules and use a credit line that you wrote.
 
 ```
 pip install mujoco numpy
 python real2dsim_env.py --sensor xt32
 python real2dsim_env.py --weather storm
+python real2dsim_env.py --policy my.onnx --settings policy.json --speed 0.5
 ```
 
 ## Bring your own policy
@@ -94,10 +96,30 @@ The ten that do not walk: eight flat-floor networks of ANYmal, A1, Go1 and Go2 s
 
 Check it with your own files: `node test/policies.mjs cases.json`. The policies and robots in the table are not in this repository.
 
+### Python and ROS 2
+
+- **A policy in Python:** `python serve_policy.py my.onnx` (or `.pt`, or your own `.py`) answers the page over a WebSocket on your computer. The file is in every download and at `/kit/serve_policy.py`. The simulation waits for each answer, so a slow program gives the same result as a fast one. With the sample G1 policy the targets differ from the page by less than 0.00001 rad.
+- **ROS 2:** start `rosbridge_server` on your computer and connect from the Policy panel. The page sends `/clock`, `/joint_states` and `/imu/data` 100 times and `/odom` and `/tf` 50 times per simulated second. It takes `/cmd_vel` (Twist or TwistStamped) and joint commands as JointState, JointTrajectory or Float64MultiArray. Tested against ROS 2 Jazzy.
+- A page opened over https may only reach programs on the same computer, at `127.0.0.1`. That is a rule of the browser.
+
+### The four layers
+
+| Layer | Rate | What it does |
+|---|---|---|
+| Guide | 10 per second | Gives speed and turn: your keys, a small JavaScript function, or ROS 2 |
+| Policy | as trained | Moves the joints it was trained for |
+| Other joints | 50 per second | Joints the policy leaves alone hold still, or follow a second JavaScript function |
+| Motors | every step | Delay, strength and stiffness, to see how much a policy forgives |
+
+Each layer can be changed while the others stay. The page lists what happened first in a run, for example "left knee at its torque limit at 4.1 s, body tilted at 4.4 s, fell at 4.7 s". This is the order in time, it does not prove the cause. The whole setup can be saved as one zip, and every run as a CSV file with the state and the commands of all layers. Code that comes with a zip does not run until you press the button.
+
+If a policy drives only the legs, the page holds the other joints firmly enough to carry their own weight. With the soft gains of another policy the waist swayed and the G1 fell in 6 of 6 starts, with this rule in 0 of 6.
+
 ## Known limits
 
-- **[Experimental / Untested]** ROS 2 (`rosbridge_server`) and policies running in your own external Python program (`site/lib/link.js`) have not been tested against a real ROS 2 setup yet, so the page keeps them disabled (`OUT = false` in `site/panels.js`).
-- The Python kit takes policies in the plain layout only. It does not read the settings files or `policy.json` yet.
+- ROS 2 was tested with the page and `rosbridge_server`, not with Nav2 or a real robot. The messages keep the time of the simulation, so set `use_sim_time`.
+- The Python kit needs MuJoCo 4.2 for robots with flat feet. Older versions push flat feet sideways where two cells of the ground meet: an H1 that walks on the page fell after 1.7 seconds with 3.14.
+- The Python kit does not read the settings files of the training frameworks. Drop them on the page first and save `policy.json`.
 - A policy that wants a height map gets the true heights of the ground, not what a sensor would see.
 - On the rocky forest path (`loi-da`) one patch of 3.8 m² beside the path was hidden from the LiDAR and is joined from its surroundings. Our own check allows 2 m², so this ground fails that check.
 - Logs and pallets lower than about 80 cm are not solid. Robots walk through them.

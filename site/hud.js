@@ -37,12 +37,12 @@ export class Hud {
     if (!m.fallen && !m.done) this.end = null; else this.end ??= m.time; // the clock stops when the run is over, the physics goes on
   }
   real(t) { const W = this.W, at = W[0][0] + this.wait + t; let i = W.findIndex(w => w[0] >= at); if (i < 0) return this.len; if (!i) return 0; return this.cum[i - 1] + (this.cum[i] - this.cum[i - 1]) * (at - W[i - 1][0]) / Math.max(1e-6, W[i][0] - W[i - 1][0]); }
-  frame(m, auto) {
+  frame(m, auto, who) { // who: a program that says where to go, by name
     if (!this.W) return; const time = this.end ?? m.time, s = Math.max(0, m.s), at = Math.min(this.len, this.from + s) / this.len, pace = !this.from && m.whole && time > 0; $('mBar').setAttribute('width', (1000 * at).toFixed(1)); $('mAt').style.transform = `translateX(${(at * this.wide).toFixed(1)}px)`;
     $('mReal').hidden = $('mLegend').hidden = !pace; if (pace) $('mReal').style.transform = `translateX(${(this.real(time) / this.len * this.wide).toFixed(1)}px)`;
     const now = performance.now(); if (now < this.next) return; this.next = now + 150; // numbers that change every frame cannot be read
     const still = m.fallen || m.done, c = still ? [0, 0, 0] : m.cmd; $('mDone').textContent = vn(s); $('mTime').textContent = vn(time); $('mGo').textContent = vn(Math.hypot(c[0], c[1]), 2); $('mTurn').textContent = vn(c[2], 2); $('mGot').textContent = vn(still ? 0 : this.go, 2); $('mTurned').textContent = vn(still ? 0 : this.turn, 2);
-    this.say(m.fallen ? (m.fallen === 'fell' ? T('Đã ngã.', 'Fell over.') : m.fallen === 'outside' ? T('Ngoài vùng đo.', 'Off the measured ground.') : m.fallen === 'policy' ? T('Policy bị lỗi, đã dừng.', 'The policy failed. Stopped.') : T('Mô phỏng mất ổn định.', 'The simulation became unstable.')) : m.done ? T('Hết lối.', 'End of the path.') : m.wait ? T('Đứng yên, chưa có policy.', 'Holding still, no policy.') : m.stuck ? T('Bị kẹt.', 'Stuck.') : auto ? T('Đang đi theo lối.', 'Following the path.') : c.some(v => Math.abs(v) > .02) ? T('Đang lái.', 'Driving.') : T('Đứng chờ lệnh.', 'Standing by.'), m.fallen || m.stuck ? 'bad' : '');
+    this.say(m.fallen ? (m.fallen === 'fell' ? T('Đã ngã.', 'Fell over.') : m.fallen === 'outside' ? T('Ngoài vùng đo.', 'Off the measured ground.') : m.fallen === 'policy' ? T('Policy bị lỗi, đã dừng.', 'The policy failed. Stopped.') : T('Mô phỏng mất ổn định.', 'The simulation became unstable.')) : m.done ? T('Hết lối.', 'End of the path.') : m.wait ? T('Đứng yên, chưa có policy.', 'Holding still, no policy.') : m.stuck ? T('Bị kẹt.', 'Stuck.') : auto ? T('Đang đi theo lối.', 'Following the path.') : c.some(v => Math.abs(v) > .02) ? who ? T(`${who} đang dẫn đường.`, `${who} is guiding.`) : T('Đang lái.', 'Driving.') : T('Đứng chờ lệnh.', 'Standing by.'), m.fallen || m.stuck ? 'bad' : '');
   }
   say(t, is) { const e = $('mState'); if (e.textContent !== t) e.textContent = t; if (e.dataset.is !== is) e.dataset.is = is; }
 }

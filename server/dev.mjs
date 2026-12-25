@@ -24,7 +24,7 @@ http.createServer(async (q, s) => {
     const host = (q.headers.host || '').split(':')[0], from = q.headers.origin; if (!['localhost', '127.0.0.1'].includes(host) || (from && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(from))) return end(403, TYPES.txt, '');
     const B = []; let n = 0; for await (const c of q) { n += c.length; if (n > 1e6) return end(413, TYPES.txt, ''); B.push(c); }
     const url = `http://${q.headers.host}${q.url}`, r = await app(new Request(url, { method: q.method, headers: q.headers, body: B.length ? Buffer.concat(B) : undefined })); if (r) { s.writeHead(r.status, Object.fromEntries(r.headers)); return s.end(Buffer.from(await r.arrayBuffer())); }
-    let f = path.normalize(path.join(SITE, decodeURIComponent(new URL(url).pathname))); if (f !== SITE && !f.startsWith(SITE + path.sep)) return end(403, TYPES.txt, ''); if ((await fs.stat(f).catch(() => null))?.isDirectory()) f = path.join(f, 'index.html');
+    const at = decodeURIComponent(new URL(url).pathname), base = at.startsWith('/kit/') ? path.join(ROOT, 'kit') : SITE; let f = path.normalize(path.join(base, base === SITE ? at : at.slice(4))); if (f !== base && !f.startsWith(base + path.sep)) return end(403, TYPES.txt, ''); if ((await fs.stat(f).catch(() => null))?.isDirectory()) f = path.join(f, 'index.html');
     const d = await fs.readFile(f).catch(() => null); return d ? end(200, TYPES[f.split('.').pop()] || 'application/octet-stream', d) : end(404, TYPES.txt, 'No such page.');
   } catch (e) { console.error(e); end(500, TYPES.txt, 'Server error.'); }
 }).listen(PORT, '127.0.0.1', () => console.log(`real2Dsim: http://localhost:${PORT}  MCP: http://localhost:${PORT}/mcp`));

@@ -12,8 +12,8 @@
 
 | Area | Files | Notes |
 |---|---|---|
-| Core simulation, URDF/mesh, policy, sensor & weather libraries | `site/lib/policy.js`, `site/lib/settings.js`, `site/lib/intake.js`, `site/lib/onnx.js`, `site/lib/torch.js`, `site/lib/tensor.js`, `site/lib/yaml.js`, `site/lib/trial.js`, `site/lib/robot.js`, `site/lib/dae.js`, `site/lib/load.js`, `site/lib/zip.js`, `site/lib/sim.js`, `site/lib/gait.js`, `site/lib/drive.js`, `site/lib/ground.js`, `site/lib/dots.js`, `site/lib/dots_write.js`, `site/lib/source.js`, `site/lib/sensors.js`, `site/lib/rays.js`, `site/lib/sensors_en.js`, `site/lib/weather.js`, `site/lib/weather_table.js`, `site/lib/soil.js`, `site/lib/link.js` | Excludes `site/lib/lang.js` (Apache-2.0) and `site/lib/known.js` + `site/lib/LICENSE-isaaclab.txt` (BSD-3-Clause). `site/lib/soil.js` cites UW-Madison Terramechanics Reference Data (CC BY 4.0) for its dry-sand plate-test fits. |
-| Python training & simulation kit | `kit/real2dsim_env.py`, `kit/real2dsim_fast.py`, `kit/real2dsim_sensors.py`, `kit/real2dsim_weather.py`, `kit/weather_table.json` | `kit/weather_table.json` is kept as comment-free JSON and is covered under MPL-2.0. `kit/real2dsim_env.py` cites UW-Madison Terramechanics Reference Data (CC BY 4.0) for soil fits. |
+| Core simulation, URDF/mesh, policy, sensor & weather libraries | `site/lib/policy.js`, `site/lib/settings.js`, `site/lib/intake.js`, `site/lib/onnx.js`, `site/lib/torch.js`, `site/lib/tensor.js`, `site/lib/yaml.js`, `site/lib/trial.js`, `site/lib/robot.js`, `site/lib/dae.js`, `site/lib/load.js`, `site/lib/zip.js`, `site/lib/sim.js`, `site/lib/gait.js`, `site/lib/drive.js`, `site/lib/ground.js`, `site/lib/dots.js`, `site/lib/dots_write.js`, `site/lib/source.js`, `site/lib/sensors.js`, `site/lib/rays.js`, `site/lib/sensors_en.js`, `site/lib/weather.js`, `site/lib/weather_table.js`, `site/lib/soil.js`, `site/lib/link.js`, `site/lib/stack.js` | Excludes `site/lib/lang.js` (Apache-2.0) and `site/lib/known.js` + `site/lib/LICENSE-isaaclab.txt` (BSD-3-Clause). `site/lib/soil.js` cites UW-Madison Terramechanics Reference Data (CC BY 4.0) for its dry-sand plate-test fits. |
+| Python training & simulation kit | `kit/real2dsim_env.py`, `kit/real2dsim_fast.py`, `kit/real2dsim_policy.py`, `kit/serve_policy.py`, `kit/real2dsim_sensors.py`, `kit/real2dsim_weather.py`, `kit/weather_table.json` | `kit/weather_table.json` is kept as comment-free JSON and is covered under MPL-2.0. `kit/real2dsim_env.py` cites UW-Madison Terramechanics Reference Data (CC BY 4.0) for soil fits. |
 | Server core (MCP & package assembly) | `server/app.mjs`, `server/worker.mjs`, `server/join.mjs` | Excludes `server/dev.mjs` (Apache-2.0). |
 | Surface classification & weather table tools | `tools/surface_map.py`, `tools/weather_table.mjs`, `tools/weather_table.json` | `tools/weather_table.json` is kept as comment-free JSON and is covered under MPL-2.0 (literature citations are recorded inside its `sources` field). |
 
@@ -27,11 +27,11 @@ Permissive open-source licence allowing reuse, modification, and redistribution 
 
 | Area | Files | Notes |
 |---|---|---|
-| Browser UI & shell | `site/index.html`, `site/style.css`, `site/app.js`, `site/brains.js`, `site/film.js`, `site/hud.js`, `site/panels.js`, `site/props.js`, `site/sense.js`, `site/senses.js`, `site/sky.js`, `site/view.js`, `site/weather_view.js`, `site/worker.js` | Frontend presentation, 3D scene rendering glue, and Web Worker shell. |
+| Browser UI & shell | `site/index.html`, `site/style.css`, `site/app.js`, `site/brains.js`, `site/film.js`, `site/hud.js`, `site/layers.js`, `site/panels.js`, `site/props.js`, `site/sense.js`, `site/senses.js`, `site/sky.js`, `site/view.js`, `site/weather_view.js`, `site/worker.js` | Frontend presentation, 3D scene rendering glue, and Web Worker shell. |
 | Localization helper | `site/lib/lang.js` | Bilingual Vietnamese/English formatting helper. |
 | Local development server | `server/dev.mjs` | Local HTTP runner for development and testing. |
 | Build & robot conversion scripts | `tools/build_go2.py`, `tools/build_robots.py`, `tools/build_site.mjs` | First-party conversion and static packaging scripts. |
-| First-party test suite | `test/*.mjs`, `test/*.py` (all 36 test scripts directly under `test/`) | Excludes the third-party robot fixture in `test/robots/spotmicro/` (MIT). |
+| First-party test suite | `test/*.mjs`, `test/*.py` (all 40 test scripts directly under `test/`) | Excludes the third-party robot fixture in `test/robots/spotmicro/` (MIT). |
 
 ---
 
