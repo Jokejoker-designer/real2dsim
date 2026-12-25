@@ -86,7 +86,7 @@ Drop the network and its settings file onto the page. Joint order, scales, histo
 The ten that do not walk: eight flat-floor networks of ANYmal, A1, Go1 and Go2 stand but do not go forward when they are told to walk after standing still. The two Cassie networks do not fit the URDF we found, which names its joints differently. We do not know yet whether the first eight behave the same in Isaac Lab.
 
 - The page also reads legged_gym `_config.py` and GRU and CNN networks in ONNX. We checked these against a second program or onnxruntime, without a walking test on a published policy.
-- There is a reader for rl_games and Stable-Baselines3 checkpoints that has not been tested on any file yet.
+- **[Experimental / Untested]** Readers for `rl_games` and `Stable-Baselines3` checkpoints exist in `site/lib/torch.js`, but have not been tested on any real checkpoint file yet.
 - Without a settings file the page tries the usual layouts, keeps the one that walks best, and says that it guessed.
 - A file that does not fit is refused with the reason, and the robot holds its pose. The sample gait never takes over.
 - "Save policy.json" writes everything the page understood into one file that can be dropped again.
@@ -96,7 +96,7 @@ Check it with your own files: `node test/policies.mjs cases.json`. The policies 
 
 ## Known limits
 
-- ROS 2 and policies running in your own Python program are not connected yet. The code in `site/lib/link.js` has not been tried against a real ROS 2, so the page does not offer it.
+- **[Experimental / Untested]** ROS 2 (`rosbridge_server`) and policies running in your own external Python program (`site/lib/link.js`) have not been tested against a real ROS 2 setup yet, so the page keeps them disabled (`OUT = false` in `site/panels.js`).
 - The Python kit takes policies in the plain layout only. It does not read the settings files or `policy.json` yet.
 - A policy that wants a height map gets the true heights of the ground, not what a sensor would see.
 - On the rocky forest path (`loi-da`) one patch of 3.8 m² beside the path was hidden from the LiDAR and is joined from its surroundings. Our own check allows 2 m², so this ground fails that check.
@@ -123,13 +123,28 @@ Check it with your own files: `node test/policies.mjs cases.json`. The policies 
 
 The program that turns LiDAR maps into grounds is not in this repository.
 
+## External grounds & `real2sim3d` compatibility
+
+The ground loader and viewer already support grounds reconstructed from video by `real2sim3d` alongside LiDAR grounds:
+
+- **What works today (in local checkouts):** A ground uses the format decoded by `site/lib/ground.js`: `<id>.json` (grid metadata, solid `boxes`, optional `origin: "video..."`, and optional 8-criterion LiDAR benchmark `stats.check`), `<id>.bin.gz` (height field in mm, cell states, scenery points), and `<id>.jpg` (ground texture), plus optional `<id>.surface.gz` (per-cell surface map for weather, generated with `python tools/surface_map.py <folder> <id>`; defaults to `dirt` if absent), `<id>.dots.gz`, and `<id>.props.json`. Placing those files in `site/data/`, adding an entry to `site/data/grounds.json`, and running `node server/dev.mjs` loads the ground on the page, including video-origin metadata, benchmark badges, and source-video comparison when `film` is provided.
+- **Roadmap (not yet implemented):** Drag-and-drop loading of external ground bundles (such as a `.zip` or folder exported from `real2sim3d`) directly onto the browser page. Right now, drag-and-drop (`site/app.js`, `site/lib/intake.js`) only accepts robot files (`.urdf` + meshes) and policy files (`.onnx`, `.pt`, `.yaml`, etc.).
+
+## Contributing
+
+Small, focused pull requests are welcome — for example, adding a new robot configuration, extending a policy framework reader (`site/lib/settings.js`, `site/lib/torch.js`, `site/lib/onnx.js`), or adding tests.
+
+- Run the relevant test scripts (such as `node test/words.mjs` for any bilingual text edits, and `node test/robots.mjs` / `node test/policies.mjs` where applicable) before opening a PR.
+- Respect the per-file licence boundaries documented in [LICENSES.md](LICENSES.md): contributions to core files (`site/lib/*` excluding `lang.js`/`known.js`, `kit/*`, `server/app.mjs`, `server/worker.mjs`, `server/join.mjs`, `tools/surface_map.py`, `tools/weather_table.*`) are licensed under **MPL-2.0**; contributions to UI, utilities, build scripts, and tests are licensed under **Apache-2.0**; third-party assets and `site/lib/known.js` must keep their original upstream licences untouched.
+
 ## Licences
 
-This repository has more than one licence. [LICENSES.md](LICENSES.md) has the full list.
+This repository uses a two-tier open-source licence for `real2dsim` code and preserves the original licences of all third-party data and models. See [LICENSES.md](LICENSES.md) and [NOTICE](NOTICE) for the full per-file breakdown.
 
-- Our code (page, server, Python kit): [PolyForm Noncommercial 1.0.0](LICENSE). Study, research, teaching and hobby use are fine. Commercial use is not. This makes the code source-available, which is not the same as open source.
-- The five grounds: [CC BY-SA 4.0](LICENSE-GROUNDS), because that is the licence the GrandTour project page gives. It allows commercial use, and we cannot take that away. Give credit and share changes under the same licence.
-- MuJoCo, three.js, the robots and the models keep their own licences.
+- **Core engine, simulation, policy readers, Python kit, and server:** [Mozilla Public License 2.0 (MPL-2.0)](LICENSE) (file-level copyleft: modifications to MPL-2.0 files must be shared under MPL-2.0).
+- **Web interface, utilities, build scripts, and tests:** [Apache License 2.0 (Apache-2.0)](LICENSE-APACHE).
+- **The five grounds (`site/data/`):** [CC BY-SA 4.0](LICENSE-GROUNDS), following the GrandTour project page. Give credit, state changes, and share adaptations under CC BY-SA 4.0.
+- **Third-party code, models, and reference data:** `site/lib/known.js` (`BSD-3-Clause`, Isaac Lab), MuJoCo (`Apache-2.0`), three.js (`MIT`), robot models and policies (`BSD-3-Clause`, `Apache-2.0`, `MIT`), and scene assets (`MIT`, `CC BY 4.0`) strictly retain their own original licences as listed in [LICENSES.md](LICENSES.md).
 
 real2Dsim is an independent project. ETH Zurich, ANYbotics, Unitree, Booster Robotics, Clearpath Robotics and Google DeepMind do not endorse it.
 

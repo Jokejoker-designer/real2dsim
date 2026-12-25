@@ -86,7 +86,7 @@ Thả file mạng và file cấu hình lúc huấn luyện vào trang. Thứ t�
 Mười policy chưa đi được: tám mạng của ANYmal, A1, Go1, Go2 đứng vững nhưng không tiến lên khi nhận lệnh đi sau lúc đứng yên. Hai mạng Cassie không khớp với file URDF chúng tôi tìm được, vì tên khớp khác nhau. Chưa rõ tám mạng đầu có như vậy trong Isaac Lab hay không.
 
 - Trang còn đọc `_config.py` của legged_gym và mạng GRU, CNN dạng ONNX. Phần này mới so số với một chương trình thứ hai hoặc onnxruntime, chưa cho robot đi thử bằng policy đã công bố.
-- Đã có phần đọc checkpoint rl_games và Stable-Baselines3 nhưng chưa thử với file nào.
+- **[Experimental / Untested]** Đã có phần đọc checkpoint `rl_games` và `Stable-Baselines3` trong `site/lib/torch.js` nhưng chưa chạy thử với file thật nào.
 - Không có file cấu hình thì trang thử các cách đọc quen thuộc, giữ cách đi tốt nhất và ghi rõ là đoán.
 - File không khớp thì trang từ chối, nói lý do, robot giữ thế đứng. Dáng đi mẫu không bao giờ chạy thay.
 - Nút "Lưu policy.json" ghi mọi thứ trang đã hiểu vào một file, thả lại là dùng được.
@@ -96,7 +96,7 @@ Tự kiểm với file của bạn: `node test/policies.mjs cases.json`. Policy 
 
 ## Chỗ chưa tốt
 
-- Chưa nối được ROS 2 và policy chạy trong chương trình Python riêng. Mã ở `site/lib/link.js` chưa thử với ROS 2 thật, nên trang chưa mở mục đó.
+- **[Experimental / Untested]** Cầu nối ROS 2 (`rosbridge_server`) và policy chạy trong chương trình Python ngoài (`site/lib/link.js`) chưa được thử với ROS 2 thật, nên trang đang tắt mục này (`OUT = false` trong `site/panels.js`).
 - Bộ Python chỉ nhận policy theo cách sắp xếp cơ bản, chưa đọc file cấu hình và `policy.json`.
 - Policy cần bản đồ độ cao thì được trang đưa độ cao thật của sân, không phải thứ cảm biến nhìn thấy.
 - Ở Lối đá trong rừng thông (`loi-da`) có một mảng 3,8 m² sát lối đi LiDAR không thấy, phải nối từ xung quanh. Ngưỡng tự đặt là 2 m², nên sân này trượt bài kiểm tra đó.
@@ -123,13 +123,28 @@ Tự kiểm với file của bạn: `node test/policies.mjs cases.json`. Policy 
 
 Chương trình dựng sân từ bản đồ LiDAR không nằm trong kho này.
 
+## Bản đồ ngoài & tương thích `real2sim3d`
+
+Trình nạp sân và khung nhìn hiện đã hỗ trợ định dạng sân dựng từ video của `real2sim3d` song song với sân đo bằng LiDAR:
+
+- **Phần hiện tại đã hỗ trợ (chạy cục bộ):** Sân dùng đúng định dạng mà `site/lib/ground.js` giải mã: `<id>.json` (thông số lưới, khối cản `boxes`, trường tùy chọn `origin: "video..."` và điểm chấm 8 tiêu chí LiDAR `stats.check`), `<id>.bin.gz` (cao độ mm, trạng thái ô, điểm cảnh), và `<id>.jpg` (ảnh màu mặt đất), kèm các tệp tùy chọn `<id>.surface.gz` (bản đồ loại bề mặt cho thời tiết, tạo bằng `python tools/surface_map.py <folder> <id>`; nếu không có sẽ mặc định là `dirt`), `<id>.dots.gz` và `<id>.props.json`. Đặt các tệp này vào `site/data/`, khai báo vào `site/data/grounds.json` rồi chạy `node server/dev.mjs` là trang sẽ nạp được sân (hiển thị nhãn nguồn video, bảng chấm LiDAR nếu có và đối chiếu video gốc nếu có `film`).
+- **Roadmap (chưa hỗ trợ):** Kéo-thả trực tiếp gói bản đồ ngoài (như file `.zip` hoặc thư mục xuất từ `real2sim3d`) lên trang trình duyệt. Hiện tại cơ chế kéo-thả (`site/app.js`, `site/lib/intake.js`) mới chỉ nhận file robot (`.urdf` + mesh) và file policy (`.onnx`, `.pt`, `.yaml`, v.v.).
+
+## Đóng góp (Contributing)
+
+Rất hoan nghênh các Pull Request nhỏ, rõ trọng tâm — ví dụ thêm cấu hình robot mới, bổ sung trình đọc cấu hình/checkpoint cho một framework policy (`site/lib/settings.js`, `site/lib/torch.js`, `site/lib/onnx.js`), sửa lỗi hoặc bổ sung kiểm thử.
+
+- Hãy chạy các bài kiểm thử liên quan (như `node test/words.mjs` khi sửa chữ song ngữ, `node test/robots.mjs` hoặc `node test/policies.mjs` khi phù hợp) trước khi gửi PR.
+- Tuân thủ đúng phân vùng giấy phép trong [LICENSES.md](LICENSES.md): sửa đổi ở các tệp lõi áp dụng **MPL-2.0**, sửa đổi ở giao diện/tiện ích/build/test áp dụng **Apache-2.0**, và giữ nguyên giấy phép gốc của toàn bộ tài sản bên thứ ba cùng `site/lib/known.js`.
+
 ## Giấy phép
 
-Kho này có nhiều giấy phép, danh sách đầy đủ ở [LICENSES.md](LICENSES.md).
+Kho này phát hành mã nguồn `real2dsim` theo mô hình mã nguồn mở 2 tầng và tôn trọng nguyên vẹn giấy phép gốc của mọi dữ liệu, mô hình bên thứ ba. Xem bảng phân vùng chi tiết trong [LICENSES.md](LICENSES.md) và [NOTICE](NOTICE).
 
-- Mã của chúng tôi (trang, máy chủ, bộ Python): [PolyForm Noncommercial 1.0.0](LICENSE). Học, dạy, nghiên cứu, làm cho vui đều được. Kiếm tiền thì không.
-- Năm sân tập: [CC BY-SA 4.0](LICENSE-GROUNDS), theo trang dự án GrandTour. Giấy phép này cho dùng cả vào việc kiếm tiền và chúng tôi không có quyền cấm. Bạn phải ghi nguồn, sửa rồi chia sẻ thì giữ nguyên giấy phép.
-- MuJoCo, three.js, robot và các mẫu vật giữ giấy phép riêng.
+- **Phần lõi kỹ thuật, mô phỏng, trình đọc policy, bộ Python và máy chủ:** [Mozilla Public License 2.0 (MPL-2.0)](LICENSE) (copyleft ở mức tệp: nếu sửa các tệp này thì phải chia sẻ lại phần sửa theo MPL-2.0).
+- **Giao diện web, tiện ích, script build và bộ kiểm thử:** [Apache License 2.0 (Apache-2.0)](LICENSE-APACHE).
+- **Năm sân tập (`site/data/`):** [CC BY-SA 4.0](LICENSE-GROUNDS), theo trang dự án GrandTour. Cần ghi nguồn, nêu rõ thay đổi và giữ nguyên giấy phép CC BY-SA 4.0 khi chia sẻ bản chỉnh sửa.
+- **Tài sản, thư viện và tham số bên thứ ba:** `site/lib/known.js` (`BSD-3-Clause`, Isaac Lab), MuJoCo (`Apache-2.0`), three.js (`MIT`), các mô hình robot/policy (`BSD-3-Clause`, `Apache-2.0`, `MIT`) và mẫu cảnh (`MIT`, `CC BY 4.0`) giữ nguyên giấy phép gốc như nêu trong [LICENSES.md](LICENSES.md).
 
 real2Dsim là dự án độc lập. ETH Zurich, ANYbotics, Unitree, Booster Robotics, Clearpath Robotics và Google DeepMind không bảo trợ.
 
