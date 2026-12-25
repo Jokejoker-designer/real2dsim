@@ -1,5 +1,6 @@
 // Simulated sensors: numbers from the makers' own papers, ray patterns, and what comes out. No dependencies: the page and the tests share this file.
 // Sensor axes: x forward, y left, z up. What is a guess is listed in `guess` and shown on the page.
+import { T } from './lang.js';
 import { ROBOT, NONE, Mesh } from './rays.js';
 const D = Math.PI / 180, TAU = 2 * Math.PI, GOLD = .6180339887498949;
 /** A small random generator, so that a run can be repeated. */
@@ -44,7 +45,7 @@ export function trunk(rob) { for (const l of rob.links) { const lo = [1e9, 1e9, 
 
 /** One sensor in one world. shot(p, R): the place and the turning of the sensor in the world. */
 export class Sensor {
-  constructor(id, seed = 1) { const s = this.s = SENSORS[id]; if (!s) throw new Error('Không có cảm biến này.'); this.id = id; this.k = 0; this.rnd = new Rnd(seed * 7919 + 17); this.dir = new Float64Array(3 * s.n); this.r = new Float32Array(s.n); this.kind = new Uint8Array(s.n); this.off = s.bias ? Float64Array.from({ length: s.lines }, () => s.bias * (2 * this.rnd.u() - 1)) : null; if (s.give === 'imu') { this.g0 = [0, 1, 2].map(() => s.gyro0 * (2 * this.rnd.u() - 1)); this.a0 = s.acc0.map(v => v * (2 * this.rnd.u() - 1)); } }
+  constructor(id, seed = 1) { const s = this.s = SENSORS[id]; if (!s) throw new Error(T('Không có cảm biến này.', 'No such sensor.')); this.id = id; this.k = 0; this.rnd = new Rnd(seed * 7919 + 17); this.dir = new Float64Array(3 * s.n); this.r = new Float32Array(s.n); this.kind = new Uint8Array(s.n); this.off = s.bias ? Float64Array.from({ length: s.lines }, () => s.bias * (2 * this.rnd.u() - 1)) : null; if (s.give === 'imu') { this.g0 = [0, 1, 2].map(() => s.gyro0 * (2 * this.rnd.u() - 1)); this.a0 = s.acc0.map(v => v * (2 * this.rnd.u() - 1)); } }
   /** clean: no noise and no limits of the sensor, for the tests. from, by: only every by-th ray, when several threads share one scan. */
   shot(world, p, R, clean, from = 0, by = 1) {
     const { s, dir: Q, r, kind, rnd } = this, n = s.n, echo = s.echo, far = s.max * 1.05, z = s.give === 'depth'; if (!this.still) { s.aim(Q, this.k); this.still = s.n !== 20000 && s.n !== 11532; } this.k++; let self = 0, none = 0;

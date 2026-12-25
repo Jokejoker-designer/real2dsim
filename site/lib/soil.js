@@ -4,6 +4,7 @@
 // The soils are fits to plate tests on ONE DRY SAND packed in different ways (Terramechanics
 // Reference Data, UW-Madison, CC BY 4.0, zenodo.org/records/24634640): not mud, not wet, and not measured on this ground.
 // kit/real2dsim_env.py holds the same steps in Python: change both together.
+import { T } from './lang.js';
 export const SOILS = { firm: [1977225.4, .5019], medium: [1924476.1, .6910], loose: [371495.2, .8914] }, FINE = 3; // k in Pa/m^n, n | cells of the ground split 3 x 3
 const SOLREF = [.008, 1.05], SOLIMP = [.9, .9, .001], EVERY = 2, TAU = .02, VMAX = .15, VMIN = .02, WINDOW = 3;
 
@@ -13,7 +14,7 @@ export function finer(g, R = FINE) {
 }
 const tri = (z, k, nx, a, b) => { const p = z[k], s = z[k + nx + 1]; return a >= b ? p + a * (z[k + 1] - p) + b * (s - z[k + 1]) : p + b * (z[k + nx] - p) + a * (s - z[k + nx]); };
 
-export const LEVELS = { firm: 'Chắc, Go2 đứng yên lún khoảng 5 mm', medium: 'Vừa, Go2 đứng yên lún khoảng 9 mm' }, SOFT = new Set(['cong-truong']); // offered on the page. firm passed every limit; medium missed the page = Python one at 2 of 12 places and is here by the owner's decision
+export const LEVELS = { get firm() { return T('Chắc, Go2 đứng yên lún khoảng 5 mm', 'Firm, a standing Go2 sinks about 5 mm'); }, get medium() { return T('Vừa, Go2 đứng yên lún khoảng 9 mm', 'Medium, a standing Go2 sinks about 9 mm'); } }, SOFT = new Set(['cong-truong']); // offered on the page. firm passed every limit; medium missed the page = Python one at 2 of 12 places and is here by the owner's decision
 
 export class Soil {
   constructor(mj, m, d, feet, name) { // feet: [{ geom, r }]

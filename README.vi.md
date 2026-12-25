@@ -6,6 +6,8 @@ Lái robot có chân trên mặt đất đo từ nơi có thật, ngay trong tr�
 
 [Xem phim 47 giây](site/media/real2dsim_vi.mp4) · [English](README.md)
 
+Trang, gói tải về và cổng MCP có tiếng Việt và tiếng Anh. Trang theo ngôn ngữ của trình duyệt, đổi bằng nút trên thanh đầu. Cổng MCP trả lời tiếng Việt ở `/mcp?lang=vi`.
+
 ## Chạy thử
 
 Cần [Node.js](https://nodejs.org) bản 20 trở lên, chúng tôi thử trên bản 24.

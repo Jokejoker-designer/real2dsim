@@ -1,6 +1,6 @@
 // Physics in its own thread: the drawing stays smooth, and a student's endless loop can be stopped by ending this thread.
 import load from './vendor/mujoco/mujoco.js';
-import { parseURDF, RobotError, quatR } from './lib/robot.js'; import { Sim } from './lib/sim.js'; import { PolicyRunner } from './lib/policy.js'; import { loadONNX } from './lib/onnx.js';
+import { parseURDF, RobotError, quatR } from './lib/robot.js'; import { Sim } from './lib/sim.js'; import { PolicyRunner } from './lib/policy.js'; import { loadONNX } from './lib/onnx.js'; import { T, setLang } from './lib/lang.js';
 
 let mj, g, sim, paused = false, last = 0, acc = 0, auto = false, cmd = [0, 0, 0], brain = null, t0 = null, from = 0, hist = new Float32Array(41), fast = 1, wall = 0, ran = 0, told = false, marks = 0, reading = null, feel = {};
 const say = (t, o = {}) => postMessage({ t, ...o }), fail = (e, where) => say('error', { where, text: e instanceof RobotError || e?.name === 'Error' ? e.message : String(e?.message ?? e).slice(0, 300) });
@@ -10,10 +10,11 @@ function makeBrain() { // the chosen controller, made fresh for the robot now st
   if (!brain || brain.kind === 'gait') return sim.use(null);
   const o = { order: brain.order, scales: brain.scales, action_scale: brain.gain > 0 ? brain.gain : undefined };
   if (brain.kind === 'onnx') { const p = loadONNX(brain.buf), m = p.meta || {}, list = s => String(s).split(',').map(v => v.trim()).filter(Boolean), names = m.joint_names && list(m.joint_names); if (names?.every(n => sim.set.joints.some(j => j.name === n))) o.order = names; if (m.action_scale && list(m.action_scale).length === 1 && +m.action_scale > 0) o.action_scale = +m.action_scale; sim.use(new PolicyRunner(p.run, p.size, sim.set, sim.an, o)); }
-  else { const f = new Function(`${brain.code}\n;return typeof policy === 'function' ? policy : null;`)(); if (!f) throw new Error('Không thấy hàm policy(obs, t) trong code.'); sim.use(new PolicyRunner((obs, t) => f(obs, t, reading), null, sim.set, sim.an, o)); }
+  else { const f = new Function(`${brain.code}\n;return typeof policy === 'function' ? policy : null;`)(); if (!f) throw new Error(T('Không thấy hàm policy(obs, t) trong code.', 'There is no function policy(obs, t) in the code.')); sim.use(new PolicyRunner((obs, t) => f(obs, t, reading), null, sim.set, sim.an, o)); }
 }
 const does = {
-  async init() { mj = await load(); say('engine'); },
+  lang(m) { setLang(m.lang); },
+  async init(m) { setLang(m.lang); mj = await load(); say('engine'); },
   ground(m) { sim?.free(); sim = null; g = m.g; },
   robot(m) {
     const old = sim; sim = null; try { old?.free(); } catch { } sim = new Sim(mj, g, parseURDF(m.urdf, m.meshes), { setup: m.setup, friction: m.friction, blocks: m.blocks, soil: m.soil }); let bad = null; try { makeBrain(); } catch (e) { bad = e; sim.use(null); } start();

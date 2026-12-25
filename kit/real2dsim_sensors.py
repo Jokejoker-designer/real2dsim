@@ -370,7 +370,7 @@ class Sensor:
         """The box round the robot's trunk. Written by the web page into robot.json; an older file has none, then the collision shapes must do."""
         if "trunk" in env.robot:
             return np.array(env.robot["trunk"], float)
-        warnings.warn('robot.json has no "trunk": the sensor is placed by the collision shapes, not quite where the web page puts it. Save the robot again on the web page (Lưu robot).')
+        warnings.warn('robot.json has no "trunk": the sensor is placed by the collision shapes, not quite where the web page puts it. Save the robot again in the Robot panel of the web page (Save files for MuJoCo).')
         m, lo, hi = env.m, np.full(3, FAR), np.full(3, -FAR)
         for g in np.nonzero(m.geom_bodyid == m.jnt_bodyid[0])[0]:
             R = np.zeros(9)

@@ -1,6 +1,7 @@
 // What a simulated sensor can see, and the rays that see it. Three things are looked at: the measured ground (the same two triangles per 5 cm cell as MuJoCo),
 // the models standing in for trees and things (holes between leaves included), and the lidar points nobody replaced by a model. The robot itself blocks rays too.
 // The solid blocks of the physics are not looked at: they are rough boxes for the legs, not shapes. No dependencies: the page and the tests share this file.
+import { T } from './lang.js';
 export const NONE = 0, GROUND = 1, MODEL = 2, POINT = 3, ROBOT = 4, FAR = 1e9;
 
 /** Lidar points a model stands in for, at that place and that height: 1 = the model is there instead. Low growth under a crown stays. */
@@ -38,7 +39,7 @@ export class Mesh {
     for (let i = 0; i < n; i++) { const o = t.ord[i]; this.tri.set(q.subarray(9 * o, 9 * o + 9), 9 * i); if (mask && o >= first) { this.leaf[i] = 1; for (let k = 0; k < 3; k++) { const c = I[3 * o + k]; this.uv[6 * i + 2 * k] = U[2 * c]; this.uv[6 * i + 2 * k + 1] = U[2 * c + 1]; } } } this.hit = -1;
   }
   static read(buf) { // the .ray files in site/assets
-    const d = new DataView(buf); if (d.getUint32(0) !== 0x52415931) throw new Error('File hình của mẫu hỏng.'); const nv = d.getUint32(4, true), nt = d.getUint32(8, true), nh = d.getUint32(12, true), s = d.getUint32(16, true), L = new Float32Array(buf.slice(20, 44)), P = new Float32Array(3 * nv); let o = 44; const q = new Uint16Array(buf.slice(o, o += 6 * nv)); for (let i = 0; i < 3 * nv; i++) P[i] = L[i % 3] + (L[3 + i % 3] - L[i % 3]) * q[i] / 65535;
+    const d = new DataView(buf); if (d.getUint32(0) !== 0x52415931) throw new Error(T('File hình của mẫu hỏng.', 'The shape file of a model is damaged.')); const nv = d.getUint32(4, true), nt = d.getUint32(8, true), nh = d.getUint32(12, true), s = d.getUint32(16, true), L = new Float32Array(buf.slice(20, 44)), P = new Float32Array(3 * nv); let o = 44; const q = new Uint16Array(buf.slice(o, o += 6 * nv)); for (let i = 0; i < 3 * nv; i++) P[i] = L[i % 3] + (L[3 + i % 3] - L[i % 3]) * q[i] / 65535;
     const I = nv > 65535 ? new Uint32Array(buf.slice(o, o += 12 * nt)) : new Uint16Array(buf.slice(o, o += 6 * nt)); let U = null, M = null; if (nh) { U = Float32Array.from(new Uint16Array(buf.slice(o, o += 4 * nv)), v => v / 65535); M = new Uint8Array(buf.slice(o, o + s * s)); } return new Mesh(P, I, U, nt - nh, M, s);
   }
   static of(s) { // one shape of a robot (box, ball, cylinder, capsule or mesh file) as triangles

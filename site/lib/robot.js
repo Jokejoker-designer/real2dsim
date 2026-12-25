@@ -1,5 +1,6 @@
 // URDF in, a robot ready to stand out: legs found, standing pose searched, motor values taken from the file or guessed (and marked as guessed).
 // No dependencies: the page, the MCP server and the tests share this file.
+import { T } from './lang.js';
 export class RobotError extends Error {}
 const PI = Math.PI, num = (s, d = 0) => { const v = parseFloat(s); return Number.isFinite(v) ? v : d; }, nums = (s, d) => { const v = (s || '').trim().split(/\s+/).map(Number); return v.length === d.length && v.every(Number.isFinite) ? v : d.slice(); };
 const r6 = v => +v.toFixed(6), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -9,11 +10,11 @@ export function parseXML(s) {
   s = s.replace(/^\uFEFF/, '').replace(/<!--[\s\S]*?-->/g, '').replace(/<\?[\s\S]*?\?>/g, '').replace(/<!DOCTYPE[^>]*>/gi, '').replace(/\s+/g, ' ');
   const ent = t => t.replace(/&(lt|gt|amp|quot|apos);/g, (_, e) => ({ lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" })[e]), top = { tag: '', attr: {}, kids: [] }, st = [top], re = /<(\/?)([\w:.-]+)((?:\s+[\w:.-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>/g;
   let m; while ((m = re.exec(s))) {
-    if (m[1]) { if (st.length < 2 || st.at(-1).tag !== m[2]) throw new RobotError(`File XML hỏng ở thẻ </${m[2]}>.`); st.pop(); continue; }
+    if (m[1]) { if (st.length < 2 || st.at(-1).tag !== m[2]) throw new RobotError(T(`File XML hỏng ở thẻ </${m[2]}>.`, `The XML is broken at the tag </${m[2]}>.`)); st.pop(); continue; }
     const n = { tag: m[2], attr: {}, kids: [] }; for (const a of m[3].matchAll(/([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) n.attr[a[1]] = ent(a[2] ?? a[3]);
     st.at(-1).kids.push(n); if (!m[4]) st.push(n);
   }
-  if (st.length !== 1 || !top.kids.length) throw new RobotError('File không phải XML hợp lệ.'); return top.kids[0];
+  if (st.length !== 1 || !top.kids.length) throw new RobotError(T('File không phải XML hợp lệ.', 'This is not valid XML.')); return top.kids[0];
 }
 export const mul = (A, B) => { const C = new Array(9); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) C[i * 3 + j] = A[i * 3] * B[j] + A[i * 3 + 1] * B[3 + j] + A[i * 3 + 2] * B[6 + j]; return C; };
 export const rot = (R, v) => [R[0] * v[0] + R[1] * v[1] + R[2] * v[2], R[3] * v[0] + R[4] * v[1] + R[5] * v[2], R[6] * v[0] + R[7] * v[1] + R[8] * v[2]];
@@ -41,8 +42,8 @@ function hullPoints(p, s) { const seen = new Map(); for (const d of DIRS) { let 
 // ---------- URDF
 const base = f => f.split(/[\\/]/).pop().toLowerCase();
 export function parseURDF(text, meshes = {}) { // meshes: { 'file name in lower case': Float32Array of triangle corners }
-  const x = parseXML(text); if (x.tag === 'mujoco') throw new RobotError('Đây là file MJCF của MuJoCo. Trang này nhận file URDF.'); if (x.tag !== 'robot') throw new RobotError('File không phải URDF: thiếu thẻ <robot>.');
-  const all = n => n.kids.flatMap(k => [k, ...all(k)]); if (all(x).some(n => n.tag.startsWith('xacro:'))) throw new RobotError('File còn là xacro. Chạy lệnh "xacro robot.urdf.xacro > robot.urdf" rồi thả lại.');
+  const x = parseXML(text); if (x.tag === 'mujoco') throw new RobotError(T('Đây là file MJCF của MuJoCo. Trang này nhận file URDF.', 'This is a MuJoCo MJCF file. The page takes URDF files.')); if (x.tag !== 'robot') throw new RobotError(T('File không phải URDF: thiếu thẻ <robot>.', 'This is not a URDF file: the <robot> tag is missing.'));
+  const all = n => n.kids.flatMap(k => [k, ...all(k)]); if (all(x).some(n => n.tag.startsWith('xacro:'))) throw new RobotError(T('File còn là xacro. Chạy lệnh "xacro robot.urdf.xacro > robot.urdf" rồi thả lại.', 'This file is still xacro. Run "xacro robot.urdf.xacro > robot.urdf" and drop the result.'));
   const kid = (n, t) => n?.kids.find(k => k.tag === t), org = n => { const o = kid(n, 'origin')?.attr || {}; return { p: nums(o.xyz, [0, 0, 0]), R: rpyR(nums(o.rpy, [0, 0, 0])) }; }, warn = [], missing = new Set();
   const colors = {}; for (const m of x.kids.filter(k => k.tag === 'material')) if (kid(m, 'color')) colors[m.attr.name] = nums(kid(m, 'color').attr.rgba, [.7, .7, .7, 1]);
   const shapes = (l, tag) => l.kids.filter(k => k.tag === tag).flatMap(n => {
@@ -55,17 +56,17 @@ export function parseURDF(text, meshes = {}) { // meshes: { 'file name in lower 
     if (i && m > 0) { const M = [num(I?.ixx), num(I?.ixy), num(I?.ixz), num(I?.ixy), num(I?.iyy), num(I?.iyz), num(I?.ixz), num(I?.iyz), num(I?.izz)]; inertial = { m, p: o.p, I: mul(mul(o.R, M), tr(o.R)) }; }
     links.set(l.attr.name, { name: l.attr.name, inertial, vis: shapes(l, 'visual'), col: shapes(l, 'collision'), kids: [], joint: null });
   }
-  if (!links.size) throw new RobotError('File URDF không có link nào.');
+  if (!links.size) throw new RobotError(T('File URDF không có link nào.', 'The URDF file has no links.'));
   for (const j of x.kids.filter(k => k.tag === 'joint' && kid(k, 'parent'))) {
-    const L = links.get(kid(j, 'child')?.attr.link), P = links.get(kid(j, 'parent')?.attr.link); if (!L || !P) throw new RobotError(`Khớp "${j.attr.name}" nối tới link không có trong file.`);
-    let t = j.attr.type; if (t === 'floating' || t === 'planar') { warn.push(`Khớp "${j.attr.name}" kiểu ${t} được giữ cố định.`); t = 'fixed'; } const lim = kid(j, 'limit')?.attr || {}, a = nums(kid(j, 'axis')?.attr.xyz, [1, 0, 0]), n = len(a) || 1; if (kid(j, 'mimic')) warn.push(`Khớp "${j.attr.name}" có mimic, trang này bỏ qua mimic.`);
+    const L = links.get(kid(j, 'child')?.attr.link), P = links.get(kid(j, 'parent')?.attr.link); if (!L || !P) throw new RobotError(T(`Khớp "${j.attr.name}" nối tới link không có trong file.`, `Joint "${j.attr.name}" connects to a link that is not in the file.`));
+    let t = j.attr.type; if (t === 'floating' || t === 'planar') { warn.push(T(`Khớp "${j.attr.name}" kiểu ${t} được giữ cố định.`, `Joint "${j.attr.name}" of type ${t} is held fixed.`)); t = 'fixed'; } const lim = kid(j, 'limit')?.attr || {}, a = nums(kid(j, 'axis')?.attr.xyz, [1, 0, 0]), n = len(a) || 1; if (kid(j, 'mimic')) warn.push(T(`Khớp "${j.attr.name}" có mimic, trang này bỏ qua mimic.`, `Joint "${j.attr.name}" uses mimic, which the page ignores.`));
     const lo = num(lim.lower), hi = num(lim.upper), free = t === 'continuous' || !(hi > lo); L.joint = { name: j.attr.name, type: t, ...org(j), axis: a.map(v => v / n), lo: free ? -PI : lo, hi: free ? PI : hi, free, effort: num(lim.effort), damping: num(kid(j, 'dynamics')?.attr.damping) }; L.parent = P; P.kids.push(L);
   }
-  const roots = [...links.values()].filter(l => !l.parent); if (roots.length !== 1) throw new RobotError(roots.length ? `URDF phải có đúng một link gốc, file này có ${roots.length}: ${roots.slice(0, 4).map(l => l.name).join(', ')}.` : 'Các khớp nối thành vòng kín, URDF không cho phép.');
+  const roots = [...links.values()].filter(l => !l.parent); if (roots.length !== 1) throw new RobotError(roots.length ? T(`URDF phải có đúng một link gốc, file này có ${roots.length}: ${roots.slice(0, 4).map(l => l.name).join(', ')}.`, `A URDF must have exactly one root link, this file has ${roots.length}: ${roots.slice(0, 4).map(l => l.name).join(', ')}.`) : T('Các khớp nối thành vòng kín, URDF không cho phép.', 'The joints form a closed loop, which URDF does not allow.'));
   let root = roots[0]; const order = []; (function walk(l) { order.push(l); l.kids.forEach(walk); })(root); const joints = order.filter(l => l.joint && l.joint.type !== 'fixed').map((l, i) => Object.assign(l.joint, { link: l, i }));
-  if (missing.size) warn.push(`Thiếu file hình: ${[...missing].slice(0, 5).join(', ')}${missing.size > 5 ? '…' : ''}. Thả cả thư mục robot để có đủ hình.`);
+  if (missing.size) warn.push(T(`Thiếu file hình: ${[...missing].slice(0, 5).join(', ')}${missing.size > 5 ? '…' : ''}. Thả cả thư mục robot để có đủ hình.`, `Missing mesh files: ${[...missing].slice(0, 5).join(', ')}${missing.size > 5 ? '…' : ''}. Drop the whole robot folder to get them all.`));
   const bad = []; for (const l of order) { const I = l.inertial; if (!I) continue; const under = (k, p, R) => [...k.col.length ? k.col : k.vis].flatMap(s => corners(s).map(c => add(p, rot(R, c)))), c = under(l, [0, 0, 0], [1, 0, 0, 0, 1, 0, 0, 0, 1]), size = c.length ? Math.max(...c.map(v => len(sub(v, I.p)))) + .02 : .05, M = I.I, d = [M[0], M[4], M[8]], det = M[0] * (M[4] * M[8] - M[5] ** 2) - M[1] * (M[1] * M[8] - M[5] * M[2]) + M[2] * (M[1] * M[5] - M[4] * M[2]); if (!(d.every(v => v > 0) && M[0] * M[4] > M[1] ** 2 && det > 0) || Math.max(...d) > 4 * I.m * size * size) { const s = .4 * I.m * (size * .6) ** 2; I.I = [s, 0, 0, 0, s, 0, 0, 0, s]; bad.push(l.name); } }
-  if (bad.length) warn.push(`Quán tính của ${bad.length} link không hợp lý (ví dụ "${bad[0]}"), trang thay bằng số ước từ kích thước và khối lượng.`);
+  if (bad.length) warn.push(T(`Quán tính của ${bad.length} link không hợp lý (ví dụ "${bad[0]}"), trang thay bằng số ước từ kích thước và khối lượng.`, `The inertia of ${bad.length} links makes no sense (for example "${bad[0]}"). The page uses an estimate from size and mass.`));
   const mass = order.reduce((s, l) => s + (l.inertial?.m || 0), 0); return { name: x.attr.name || 'robot', links: order, root, joints, mass, warn, text };
 }
 
@@ -106,8 +107,8 @@ function solve3(m, b) { const d = m[0] * (m[4] * m[8] - m[5] * m[7]) - m[1] * (m
 // ---------- motors: every value says where it came from
 export function setup(rob, an = analyse(rob), o = {}) { // o: { strength: x, stiffness: x, height: 0..1, joints: { name: {tau,kp,kd,stand} } } — what the student changed
   const m = Math.max(rob.mass, .2), need = m * 9.81 * an.reach * .18, mgl = m * 9.81 * an.reach, h = clamp(o.height ?? (an.reach < .28 ? .65 : .75), .4, .95), st = an.stand.slice(); for (const g of an.legs) g.solve(h).forEach((v, k) => { st[g.js[k].i] = v; });
-  const inLeg = new Set(an.legs.flatMap(g => g.js)), joints = rob.joints.map(j => { const u = o.joints?.[j.name] || {}, real = j.effort > need * .25 && j.effort < need * 40, tau0 = real ? j.effort : need * 3, tau = u.tau ?? tau0 * (o.strength ?? 1), kp0 = inLeg.has(j) ? Math.min(mgl * 1.3, tau0 / .12) : Math.min(mgl * .5, tau0 / .12), kp = u.kp ?? kp0 * (o.stiffness ?? 1), kd = u.kd ?? .035 * kp * Math.sqrt(an.reach / .43); return { name: j.name, tau: +tau.toPrecision(4), kp: +kp.toPrecision(4), kd: +kd.toPrecision(3), stand: r6(clamp(u.stand ?? st[j.i], j.lo, j.hi)), lo: r6(j.lo), hi: r6(j.hi), from: { tau: u.tau != null ? 'bạn nhập' : real ? 'file URDF' : 'đoán', kp: u.kp != null ? 'bạn nhập' : 'đoán', kd: u.kd != null ? 'bạn nhập' : 'đoán', stand: u.stand != null ? 'bạn nhập' : 'đoán' } }; });
-  const guessed = joints.filter(j => j.from.tau === 'đoán').length, ask = []; if (guessed) ask.push(`Mô-men tối đa của động cơ (N·m) cho ${guessed}/${joints.length} khớp: file URDF không ghi hoặc ghi số không hợp lý.`); if (joints.some(j => j.from.kp === 'đoán')) ask.push('Độ cứng kp và độ cản kd của bộ điều khiển khớp: URDF không bao giờ có hai số này.'); if (!rob.links.some(l => l.inertial)) ask.push('Khối lượng: file không có, trang ước theo thể tích.');
+  const inLeg = new Set(an.legs.flatMap(g => g.js)), joints = rob.joints.map(j => { const u = o.joints?.[j.name] || {}, real = j.effort > need * .25 && j.effort < need * 40, tau0 = real ? j.effort : need * 3, tau = u.tau ?? tau0 * (o.strength ?? 1), kp0 = inLeg.has(j) ? Math.min(mgl * 1.3, tau0 / .12) : Math.min(mgl * .5, tau0 / .12), kp = u.kp ?? kp0 * (o.stiffness ?? 1), kd = u.kd ?? .035 * kp * Math.sqrt(an.reach / .43); return { name: j.name, tau: +tau.toPrecision(4), kp: +kp.toPrecision(4), kd: +kd.toPrecision(3), stand: r6(clamp(u.stand ?? st[j.i], j.lo, j.hi)), lo: r6(j.lo), hi: r6(j.hi), from: { tau: u.tau != null ? 'you' : real ? 'URDF' : 'guess', kp: u.kp != null ? 'you' : 'guess', kd: u.kd != null ? 'you' : 'guess', stand: u.stand != null ? 'you' : 'guess' } }; });
+  const guessed = joints.filter(j => j.from.tau === 'guess').length, ask = []; if (guessed) ask.push(T(`Mô-men tối đa của động cơ (N·m) cho ${guessed}/${joints.length} khớp: file URDF không ghi hoặc ghi số không hợp lý.`, `Torque limit of the motors (N·m) for ${guessed} of ${joints.length} joints: the URDF gives none, or a number that makes no sense.`)); if (joints.some(j => j.from.kp === 'guess')) ask.push(T('Độ cứng kp và độ cản kd của bộ điều khiển khớp: URDF không bao giờ có hai số này.', 'Stiffness kp and damping kd of the joint controller: a URDF never holds these two.')); if (!rob.links.some(l => l.inertial)) ask.push(T('Khối lượng: file không có, trang ước theo thể tích.', 'Mass: not in the file, estimated from the volume.'));
   const Q = joints.map(j => j.stand), low = an.legs.length ? Math.min(...an.legs.map(g => fkLeg(g, g.js.map(j => Q[j.i]))[2] - g.r)) : -.3; return { robot: rob.name, mass: +rob.mass.toFixed(3), leg: +an.reach.toFixed(3), kind: an.kind, height: r6(-low), armature: r6(.0036 * m * an.reach ** 2), feet: an.legs.map(g => ({ joint: g.js.at(-1).name, at: g.foot.map(r6) })), joints, ask };
 }
 

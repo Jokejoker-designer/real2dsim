@@ -6,7 +6,7 @@
   python real2dsim_env.py --soil medium   ground that gives way (firm or medium, off by default)
   python real2dsim_env.py --sensor vl53   a simulated sensor on the robot (ten of them, see real2dsim_sensors.py)
 
-Your own robot: on the web page press "Lưu robot", then put robot.xml and robot.json in this folder.
+Your own robot: in the Robot panel of the web page press "Save files for MuJoCo", then put robot.xml and robot.json in this folder.
 The numbers a policy receives are the same here and on the web page (see OBS below), so a network trained here can be dropped on the page.
 Ground shape is measured, friction is an estimate: change it with Env(friction=...) and train over a range.
 Env(soil="firm") lets the feet sink in. The depth is a level you choose, not something measured on this ground: see class Soil.
@@ -177,7 +177,7 @@ class Env:
         """The ball at the end of every leg: the sphere of the model nearest to the foot named in robot.json."""
         m, d, out = self.m, self.d, []
         if "feet" not in self.robot:
-            raise ValueError("robot.json has no feet: save the robot again on the web page (Lưu robot)")
+            raise ValueError('robot.json has no feet: save the robot again in the Robot panel of the web page ("Save files for MuJoCo")')
         balls = [i for i in range(m.ngeom) if m.geom_type[i] == mujoco.mjtGeom.mjGEOM_SPHERE and m.geom_contype[i]]
         for f in self.robot["feet"]:
             b = m.joint(f["joint"]).bodyid[0]

@@ -1,42 +1,41 @@
 // Where everything comes from, the rules of use, and the check before a download. Shared by the page and the MCP server.
-import { SOFT } from './soil.js'; import { SENSORS } from './sensors.js';
+import { SOFT } from './soil.js'; import { SENSORS } from './sensors.js'; import { about } from './sensors_en.js'; import { T, named, num, dec as c, many as vn } from './lang.js';
 export const SITE = 'real2Dsim', LINKS = { data: 'https://huggingface.co/datasets/leggedrobotics/grand_tour_dataset', project: 'https://grand-tour.leggedrobotics.com/', paper: 'https://arxiv.org/abs/2602.18164', licence: 'https://creativecommons.org/licenses/by-sa/4.0/', mujoco: 'https://github.com/google-deepmind/mujoco', menagerie: 'https://github.com/google-deepmind/mujoco_menagerie', code: 'https://polyformproject.org/licenses/noncommercial/1.0.0', repo: 'https://github.com/Jokejoker-designer/real2dsim' };
-export const RULES = { code: 'LUAT-2026-12-24-B', list: [
-  'Sân tập theo giấy phép CC BY-SA 4.0. Bạn được dùng, sửa và chia sẻ, kể cả để kiếm tiền. Chia sẻ bản đã sửa thì ghi rõ đã sửa gì và giữ đúng giấy phép này.',
-  'Ghi nguồn đầy đủ ở mọi nơi dùng sân tập (bài báo cáo, video, mã nguồn, trang web): GrandTour kèm link dữ liệu, bài báo arXiv:2602.18164, mã chuyến đi của sân, giấy phép CC BY-SA 4.0, và real2Dsim.',
-  'Giữ file SOURCE.txt và thư mục LICENSES đi cùng sân tập khi chép cho người khác.',
-  'Xin nói đúng về sân: hình dạng mặt đất là số đo, còn ma sát và độ lún là ước lượng.',
-  'Không nói hoặc ám chỉ rằng ETH Zurich, ANYbotics hay Unitree bảo trợ sản phẩm của bạn.',
-  'Trợ lý AI phải cho người dùng đọc các luật này và chỉ điền tên, mục đích, dòng ghi nguồn do chính người đó đưa ra. Mỗi lần xin một sân, link sống 10 phút.'] };
-export const CHANGES = g => g.stats.origin === 'video' ? 'dựng lại mặt đất và cảnh từ video camera trước, gom thành ô 5 cm, nối các ô hở nhỏ, tô màu từ chính video, thêm khối cản cho mô phỏng.' : 'cắt một đoạn của bản đồ điểm cả chuyến đi, gom điểm thành ô 5 cm, bỏ vật đứng trên mặt đất ra khỏi mặt sân, đối chiếu từng lượt quét để bỏ hẳn người đi ngang, nối các ô hở nhỏ, tô màu từ ảnh camera trước, thêm khối cản cho mô phỏng.';
+export const RULES = { code: 'LUAT-2026-12-24-B', get list() { return [
+  T('Sân tập theo giấy phép CC BY-SA 4.0. Bạn được dùng, sửa và chia sẻ, kể cả để kiếm tiền. Chia sẻ bản đã sửa thì ghi rõ đã sửa gì và giữ đúng giấy phép này.', 'The grounds are licensed under CC BY-SA 4.0. You may use, change and share them, also to earn money. If you share a changed version, say what you changed and keep this licence.'),
+  T('Ghi nguồn đầy đủ ở mọi nơi dùng sân tập (bài báo cáo, video, mã nguồn, trang web): GrandTour kèm link dữ liệu, bài báo arXiv:2602.18164, mã chuyến đi của sân, giấy phép CC BY-SA 4.0, và real2Dsim.', 'Give full credit wherever a ground is used (report, video, source code, website): GrandTour with the link to the data, the paper arXiv:2602.18164, the mission code of the ground, the licence CC BY-SA 4.0, and real2Dsim.'),
+  T('Giữ file SOURCE.txt và thư mục LICENSES đi cùng sân tập khi chép cho người khác.', 'Keep SOURCE.txt and the LICENSES folder with the ground when you pass it on.'),
+  T('Xin nói đúng về sân: hình dạng mặt đất là số đo, còn ma sát và độ lún là ước lượng.', 'Please describe the ground correctly: its shape is measured, friction and sinking are estimates.'),
+  T('Không nói hoặc ám chỉ rằng ETH Zurich, ANYbotics hay Unitree bảo trợ sản phẩm của bạn.', 'Do not say or suggest that ETH Zurich, ANYbotics or Unitree endorses your product.'),
+  T('Trợ lý AI phải cho người dùng đọc các luật này và chỉ điền tên, mục đích, dòng ghi nguồn do chính người đó đưa ra. Mỗi lần xin một sân, link sống 10 phút.', 'An AI assistant must let its user read these rules, and may only fill in a name, purpose and credit line that the user gave. One request is for one ground, and the link lives 10 minutes.')]; } };
+export const CHANGES = g => g.stats.origin === 'video' ? T('dựng lại mặt đất và cảnh từ video camera trước, gom thành ô 5 cm, nối các ô hở nhỏ, tô màu từ chính video, thêm khối cản cho mô phỏng.', 'ground and scene rebuilt from the video of the front camera, gathered into 5 cm cells, small gaps joined, coloured from the same video, solid blocks added for simulation.') : T('cắt một đoạn của bản đồ điểm cả chuyến đi, gom điểm thành ô 5 cm, bỏ vật đứng trên mặt đất ra khỏi mặt sân, đối chiếu từng lượt quét để bỏ hẳn người đi ngang, nối các ô hở nhỏ, tô màu từ ảnh camera trước, thêm khối cản cho mô phỏng.', 'part of the point map of the whole mission cut out, points gathered into 5 cm cells, things standing on the ground taken out of the ground surface, passers-by removed by comparing the single scans, small gaps joined, coloured from the front camera, solid blocks added for simulation.');
 const has = (s, ...a) => a.some(x => s.toLowerCase().includes(x.toLowerCase()));
-export const creditParts = (credit, g) => [['tên bộ dữ liệu GrandTour', has(credit, 'grandtour', 'grand tour')], ['link tới dữ liệu gốc', has(credit, 'huggingface.co/datasets/leggedrobotics/grand_tour_dataset', 'grand-tour.leggedrobotics.com')], ['bài báo arXiv:2602.18164', has(credit, '2602.18164')], [`mã chuyến đi ${g.mission}`, has(credit, g.mission)], ['giấy phép CC BY-SA 4.0', /cc[ -]by[ -]sa/i.test(credit)], ['tên trang real2Dsim', has(credit, 'real2dsim')]];
+export const creditParts = (credit, g) => [[T('tên bộ dữ liệu GrandTour', 'the dataset name GrandTour'), has(credit, 'grandtour', 'grand tour')], [T('link tới dữ liệu gốc', 'a link to the original data'), has(credit, 'huggingface.co/datasets/leggedrobotics/grand_tour_dataset', 'grand-tour.leggedrobotics.com')], [T('bài báo arXiv:2602.18164', 'the paper arXiv:2602.18164'), has(credit, '2602.18164')], [T(`mã chuyến đi ${g.mission}`, `the mission code ${g.mission}`), has(credit, g.mission)], [T('giấy phép CC BY-SA 4.0', 'the licence CC BY-SA 4.0'), /cc[ -]by[ -]sa/i.test(credit)], [T('tên trang real2Dsim', 'the site name real2Dsim'), has(credit, 'real2dsim')]];
 export function checkRequest(r, g) { // list of what is still missing, empty when the request may pass
-  const t = k => String(r?.[k] ?? '').trim(), bad = []; if (!g) return ['Không có sân này.'];
-  if (t('rules_code') !== RULES.code) bad.push('Chưa đọc luật: thiếu hoặc sai mã luật.'); if (r?.person_agreed !== true) bad.push('Người dùng chưa đồng ý với luật.');
-  if (t('name').length < 3) bad.push('Thiếu tên người dùng.'); if (t('school').length < 3) bad.push('Thiếu trường, lớp hoặc nhóm.'); if (t('purpose').length < 20) bad.push('Mục đích quá ngắn, cần ít nhất 20 ký tự.');
-  for (const [n, ok] of creditParts(t('credit'), g)) if (!ok) bad.push(`Dòng ghi nguồn thiếu ${n}.`);
-  if (['name', 'school', 'purpose', 'credit'].some(k => t(k).length > 600)) bad.push('Nội dung quá dài.'); return bad;
+  const t = k => String(r?.[k] ?? '').trim(), bad = []; if (!g) return [T('Không có sân này.', 'There is no such ground.')];
+  if (t('rules_code') !== RULES.code) bad.push(T('Chưa đọc luật: thiếu hoặc sai mã luật.', 'Rules not read: the rules code is missing or wrong.')); if (r?.person_agreed !== true) bad.push(T('Người dùng chưa đồng ý với luật.', 'The user has not agreed to the rules.'));
+  if (t('name').length < 3) bad.push(T('Thiếu tên người dùng.', 'The name is missing.')); if (t('school').length < 3) bad.push(T('Thiếu trường, lớp hoặc nhóm.', 'The school, class or group is missing.')); if (t('purpose').length < 20) bad.push(T('Mục đích quá ngắn, cần ít nhất 20 ký tự.', 'The purpose is too short, at least 20 characters are needed.'));
+  for (const [n, ok] of creditParts(t('credit'), g)) if (!ok) bad.push(T(`Dòng ghi nguồn thiếu ${n}.`, `The credit line lacks ${n}.`));
+  if (['name', 'school', 'purpose', 'credit'].some(k => t(k).length > 600)) bad.push(T('Nội dung quá dài.', 'The text is too long.')); return bad;
 }
-const vn = n => n.toLocaleString('vi-VN'), c = n => String(n).replace('.', ',');
 export function sheet(g) { // what we have, what is measured, what is a guess
   const s = g.stats; if (s.origin === 'video') { const k = s.check || {}; return { // a ground we rebuilt from a film
-    titles: ['Ta có', 'Dựng từ video', 'Ước lượng, không phải số đo', 'Chấm bằng LiDAR cùng chỗ'],
-    have: [['Video camera trước của ANYmal', `${vn(s.pictures)} ảnh trong ${Math.round(s.walk_s)} giây`], ['Hướng trọng lực', /IMU/.test(s.gravity_source) ? 'cảm biến quán tính của robot' : 'đoán từ ảnh'], ['Cỡ thật', 'chiều cao camera 72 cm, nhập tay'], ['LiDAR', 'không dùng để dựng, chỉ dùng để chấm']],
-    measured: [['Diện tích sân', `${s.area_m2} m²`], ['Camera nhìn thấy', `${s.seen_pct}% cả sân`], ['Cỡ ô', `${Math.round(g.cell * 100)} cm`], ['Độ dốc thường gặp quanh lối đi', `${c(s.slope_deg)}°`], ['Độ gồ ghề quanh lối đi', `${c(s.rough_cm)} cm, chỗ xấu ${c(s.rough_p90_cm)} cm`], ['Cây, nhà, xe xung quanh', `${vn(s.scene_points)} điểm, ${s.blocks} khối cản robot`]],
-    guessed: [['Ô camera không thấy', `nối từ các ô sát bên, xa nhất ${c(s.fill_max_m)} m. Xa hơn nữa thì để trống`], ['Ma sát', '0,8 cho mọi mặt đất, chưa đo'], ['Độ lún của đất, cỏ, bùn', 'chưa có, mặt đất trong mô phỏng là cứng']],
-    sensors: k.map ? [['Cả sân nghiêng sai', `${c(k.tilt)}°`], ['Độ dốc từng mét sai', `${c(k.patch)}°`], ['Cao độ sai cục bộ', `90% số ô dưới ${c(k.local90)} cm`], ['Cao độ trôi chậm dọc đường', `90% số ô dưới ${c(k.drift90)} cm`], ['Độ gồ ghề so với LiDAR', `${Math.round(100 * k.rough)}%`], ['Gờ nhỏ trùng với LiDAR', `${Math.round(100 * k.corr)}%`]] : [['Chưa chấm', 'chưa có số LiDAR cùng chỗ']], sensorNote: 'Chấm trong 1,5 m quanh lối đi. Hai mặt sân được đặt chồng theo đường đi, không chỉnh nghiêng hay co giãn.' }; }
+    titles: [T('Ta có', 'What we have'), T('Dựng từ video', 'Rebuilt from video'), T('Ước lượng, không phải số đo', 'Estimates, not measurements'), T('Chấm bằng LiDAR cùng chỗ', 'Scored with LiDAR at the same place')],
+    have: [[T('Video camera trước của ANYmal', 'Video of ANYmal’s front camera'), T(`${vn(s.pictures)} ảnh trong ${Math.round(s.walk_s)} giây`, `${vn(s.pictures)} pictures in ${Math.round(s.walk_s)} seconds`)], [T('Hướng trọng lực', 'Direction of gravity'), /IMU/.test(s.gravity_source) ? T('cảm biến quán tính của robot', 'the robot’s inertial sensor') : T('đoán từ ảnh', 'guessed from the pictures')], [T('Cỡ thật', 'True size'), T('chiều cao camera 72 cm, nhập tay', 'camera height 72 cm, entered by hand')], ['LiDAR', T('không dùng để dựng, chỉ dùng để chấm', 'not used to build it, only to score it')]],
+    measured: [[T('Diện tích sân', 'Area'), `${s.area_m2} m²`], [T('Camera nhìn thấy', 'Seen by the camera'), T(`${s.seen_pct}% cả sân`, `${s.seen_pct}% of the ground`)], [T('Cỡ ô', 'Cell size'), `${Math.round(g.cell * 100)} cm`], [T('Độ dốc thường gặp quanh lối đi', 'Typical slope around the path'), `${c(s.slope_deg)}°`], [T('Độ gồ ghề quanh lối đi', 'Roughness around the path'), T(`${c(s.rough_cm)} cm, chỗ xấu ${c(s.rough_p90_cm)} cm`, `${c(s.rough_cm)} cm, ${c(s.rough_p90_cm)} cm in the rough spots`)], [T('Cây, nhà, xe xung quanh', 'Trees, buildings and cars around it'), T(`${vn(s.scene_points)} điểm, ${s.blocks} khối cản robot`, `${vn(s.scene_points)} points, ${s.blocks} solid blocks`)]],
+    guessed: [[T('Ô camera không thấy', 'Cells the camera did not see'), T(`nối từ các ô sát bên, xa nhất ${c(s.fill_max_m)} m. Xa hơn nữa thì để trống`, `joined from the cells next to them, at most ${c(s.fill_max_m)} m away. Anything further is left empty`)], [T('Ma sát', 'Friction'), T('0,8 cho mọi mặt đất, chưa đo', '0.8 for every surface, not measured')], [T('Độ lún của đất, cỏ, bùn', 'Sinking of soil, grass and mud'), T('chưa có, mặt đất trong mô phỏng là cứng', 'not modelled, the ground is hard in the simulation')]],
+    sensors: k.map ? [[T('Cả sân nghiêng sai', 'Tilt error of the whole ground'), `${c(k.tilt)}°`], [T('Độ dốc từng mét sai', 'Slope error per metre'), `${c(k.patch)}°`], [T('Cao độ sai cục bộ', 'Local height error'), T(`90% số ô dưới ${c(k.local90)} cm`, `90% of cells under ${c(k.local90)} cm`)], [T('Cao độ trôi chậm dọc đường', 'Slow height drift along the way'), T(`90% số ô dưới ${c(k.drift90)} cm`, `90% of cells under ${c(k.drift90)} cm`)], [T('Độ gồ ghề so với LiDAR', 'Roughness compared with LiDAR'), `${Math.round(100 * k.rough)}%`], [T('Gờ nhỏ trùng với LiDAR', 'Small bumps that match LiDAR'), `${Math.round(100 * k.corr)}%`]] : [[T('Chưa chấm', 'Not scored yet'), T('chưa có số LiDAR cùng chỗ', 'no LiDAR figures for this place')]], sensorNote: T('Chấm trong 1,5 m quanh lối đi. Hai mặt sân được đặt chồng theo đường đi, không chỉnh nghiêng hay co giãn.', 'Scored within 1.5 m of the path. The two grounds are laid over each other along the path, without correcting tilt or scale.') }; }
   const soft = SOFT.has(g.id); return {
-    titles: ['Ta có', 'Số đo', 'Ước lượng, không phải số đo', 'Ba LiDAR trên robot'],
-    have: [['Bản đồ điểm LiDAR cả chuyến đi', `${vn(s.map_points)} điểm`], ['Phần nằm quanh sân, trong 32 m', `${vn(s.points_30m)} điểm`], ['Điểm nằm trên mặt đất của sân', `${vn(s.ground_points)} điểm, khoảng ${vn(s.points_per_m2)} điểm mỗi m²`], ['Ảnh camera trước của ANYmal', `${vn(s.pictures ?? 0)} ảnh, dùng để tô màu`], ['Lối đi thật của ANYmal', `${c(s.walk_m)} m trong ${Math.round(s.walk_s)} giây`]],
-    measured: [['Diện tích sân', `${s.area_m2} m²`], ['Đo trực tiếp', `${s.seen_pct}% cả sân, ${s.strip_seen_pct}% trên dải 2,5 m quanh lối đi`], ['Cỡ ô', `${Math.round(g.cell * 100)} cm`], ['Điểm lệch quanh mặt đất', `±${c(s.spread_cm)} cm`], ['Độ dốc thường gặp quanh lối đi', `${c(s.slope_deg)}°`], ['Độ gồ ghề quanh lối đi', `${c(s.rough_cm)} cm, chỗ xấu ${c(s.rough_p90_cm)} cm`], ['Cây, nhà, xe xung quanh', `${vn(s.scene_points)} điểm, ${s.blocks} khối cản robot`]],
-    guessed: [['Ô không có điểm', `nối từ các ô đo được sát bên, xa nhất ${c(s.fill_max_m)} m. Mảng nối lớn nhất gần lối đi rộng ${c(s.fill_patch_m2)} m². Xa hơn nữa thì để trống`], ['Ma sát', '0,8 cho mọi mặt đất, chưa đo'], ['Độ lún của đất, cỏ, bùn', soft ? 'mặc định là cứng. Có hai mức lún để tự bật, lấy từ phép nén cát khô, không phải số đo của bùn này' : 'chưa có, mặt đất trong mô phỏng là cứng'], ['Khối cản', 'cột đứng dày đặc từ 15 cm đến 1 m, bụi rậm cũng tính là cứng'], ['Vật thấp hơn khoảng 80 cm', 'khúc gỗ, pallet chưa có khối cản, robot sẽ đi xuyên qua'], ['Gợn thấp hơn 1,5 cm', 'có thể là nhiễu của phép đo, đường nhựa phẳng cũng có gợn cỡ 1 cm'], ['Sỏi nhỏ hơn 5 cm', 'nhỏ hơn cỡ ô nên sân không có']],
-    sensors: [['Hesai XT-32', 'nhìn đứng 31°, xa 120 m, 10 lần quét mỗi giây, ±1 cm'], ['Livox Mid-360', 'nhìn đứng 59°, xa 40 m, 10 lần quét mỗi giây, ±2 cm'], ['Velodyne VLP-16', 'nhìn đứng 30°, xa 100 m, 10 lần quét mỗi giây, ±3 cm']],
-    sensorNote: 'Robot ANYmal D mang ba LiDAR này, thông số theo bài báo GrandTour. Vị trí robot trong bản đồ tính theo máy Hesai. Tác giả không công bố sai số của riêng bản đồ.',
+    titles: [T('Ta có', 'What we have'), T('Số đo', 'Measured'), T('Ước lượng, không phải số đo', 'Estimates, not measurements'), T('Ba LiDAR trên robot', 'The three LiDARs on the robot')],
+    have: [[T('Bản đồ điểm LiDAR cả chuyến đi', 'LiDAR point map of the whole mission'), T(`${vn(s.map_points)} điểm`, `${vn(s.map_points)} points`)], [T('Phần nằm quanh sân, trong 32 m', 'The part around this ground, within 32 m'), T(`${vn(s.points_30m)} điểm`, `${vn(s.points_30m)} points`)], [T('Điểm nằm trên mặt đất của sân', 'Points on the ground itself'), T(`${vn(s.ground_points)} điểm, khoảng ${vn(s.points_per_m2)} điểm mỗi m²`, `${vn(s.ground_points)} points, about ${vn(s.points_per_m2)} per m²`)], [T('Ảnh camera trước của ANYmal', 'Pictures of ANYmal’s front camera'), T(`${vn(s.pictures ?? 0)} ảnh, dùng để tô màu`, `${vn(s.pictures ?? 0)} pictures, used for colour`)], [T('Lối đi thật của ANYmal', 'The path ANYmal really walked'), T(`${c(s.walk_m)} m trong ${Math.round(s.walk_s)} giây`, `${c(s.walk_m)} m in ${Math.round(s.walk_s)} seconds`)]],
+    measured: [[T('Diện tích sân', 'Area'), `${s.area_m2} m²`], [T('Đo trực tiếp', 'Measured directly'), T(`${s.seen_pct}% cả sân, ${s.strip_seen_pct}% trên dải 2,5 m quanh lối đi`, `${s.seen_pct}% of the ground, ${s.strip_seen_pct}% of the 2.5 m strip around the path`)], [T('Cỡ ô', 'Cell size'), `${Math.round(g.cell * 100)} cm`], [T('Điểm lệch quanh mặt đất', 'Spread of points around the surface'), `±${c(s.spread_cm)} cm`], [T('Độ dốc thường gặp quanh lối đi', 'Typical slope around the path'), `${c(s.slope_deg)}°`], [T('Độ gồ ghề quanh lối đi', 'Roughness around the path'), T(`${c(s.rough_cm)} cm, chỗ xấu ${c(s.rough_p90_cm)} cm`, `${c(s.rough_cm)} cm, ${c(s.rough_p90_cm)} cm in the rough spots`)], [T('Cây, nhà, xe xung quanh', 'Trees, buildings and cars around it'), T(`${vn(s.scene_points)} điểm, ${s.blocks} khối cản robot`, `${vn(s.scene_points)} points, ${s.blocks} solid blocks`)]],
+    guessed: [[T('Ô không có điểm', 'Cells without points'), T(`nối từ các ô đo được sát bên, xa nhất ${c(s.fill_max_m)} m. Mảng nối lớn nhất gần lối đi rộng ${c(s.fill_patch_m2)} m². Xa hơn nữa thì để trống`, `joined from measured cells next to them, at most ${c(s.fill_max_m)} m away. The largest joined patch near the path covers ${c(s.fill_patch_m2)} m². Anything further is left empty`)], [T('Ma sát', 'Friction'), T('0,8 cho mọi mặt đất, chưa đo', '0.8 for every surface, not measured')], [T('Độ lún của đất, cỏ, bùn', 'Sinking of soil, grass and mud'), soft ? T('mặc định là cứng. Có hai mức lún để tự bật, lấy từ phép nén cát khô, không phải số đo của bùn này', 'hard by default. Two sinking levels can be switched on, taken from press tests on dry sand, not measured on this mud') : T('chưa có, mặt đất trong mô phỏng là cứng', 'not modelled, the ground is hard in the simulation')], [T('Khối cản', 'Solid blocks'), T('cột đứng dày đặc từ 15 cm đến 1 m, bụi rậm cũng tính là cứng', 'dense columns from 15 cm to 1 m high, bushes count as solid too')], [T('Vật thấp hơn khoảng 80 cm', 'Things lower than about 80 cm'), T('khúc gỗ, pallet chưa có khối cản, robot sẽ đi xuyên qua', 'logs and pallets have no solid block yet, the robot walks through them')], [T('Gợn thấp hơn 1,5 cm', 'Ripples under 1.5 cm'), T('có thể là nhiễu của phép đo, đường nhựa phẳng cũng có gợn cỡ 1 cm', 'may be noise of the measurement, even flat asphalt shows ripples of about 1 cm')], [T('Sỏi nhỏ hơn 5 cm', 'Gravel under 5 cm'), T('nhỏ hơn cỡ ô nên sân không có', 'smaller than a cell, so the ground does not have it')]],
+    sensors: [['Hesai XT-32', T('nhìn đứng 31°, xa 120 m, 10 lần quét mỗi giây, ±1 cm', '31° vertical view, 120 m range, 10 scans per second, ±1 cm')], ['Livox Mid-360', T('nhìn đứng 59°, xa 40 m, 10 lần quét mỗi giây, ±2 cm', '59° vertical view, 40 m range, 10 scans per second, ±2 cm')], ['Velodyne VLP-16', T('nhìn đứng 30°, xa 100 m, 10 lần quét mỗi giây, ±3 cm', '30° vertical view, 100 m range, 10 scans per second, ±3 cm')]],
+    sensorNote: T('Robot ANYmal D mang ba LiDAR này, thông số theo bài báo GrandTour. Vị trí robot trong bản đồ tính theo máy Hesai. Tác giả không công bố sai số của riêng bản đồ.', 'The ANYmal D robot carries these three LiDARs, figures from the GrandTour paper. The robot’s position in the map is relative to the Hesai. The authors do not publish an error for the map itself.'),
   };
 }
 export function sourceText(g, r) {
-  const S = sheet(g), row = a => a.map(([k, v]) => `  - ${k}: ${v}`).join('\n'); return `${g.name} (${g.id})
+  const S = sheet(g), row = a => a.map(([k, v]) => `  - ${k}: ${v}`).join('\n'); return T(`${g.name} (${g.id})
 Sân tập của ${SITE}, dựng từ bộ dữ liệu GrandTour, chuyến ${g.mission}.
 
 DÒNG GHI NGUỒN BẠN ĐÃ CAM KẾT DÙNG
@@ -57,7 +56,7 @@ NGUỒN
   - Mức lún của nền (Env(soil=...), mặc định tắt): Terramechanics Reference Data, UW-Madison, CC BY 4.0, https://zenodo.org/records/24634640, khớp lại trên cát khô.
   - Robot mẫu Unitree Go2: MuJoCo Menagerie, BSD-3. ${LINKS.menagerie}
   - Mã Python trong gói (real2dsim_*.py): PolyForm Noncommercial 1.0.0, chỉ dùng phi thương mại. ${LINKS.code}
-  - Cảm biến giả (Env(sensor=...), mặc định tắt): số từ tài liệu của từng hãng, xem SENSORS.txt.
+  - Cảm biến giả (Env(sensor=...), mặc định tắt): số từ tài liệu của từng hãng, xem SENSORS.vi.txt.
 
 ${S.titles[0].toUpperCase()}
 ${row(S.have)}
@@ -74,13 +73,52 @@ ${row(S.sensors)}
 
 LUẬT (${RULES.code})
 ${RULES.list.map((t, i) => `  ${i + 1}. ${t}`).join('\n')}
-`;
+`, `${named(g)} (${g.id})
+A training ground of ${SITE}, made from the GrandTour dataset, mission ${g.mission}.
+
+THE CREDIT LINE YOU AGREED TO USE
+  ${r.credit.trim()}
+
+DOWNLOADED BY
+  ${r.name.trim()}, ${r.school.trim()}
+  Purpose: ${r.purpose.trim()}
+  Date: ${new Date().toISOString().slice(0, 10)}
+
+SOURCES
+  - GrandTour: A Legged Robotics Dataset in the Wild for Multi-Modal Perception and State Estimation. Robotic Systems Lab, ETH Zurich. ${LINKS.paper}
+  - Data: ${LINKS.data}
+  - Project page: ${LINKS.project}
+  - Licence of the ground: CC BY-SA 4.0. ${LINKS.licence}
+    The project page states CC BY-SA 4.0 for the data, the tag on Hugging Face says MIT (seen 2026-12-24). We follow the stricter one.
+  - Changed from the original: ${CHANGES(g)}
+  - Sinking ground (Env(soil=...), off by default): Terramechanics Reference Data, UW-Madison, CC BY 4.0, https://zenodo.org/records/24634640, fitted again on dry sand.
+  - Sample robot Unitree Go2: MuJoCo Menagerie, BSD-3. ${LINKS.menagerie}
+  - Python code in this package (real2dsim_*.py): PolyForm Noncommercial 1.0.0, noncommercial use only. ${LINKS.code}
+  - Simulated sensors (Env(sensor=...), off by default): figures from each maker's documents, see SENSORS.txt.
+
+${S.titles[0].toUpperCase()}
+${row(S.have)}
+
+${S.titles[1].toUpperCase()}
+${row(S.measured)}
+
+${S.titles[2].toUpperCase()}
+${row(S.guessed)}
+
+${S.titles[3].toUpperCase()}
+${row(S.sensors)}
+  ${S.sensorNote}
+
+RULES (${RULES.code})
+${RULES.list.map((t, i) => `  ${i + 1}. ${t}`).join('\n')}
+`);
 }
 // Score against 12 real scans of ANYmal's Hesai lidar per ground: ground rays right, bins of things right, bins of trees and vehicles right, rays stopped too early, and trees and vehicles when the rays meet the models.
 export const SEEN = { 'duong-nhua': [96.6, 94.6, 93.1, 2.3, 52.7], 'loi-la-rung': [92.8, 90.6, 81.3, 8.8, 25.4], 'cong-truong': [89.3, 90.0, 94.7, 3.6, 58.9], 'loi-da': [85.5, 82.5, 86.8, 5.6, 35.7], 'doc-rung': [77.9, 68.2, 75.1, 12.0, 24.4] };
-export const seenRows = ([a, b, c, d, m]) => { const v = (x, lim, low) => `${String(x.toFixed(1)).replace('.', ',')} % ${(low ? x <= lim : x >= lim) ? 'đạt' : 'chưa đạt'} (cần ${low ? 'dưới' : 'từ'} ${lim} %)`; return [['Mặt đất đúng chỗ', v(a, 90)], ['Nhà, tường, vật đúng chỗ', v(b, 80)], ['Cây và xe đúng chỗ', v(c, 70)], ['Tia dừng quá sớm', v(d, 10, true)], ['Cây và xe, nếu bắn vào mẫu', v(m, 70)]]; };
+export const seenList = ([a, b, c, d, m]) => [[T('Mặt đất đúng chỗ', 'Ground in the right place'), a, 90], [T('Nhà, tường, vật đúng chỗ', 'Buildings, walls and objects in the right place'), b, 80], [T('Cây và xe đúng chỗ', 'Trees and cars in the right place'), c, 70], [T('Tia dừng quá sớm', 'Rays that stop too early'), d, 10, true], [T('Cây và xe, nếu bắn vào mẫu', 'Trees and cars, when aiming at the models'), m, 70]].map(([t, x, lim, low]) => ({ t, x, need: T(`cần ${low ? 'dưới' : 'từ'} ${lim}`, `needs ${low ? 'under' : 'at least'} ${lim}`), ok: low ? x <= lim : x >= lim }));
+export const seenRows = q => seenList(q).map(({ t, x, need, ok }) => [t, T(`${num(x)} % ${ok ? 'đạt' : 'chưa đạt'} (${need} %)`, `${num(x)}% ${ok ? 'passes' : 'misses'} (${need}%)`)]);
 export function sensorText(g) { // SENSORS.txt of the package: where the numbers of the simulated sensors come from, and how close this ground comes to the real lidar
-  const row = a => a.map(([k, v]) => `  - ${k}: ${v}`).join('\n'), q = SEEN[g.id]; return `CẢM BIẾN GIẢ TRÊN SÂN ${g.name.toUpperCase()}
+  const row = a => a.map(([k, v]) => `  - ${k}: ${v}`).join('\n'), q = SEEN[g.id]; return T(`CẢM BIẾN GIẢ TRÊN SÂN ${g.name.toUpperCase()}
 Trang web và bộ Python (real2dsim_sensors.py) dùng cùng tia, cùng tầm đo và cùng độ rung. Số lấy từ tài liệu của hãng. Chỗ hãng không nói rõ thì ghi ở dòng "Tự đoán".
 
 GIỐNG THẬT TỚI ĐÂU
@@ -98,9 +136,31 @@ TRANG WEB VÀ BỘ PYTHON KHÁC NHAU Ở ĐÂU
   - Số ngẫu nhiên khác nhau, độ rung thì cùng cỡ.
   - Bộ Python không có mẫu cây, xe. Trang mặc định cũng bắn vào chấm đo, không vào mẫu.
 
-${Object.entries(SENSORS).map(([k, s]) => `${s.name.toUpperCase()}  (sensor="${k}")
+${Object.keys(SENSORS).map(k => [k, about(k)]).map(([k, s]) => `${s.name.toUpperCase()}  (sensor="${k}")
   ${s.what}
 ${row(s.rows)}
 ${s.guess ? `  - Tự đoán: ${s.guess}\n` : ''}${s.src.map(([n, u]) => `  - Nguồn: ${n}, ${u}`).join('\n')}`).join('\n\n')}
-`;
+`, `SIMULATED SENSORS ON THE GROUND ${named(g).toUpperCase()}
+The web page and the Python kit (real2dsim_sensors.py) use the same rays, the same range and the same noise. The figures come from the makers' documents. Where a maker is not clear, the line "Our guess" says what we assumed.
+
+HOW CLOSE TO REALITY
+${q ? `Every ray of 12 real scans (the Hesai LiDAR on ANYmal, this very ground, within 40 m) was shot again and the distances compared.
+In the right place means within 10 cm or 5% for the ground, 30 cm or 10% for objects.
+${row(seenRows(q).slice(0, 4))}` : 'There are no real scans of this ground to compare with.'}
+
+NOT SIMULATED
+  - How well each object reflects, glass, water, sunlight, rain, dust, people walking by.
+  - Blur from the walking robot: each scan is taken from one pose.
+  - The sensors do not see the solid blocks of the physics or the footprints in soft ground.
+
+WHERE THE WEB PAGE AND THE PYTHON KIT DIFFER
+  - The robot's own body blocks rays: the page uses its drawn shapes, the kit uses the collision shapes in robot.xml.
+  - The random numbers differ, the size of the noise is the same.
+  - The kit has no tree or car models. The page also aims at the measured points by default, not at the models.
+
+${Object.keys(SENSORS).map(k => [k, about(k)]).map(([k, s]) => `${s.name.toUpperCase()}  (sensor="${k}")
+  ${s.what}
+${row(s.rows)}
+${s.guess ? `  - Our guess: ${s.guess}\n` : ''}${s.src.map(([n, u]) => `  - Source: ${n}, ${u}`).join('\n')}`).join('\n\n')}
+`);
 }
