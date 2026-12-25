@@ -1,7 +1,7 @@
 // Simulated sensors: numbers from the makers' own papers, ray patterns, and what comes out. No dependencies: the page and the tests share this file.
 // Sensor axes: x forward, y left, z up. What is a guess is listed in `guess` and shown on the page.
 import { T } from './lang.js';
-import { ROBOT, NONE, Mesh } from './rays.js';
+import { ROBOT, NONE, Mesh } from './rays.js'; import { fk, rot, add } from './robot.js';
 const D = Math.PI / 180, TAU = 2 * Math.PI, GOLD = .6180339887498949;
 /** A small random generator, so that a run can be repeated. */
 export class Rnd { constructor(s = 1) { this.s = s >>> 0 || 1; this.k = null; } u() { let x = this.s; x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; this.s = x >>> 0; return this.s / 4294967296; } n() { if (this.k !== null) { const k = this.k; this.k = null; return k; } const r = Math.sqrt(-2 * Math.log(1 - this.u() * .999999999)), a = TAU * this.u(); this.k = r * Math.sin(a); return r * Math.cos(a); } }
@@ -41,7 +41,10 @@ export const SENSORS = {
 export function mount(s, body, o = {}) { const [lo, hi] = body, L = hi[0] - lo[0], p = o.pitch ?? s.pitch ?? { top: 0, front: 20, chin: 110, mid: 0 }[s.spot], up = o.up ?? { top: .06 }[s.spot] ?? 0, at = { top: [hi[0] - .3 * L, 0, hi[2] + up], front: [hi[0] + .02, 0, (lo[2] + hi[2]) / 2 + up], chin: [hi[0] + .03, 0, lo[2] + .3 * (hi[2] - lo[2]) + up], mid: [0, 0, 0] }[s.spot], c = Math.cos(p * D), n = Math.sin(p * D); return { at, pitch: p, up, R: [c, 0, n, 0, 1, 0, -n, 0, c] }; }
 
 /** The box round the robot's trunk, from the shapes of its root link (or of the first link that has any). */
-export function trunk(rob) { for (const l of rob.links) { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const s of l.vis.length ? l.vis : l.col) { const m = Mesh.of(s); if (!m) continue; const b = m.box; for (let i = 0; i < 8; i++) { const c = [b[i & 1 ? 3 : 0], b[i & 2 ? 4 : 1], b[i & 4 ? 5 : 2]]; for (let a = 0; a < 3; a++) { const v = s.p[a] + s.R[3 * a] * c[0] + s.R[3 * a + 1] * c[1] + s.R[3 * a + 2] * c[2]; lo[a] = Math.min(lo[a], v); hi[a] = Math.max(hi[a], v); } } } if (hi[0] - lo[0] > .02) return [lo, hi]; } return [[-.2, -.1, -.05], [.2, .1, .05]]; }
+export function trunk(rob, kind) { const b = part(rob); if (kind !== 'biped') return b; // a humanoid: hips, chest and head together, so that a sensor on top sits on the head
+  const F = fk(rob, rob.joints.map(j => Math.min(j.hi, Math.max(j.lo, 0)))), [lo, hi] = b.map(v => v.slice()); for (const l of rob.links) { if (l === rob.root) continue; const T = F.get(l), a = [1e9, 1e9, 1e9], c = [-1e9, -1e9, -1e9]; for (const s of l.vis.length ? l.vis : l.col) { const m = Mesh.of(s)?.box; if (m) for (let i = 0; i < 8; i++) { const p = add(T.p, rot(T.R, add(s.p, rot(s.R, [m[i & 1 ? 3 : 0], m[i & 2 ? 4 : 1], m[i & 4 ? 5 : 2]])))); for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], p[k]); c[k] = Math.max(c[k], p[k]); } } } if (c[1] - a[1] > .02 && Math.abs(a[1] + c[1]) < .1 * (c[1] - a[1]) + .005 && a[2] > lo[2]) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], a[k]); hi[k] = Math.max(hi[k], c[k]); } } return [lo, hi];
+}
+function part(rob) { for (const l of rob.links) { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const s of l.vis.length ? l.vis : l.col) { const m = Mesh.of(s); if (!m) continue; const b = m.box; for (let i = 0; i < 8; i++) { const c = [b[i & 1 ? 3 : 0], b[i & 2 ? 4 : 1], b[i & 4 ? 5 : 2]]; for (let a = 0; a < 3; a++) { const v = s.p[a] + s.R[3 * a] * c[0] + s.R[3 * a + 1] * c[1] + s.R[3 * a + 2] * c[2]; lo[a] = Math.min(lo[a], v); hi[a] = Math.max(hi[a], v); } } } if (hi[0] - lo[0] > .02) return [lo, hi]; } return [[-.2, -.1, -.05], [.2, .1, .05]]; }
 
 /** One sensor in one world. shot(p, R): the place and the turning of the sensor in the world. */
 export class Sensor {

@@ -2,7 +2,7 @@
 
 [![Robot đang đi trên nền caro phẳng thì bước sang lối rừng thật rồi ngã](site/media/fall.webp)](site/media/real2dsim_vi.mp4)
 
-Lái robot có chân trên mặt đất đo từ nơi có thật, ngay trong trình duyệt. Vật lý là MuJoCo, chạy trên máy của bạn. Không cài gì, không cần tài khoản, không quảng cáo.
+Lái robot có chân hoặc có bánh xe trên mặt đất đo từ nơi có thật, ngay trong trình duyệt. Vật lý là MuJoCo, chạy trên máy của bạn. Không cài gì, không cần tài khoản, không quảng cáo.
 
 [Xem phim 47 giây](site/media/real2dsim_vi.mp4) · [English](README.md)
 
@@ -36,9 +36,23 @@ Mỗi sân là một đoạn cắt từ bộ dữ liệu [GrandTour](https://hug
 
 Ma sát và độ lún chưa đo. Ma sát đang để 0,8 cho mọi chỗ, mặt đất cứng trừ khi bạn bật nền lún.
 
+## Các robot
+
+Trang có sẵn năm robot. Cột cuối là kết quả đi theo lối của ANYmal từ đầu lối, mỗi sân chạy một lần.
+
+| Robot | Đi bằng gì | Đi được đến đâu |
+|---|---|---|
+| Unitree Go2, bốn chân | dáng đi mẫu của trang | Hết lối ở bốn sân. Ngã ở Dốc rừng sau 8,9 trên 10,5 m |
+| Unitree G1, hình người | policy đã huấn luyện của [MuJoCo Playground](https://github.com/google-deepmind/mujoco_playground) | Hết lối ở Đường nhựa. Ngã trong 1,5 m đầu ở bốn sân kia |
+| Booster T1, hình người | policy đã huấn luyện của MuJoCo Playground | Hết lối ở Đường nhựa. Ngã trong 4,1 m đầu ở bốn sân kia |
+| Clearpath Husky A200, bốn bánh | bộ lái mẫu của trang | Hết lối ở bốn sân. Kẹt ở Dốc rừng sau 3,5 m |
+| Clearpath Jackal J100, bốn bánh | bộ lái mẫu của trang | Hết lối ở Đường nhựa. Kẹt trong 2,5 m đầu ở bốn sân kia |
+
+Hai policy hình người được tác giả huấn luyện trên sàn phẳng hoặc hơi gồ ghề. Đưa robot hình người qua bốn sân kia là việc chưa ai làm ở đây, hợp làm đồ án.
+
 ## Làm được gì
 
-- Nạp URDF của bạn. Trang đoán lực động cơ, độ cứng khớp và thế đứng, đánh dấu chỗ nào là đoán, bạn sửa lại được.
+- Nạp URDF của bạn, robot có chân hay có bánh xe đều được. Trang đoán lực động cơ, độ cứng khớp và thế đứng, đánh dấu chỗ nào là đoán, bạn sửa lại được.
 - Lái bằng W A S D, hoặc chạy policy: viết JavaScript ngay trên trang, hoặc nạp file ONNX. Policy kiểu LSTM và CNN chưa chạy được.
 - Gắn một trong mười cảm biến giả, từ HC-SR04 đến Hesai XT32. Góc nhìn, số tia và độ nhiễu lấy theo tài liệu hãng, số nào phải đoán thì có ghi.
 - Tải sân về, huấn luyện bằng Python và MuJoCo trên máy mình. Policy nhận cùng những con số như trên trang.
@@ -57,16 +71,21 @@ python real2dsim_env.py --sensor xt32
 - Các lượt quét đó cùng chuyến đi với bản đồ. Phép chấm cho biết chỗ robot đã đi qua được dựng lại tốt, không nói gì về chỗ robot chưa thấy.
 - Cây và xe là hình vẽ đặt vào chỗ LiDAR thấy có vật. Vật lý không dùng đến chúng.
 - Chưa thử trên Safari, Firefox và điện thoại thật.
+- File của hãng không ghi mô-men động cơ cho Husky và Jackal. Trang đoán mức vừa đủ làm bánh trượt trên đất khô.
+- Lốp xe được mô phỏng bằng khối bo tròn, hơi mềm. Trong MuJoCo, bánh hình trụ cứng sẽ nảy lên khi trượt ngang trên mặt đất gồ ghề.
+- Policy của G1 vẫn giẫm chân khi được lệnh đứng yên và trôi: 55 cm sau 4 giây trên sàn phẳng ở đây, 77 cm trên đúng mẫu robot mà nó được huấn luyện.
+- Nền lún chỉ dùng được cho robot bốn chân có bàn chân tròn.
+- Trước bản này trang ghi ma sát 0,8 nhưng lại mô phỏng 1,0, vì MuJoCo lấy số lớn hơn giữa hai bề mặt mà robot mang sẵn số 1,0. Lỗi này đã sửa. Phim được quay trước khi sửa.
 - Dáng đi mẫu khá đơn giản, có sân nó ngã. Cú ngã trong phim là một lần chạy thật.
 
 ## Các thư mục
 
 | Thư mục | Có gì |
 |---|---|
-| `site/` | Trang web, năm sân tập, robot mẫu |
+| `site/` | Trang web, năm sân tập, năm robot |
 | `server/` | Cổng MCP và phần tải về, chạy bằng Node hoặc Cloudflare Workers |
 | `kit/` | Môi trường Python nằm trong mỗi gói tải về |
-| `test/`, `tools/` | Bài kiểm tra, đoạn mã chuyển robot Go2 |
+| `test/`, `tools/` | Bài kiểm tra, các đoạn mã chuyển đổi robot |
 
 Chương trình dựng sân từ bản đồ LiDAR không nằm trong kho này.
 
@@ -78,7 +97,7 @@ Kho này có nhiều giấy phép, danh sách đầy đủ ở [LICENSES.md](LIC
 - Năm sân tập: [CC BY-SA 4.0](LICENSE-GROUNDS), theo trang dự án GrandTour. Giấy phép này cho dùng cả vào việc kiếm tiền và chúng tôi không có quyền cấm. Bạn phải ghi nguồn, sửa rồi chia sẻ thì giữ nguyên giấy phép.
 - MuJoCo, three.js, robot và các mẫu vật giữ giấy phép riêng.
 
-real2Dsim là dự án độc lập. ETH Zurich, ANYbotics, Unitree và Google DeepMind không bảo trợ.
+real2Dsim là dự án độc lập. ETH Zurich, ANYbotics, Unitree, Booster Robotics, Clearpath Robotics và Google DeepMind không bảo trợ.
 
 ## Ghi nguồn
 

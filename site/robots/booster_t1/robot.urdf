@@ -1,0 +1,135 @@
+<?xml version="1.0"?>
+<!-- Booster T1, 23 joints. Shape, mass and limits from MuJoCo Menagerie (Apache-2.0, see LICENSE). Drawn meshes thinned for the web. The velocity limit is a round number, this site does not use it. -->
+<robot name="booster_t1">
+  <link name="Trunk">
+    <inertial><origin xyz="0.055136 -1e-06 0.105062" rpy="2.8e-05 -0.017991 -2.8e-05"/><mass value="11.7"/><inertia ixx="0.0915404" ixy="0" ixz="0" iyy="0.0767787" iyz="0" izz="0.0556055"/></inertial>
+    <visual><origin xyz="0.055391 -6e-06 0.119685" rpy="5.2e-05 -0.004368 -8.3e-05"/><geometry><mesh filename="meshes/Trunk.stl"/></geometry><material name="c76_76_76_100"><color rgba="0.76 0.76 0.76 1"/></material></visual>
+    <collision><origin xyz="0.06 0 0.12" rpy="0 0 0"/><geometry><box size="0.15 0.2 0.3"/></geometry></collision>
+  </link>
+  <link name="H1">
+    <inertial><origin xyz="-0.000508 -0.001403 0.057432" rpy="-0.017959 0.019707 1.40259"/><mass value="0.44391"/><inertia ixx="0.000241549" ixy="0" ixz="0" iyy="0.00022351" iyz="0" izz="0.000149941"/></inertial>
+    <visual><origin xyz="-0.001097 -0.001871 0.053922" rpy="0.013576 -0.032073 1.55779"/><geometry><mesh filename="meshes/H1.stl"/></geometry><material name="c40_40_40_100"><color rgba="0.4 0.4 0.4 1"/></material></visual>
+  </link>
+  <link name="H2">
+    <inertial><origin xyz="0.007802 0.001262 0.098631" rpy="0.22539 -0.131169 -0.172922"/><mass value="0.631019"/><inertia ixx="0.00203553" ixy="0" ixz="0" iyy="0.00192467" iyz="0" izz="0.00172381"/></inertial>
+    <visual><origin xyz="0.014364 -0.000488 0.103371" rpy="-0.000213 -0.01378 -0.001151"/><geometry><mesh filename="meshes/H2.stl"/></geometry><material name="c40_40_40_100"><color rgba="0.4 0.4 0.4 1"/></material></visual>
+    <collision><origin xyz="0.01 0 0.11" rpy="0 0 0"/><geometry><sphere radius="0.08"/></geometry></collision>
+  </link>
+  <link name="AL1">
+    <inertial><origin xyz="-0.000677 0.044974 0" rpy="1.5538 -1.5708 0"/><mass value="0.53"/><inertia ixx="0.001367" ixy="0" ixz="0" iyy="0.00129329" iyz="0" izz="0.000292711"/></inertial>
+    <visual><origin xyz="-0.00096 0.043766 -1e-06" rpy="-2.01046 -1.57024 -1.15304"/><geometry><mesh filename="meshes/AL1.stl"/></geometry><material name="c76_76_76_100"><color rgba="0.76 0.76 0.76 1"/></material></visual>
+  </link>
+  <link name="AL2">
+    <inertial><origin xyz="0.003862 0.037976 0" rpy="1.61827 -1.5708 0"/><mass value="0.16"/><inertia ixx="0.000401" ixy="0" ixz="0" iyy="0.00034538" iyz="0" izz="0.00017662"/></inertial>
+    <visual><origin xyz="0.002386 0.031025 0" rpy="2.36449 -1.5706 0.610726"/><geometry><mesh filename="meshes/AL2.stl"/></geometry><material name="c40_40_40_100"><color rgba="0.4 0.4 0.4 1"/></material></visual>
+  </link>
+  <link name="AL3">
+    <inertial><origin xyz="0 0.085353 -9.9e-05" rpy="1.57277 0 0"/><mass value="1.02"/><inertia ixx="0.012869" ixy="0" ixz="0" iyy="0.012798" iyz="0" izz="0.000620953"/></inertial>
+    <visual><origin xyz="-1.6e-05 0.084865 -0.000141" rpy="1.56129 0.0003 -0.000363"/><geometry><mesh filename="meshes/AL3.stl"/></geometry><material name="c40_40_40_100"><color rgba="0.4 0.4 0.4 1"/></material></visual>
+    <collision><origin xyz="0 0.05 0" rpy="1.5708 0 0"/><geometry><cylinder radius="0.03" length="0.15"/></geometry></collision>
+  </link>
+  <link name="left_hand_link">
+    <inertial><origin xyz="-0.000108 0.109573 0.000591" rpy="1.56865 0.00023 -0.000378"/><mass value="0.327214"/><inertia ixx="0.008159" ixy="0" ixz="0" iyy="0.00813104" iyz="0" izz="0.000214962"/></inertial>
+    <visual><origin xyz="-0.000105 0.109943 0.000708" rpy="1.56347 0.000641 -0.001213"/><geometry><mesh filename="meshes/left_hand_link.stl"/></geometry><material name="c40_40_40_100"><color rgba="0.4 0.4 0.4 1"/></material></visual>
+    <collision><origin xyz="0 0.13 0" rpy="1.5708 0 0"/><geometry><cylinder radius="0.03" length="0.175"/></geometry></collision>
+  </link>
+  <link name="AR1">
+    <inertial><origin xyz="-0.000677 -0.044974 0" rpy="1.5538 -1.5708 0"/><mass value="0.53"/><inertia ixx="0.001367" ixy="0" ixz="0" iyy="0.00129329" iyz="0" izz="0.000292711"/></inertial>
+    <visual><origin xyz="-0.000962 -0.043769 2e-06" rpy="1.92002 -1.56982 1.24436"/><geometry><mesh filename="meshes/AR1.stl"/></geometry><material name="c76_76_76_100"><color rgba="0.76 0.76 0.76 1"/></material></visual>
+  </link>
+  <link name="AR2">
+    <inertial><origin xyz="0.003862 -0.037976 0" rpy="1.52332 -1.5708 0"/><mass value="0.16"/><inertia ixx="0.000401" ixy="0" ixz="0" iyy="0.00034538" iyz="0" izz="0.00017662"/></inertial>
+    <visual><origin xyz="0.002386 -0.031025 0" rpy="0.777103 -1.5706 2.53087"/><geometry><mesh filename="meshes/AR2.stl"/></geometry><material name="c40_40_40_100"><color rgba="0.4 0.4 0.4 1"/></material></visual>
+  </link>
+  <link name="AR3">
+    <inertial><origin xyz="0 -0.085353 -9.9e-05" rpy="1.56883 0 0"/><mass value="1.02"/><inertia ixx="0.012869" ixy="0" ixz="0" iyy="0.012798" iyz="0" izz="0.000620953"/></inertial>
+    <visual><origin xyz="1.6e-05 -0.084865 -0.000141" rpy="1.58031 -0.0003 -0.000363"/><geometry><mesh filename="meshes/AR3.stl"/></geometry><material name="c40_40_40_100"><color rgba="0.4 0.4 0.4 1"/></material></visual>
+    <collision><origin xyz="0 -0.05 0" rpy="1.5708 0 0"/><geometry><cylinder radius="0.03" length="0.15"/></geometry></collision>
+  </link>
+  <link name="right_hand_link">
+    <inertial><origin xyz="-0.000108 -0.109573 0.000591" rpy="1.57295 0.00023 0.000378"/><mass value="0.327214"/><inertia ixx="0.008159" ixy="0" ixz="0" iyy="0.00813104" iyz="0" izz="0.000214962"/></inertial>
+    <visual><origin xyz="-0.000105 -0.109939 0.000707" rpy="1.57809 0.00067 0.001218"/><geometry><mesh filename="meshes/right_hand_link.stl"/></geometry><material name="c40_40_40_100"><color rgba="0.4 0.4 0.4 1"/></material></visual>
+    <collision><origin xyz="0 -0.13 0" rpy="1.5708 0 0"/><geometry><cylinder radius="0.03" length="0.175"/></geometry></collision>
+  </link>
+  <link name="Waist">
+    <inertial><origin xyz="0.002284 3e-06 0.007301" rpy="-0.000281 -0.362128 0.005537"/><mass value="2.581"/><inertia ixx="0.00536742" ixy="0" ixz="0" iyy="0.005299" iyz="0" izz="0.00474258"/></inertial>
+    <visual><origin xyz="-0.002923 0 0.009009" rpy="-0.565519 -3.3e-05 1.57073"/><geometry><mesh filename="meshes/Waist.stl"/></geometry><material name="c40_40_40_100"><color rgba="0.4 0.4 0.4 1"/></material></visual>
+  </link>
+  <link name="Hip_Pitch_Left">
+    <inertial><origin xyz="0.000534 -0.007296 -0.018083" rpy="0.446069 0.02767 0.009846"/><mass value="1.021"/><inertia ixx="0.00180547" ixy="0" ixz="0" iyy="0.00145926" iyz="0" izz="0.00125327"/></inertial>
+    <visual><origin xyz="-0.000417 -0.007469 -0.016877" rpy="1.07707 0.086712 0.000737"/><geometry><mesh filename="meshes/Hip_Pitch_Left.stl"/></geometry><material name="c76_76_76_100"><color rgba="0.76 0.76 0.76 1"/></material></visual>
+  </link>
+  <link name="Hip_Roll_Left">
+    <inertial><origin xyz="0.001101 2.4e-05 -0.05375" rpy="-0.01696 0 1.5708"/><mass value="0.385"/><inertia ixx="0.001743" ixy="0" ixz="0" iyy="0.00151729" iyz="0" izz="0.000514712"/></inertial>
+    <visual><origin xyz="-0.002422 0 -0.043211" rpy="1.34344 2.2e-05 1.5708"/><geometry><mesh filename="meshes/Hip_Roll_Left.stl"/></geometry><material name="c40_40_40_100"><color rgba="0.4 0.4 0.4 1"/></material></visual>
+  </link>
+  <link name="Hip_Yaw_Left">
+    <inertial><origin xyz="-0.007233 0.000206 -0.089184" rpy="-0.092645 0.004607 1.59741"/><mass value="2.166"/><inertia ixx="0.0257334" ixy="0" ixz="0" iyy="0.0253024" iyz="0" izz="0.00259215"/></inertial>
+    <visual><origin xyz="-0.004814 -1e-06 -0.093507" rpy="0.127066 -3.5e-05 1.57085"/><geometry><mesh filename="meshes/Hip_Yaw_Left.stl"/></geometry><material name="c40_40_40_100"><color rgba="0.4 0.4 0.4 1"/></material></visual>
+    <collision><origin xyz="0 0 0" rpy="0 0 0"/><geometry><cylinder radius="0.05" length="0.16"/></geometry></collision>
+  </link>
+  <link name="Shank_Left">
+    <inertial><origin xyz="-0.006012 0.000259 -0.124318" rpy="-0.000258 -0.047988 0.130878"/><mass value="1.73"/><inertia ixx="0.0346951" ixy="0" ixz="0" iyy="0.0345375" iyz="0" izz="0.00185844"/></inertial>
+    <visual><origin xyz="0.001534 0.000116 -0.120145" rpy="-0.005566 -0.008108 1.575"/><geometry><mesh filename="meshes/Shank_Left.stl"/></geometry><material name="c40_40_40_100"><color rgba="0.4 0.4 0.4 1"/></material></visual>
+    <collision><origin xyz="0 0 -0.12" rpy="0 0 0"/><geometry><cylinder radius="0.05" length="0.15"/></geometry></collision>
+  </link>
+  <link name="Ankle_Cross_Left">
+    <inertial><origin xyz="-0.003722 0 -0.007981" rpy="1.787 0 1.5708"/><mass value="0.073"/><inertia ixx="2.9e-05" ixy="0" ixz="0" iyy="2.56589e-05" iyz="0" izz="1.13411e-05"/></inertial>
+    <visual><origin xyz="-0.003961 0.000251 -0.008304" rpy="-0.095745 -1.50827 -3.04562"/><geometry><mesh filename="meshes/Ankle_Cross_Left.stl"/></geometry><material name="c40_40_40_100"><color rgba="0.4 0.4 0.4 1"/></material></visual>
+  </link>
+  <link name="left_foot_link">
+    <inertial><origin xyz="-0.000249 0 -0.00914" rpy="0 -1.33941 3.14159"/><mass value="0.685"/><inertia ixx="0.00269786" ixy="0" ixz="0" iyy="0.002385" iyz="0" izz="0.00218714"/></inertial>
+    <visual><origin xyz="-0.003135 -1e-06 -0.010231" rpy="3.14117 -1.52431 0.000455"/><geometry><mesh filename="meshes/left_foot_link.stl"/></geometry><material name="c40_40_40_100"><color rgba="0.4 0.4 0.4 1"/></material></visual>
+    <collision><origin xyz="0.01 0 -0.015" rpy="0 0 0"/><geometry><box size="0.223 0.1 0.03"/></geometry></collision>
+  </link>
+  <link name="Hip_Pitch_Right">
+    <inertial><origin xyz="0.000534 0.007514 -0.018082" rpy="-0.461128 0.026736 -0.014892"/><mass value="1.021"/><inertia ixx="0.00180552" ixy="0" ixz="0" iyy="0.0014632" iyz="0" izz="0.00124928"/></inertial>
+    <visual><origin xyz="-0.000417 0.00747 -0.016877" rpy="2.0646 0.086738 -0.000686"/><geometry><mesh filename="meshes/Hip_Pitch_Right.stl"/></geometry><material name="c76_76_76_100"><color rgba="0.76 0.76 0.76 1"/></material></visual>
+  </link>
+  <link name="Hip_Roll_Right">
+    <inertial><origin xyz="0.001099 2.4e-05 -0.053748" rpy="-0.01696 0 1.5708"/><mass value="0.385"/><inertia ixx="0.001743" ixy="0" ixz="0" iyy="0.00151729" iyz="0" izz="0.000514712"/></inertial>
+    <visual><origin xyz="-0.002422 0 -0.043211" rpy="1.34344 2.2e-05 1.5708"/><geometry><mesh filename="meshes/Hip_Roll_Right.stl"/></geometry><material name="c40_40_40_100"><color rgba="0.4 0.4 0.4 1"/></material></visual>
+  </link>
+  <link name="Hip_Yaw_Right">
+    <inertial><origin xyz="-0.007191 -0.000149 -0.08922" rpy="-0.092204 -0.003996 1.54787"/><mass value="2.17"/><inertia ixx="0.0257623" ixy="0" ixz="0" iyy="0.0253298" iyz="0" izz="0.00259389"/></inertial>
+    <visual><origin xyz="-0.004815 -1e-06 -0.093506" rpy="0.127053 -5e-05 1.57095"/><geometry><mesh filename="meshes/Hip_Yaw_Right.stl"/></geometry><material name="c40_40_40_100"><color rgba="0.4 0.4 0.4 1"/></material></visual>
+    <collision><origin xyz="0 0 0" rpy="0 0 0"/><geometry><cylinder radius="0.05" length="0.16"/></geometry></collision>
+  </link>
+  <link name="Shank_Right">
+    <inertial><origin xyz="-0.005741 -0.000541 -0.122602" rpy="0.000269 -0.04694 -0.060983"/><mass value="1.79"/><inertia ixx="0.0351717" ixy="0" ixz="0" iyy="0.0349574" iyz="0" izz="0.00196589"/></inertial>
+    <visual><origin xyz="0.001533 -0.000117 -0.120141" rpy="-0.005556 0.008097 1.56667"/><geometry><mesh filename="meshes/Shank_Right.stl"/></geometry><material name="c40_40_40_100"><color rgba="0.4 0.4 0.4 1"/></material></visual>
+    <collision><origin xyz="0 0 -0.12" rpy="0 0 0"/><geometry><cylinder radius="0.05" length="0.15"/></geometry></collision>
+  </link>
+  <link name="Ankle_Cross_Right">
+    <inertial><origin xyz="-0.003722 0 -0.007981" rpy="1.787 0 1.5708"/><mass value="0.073"/><inertia ixx="2.9e-05" ixy="0" ixz="0" iyy="2.56589e-05" iyz="0" izz="1.13411e-05"/></inertial>
+    <visual><origin xyz="-0.003961 -0.000249 -0.008304" rpy="-0.095709 -1.50827 -3.04566"/><geometry><mesh filename="meshes/Ankle_Cross_Right.stl"/></geometry><material name="c40_40_40_100"><color rgba="0.4 0.4 0.4 1"/></material></visual>
+  </link>
+  <link name="right_foot_link">
+    <inertial><origin xyz="-0.000248 0 -0.00914" rpy="0 -1.33941 3.14159"/><mass value="0.685"/><inertia ixx="0.00269786" ixy="0" ixz="0" iyy="0.002385" iyz="0" izz="0.00218714"/></inertial>
+    <visual><origin xyz="-0.003135 -1e-06 -0.010231" rpy="3.14118 -1.52431 0.000444"/><geometry><mesh filename="meshes/right_foot_link.stl"/></geometry><material name="c40_40_40_100"><color rgba="0.4 0.4 0.4 1"/></material></visual>
+    <collision><origin xyz="0.01 0 -0.015" rpy="0 0 0"/><geometry><box size="0.223 0.1 0.03"/></geometry></collision>
+  </link>
+  <joint name="AAHead_yaw" type="revolute"><origin xyz="0.0625 0 0.243" rpy="0 0 0"/><parent link="Trunk"/><child link="H1"/><axis xyz="0 0 1"/><limit lower="-1.57" upper="1.57" effort="7" velocity="20"/></joint>
+  <joint name="Head_pitch" type="revolute"><origin xyz="0 0 0.06185" rpy="0 0 0"/><parent link="H1"/><child link="H2"/><axis xyz="0 1 0"/><limit lower="-0.35" upper="1.22" effort="7" velocity="20"/></joint>
+  <joint name="Left_Shoulder_Pitch" type="revolute"><origin xyz="0.0575 0.1063 0.219" rpy="0 0.000881 0"/><parent link="Trunk"/><child link="AL1"/><axis xyz="0 1 0"/><limit lower="-3.31" upper="1.22" effort="18" velocity="20"/></joint>
+  <joint name="Left_Shoulder_Roll" type="revolute"><origin xyz="0 0.047 0" rpy="0 0 0"/><parent link="AL1"/><child link="AL2"/><axis xyz="1 0 0"/><limit lower="-1.74" upper="1.57" effort="18" velocity="20"/></joint>
+  <joint name="Left_Elbow_Pitch" type="revolute"><origin xyz="0.00025 0.0605 0" rpy="0 0 0"/><parent link="AL2"/><child link="AL3"/><axis xyz="0 1 0"/><limit lower="-2.27" upper="2.27" effort="18" velocity="20"/></joint>
+  <joint name="Left_Elbow_Yaw" type="revolute"><origin xyz="0 0.1471 0" rpy="0 0 0"/><parent link="AL3"/><child link="left_hand_link"/><axis xyz="0 0 1"/><limit lower="-2.44" upper="0" effort="18" velocity="20"/></joint>
+  <joint name="Right_Shoulder_Pitch" type="revolute"><origin xyz="0.0575 -0.1063 0.219" rpy="0 0.000881 0"/><parent link="Trunk"/><child link="AR1"/><axis xyz="0 1 0"/><limit lower="-3.31" upper="1.22" effort="18" velocity="20"/></joint>
+  <joint name="Right_Shoulder_Roll" type="revolute"><origin xyz="0 -0.047 0" rpy="0 0 0"/><parent link="AR1"/><child link="AR2"/><axis xyz="1 0 0"/><limit lower="-1.57" upper="1.74" effort="18" velocity="20"/></joint>
+  <joint name="Right_Elbow_Pitch" type="revolute"><origin xyz="0.00025 -0.0605 0" rpy="0 0 0"/><parent link="AR2"/><child link="AR3"/><axis xyz="0 1 0"/><limit lower="-2.27" upper="2.27" effort="18" velocity="20"/></joint>
+  <joint name="Right_Elbow_Yaw" type="revolute"><origin xyz="0 -0.1471 0" rpy="0 0 0"/><parent link="AR3"/><child link="right_hand_link"/><axis xyz="0 0 1"/><limit lower="0" upper="2.44" effort="18" velocity="20"/></joint>
+  <joint name="Waist" type="revolute"><origin xyz="0.0625 0 -0.1155" rpy="0 0 0"/><parent link="Trunk"/><child link="Waist"/><axis xyz="0 0 1"/><limit lower="-1.57" upper="1.57" effort="30" velocity="20"/></joint>
+  <joint name="Left_Hip_Pitch" type="revolute"><origin xyz="0 0.106 0" rpy="0 0 0"/><parent link="Waist"/><child link="Hip_Pitch_Left"/><axis xyz="0 1 0"/><limit lower="-1.8" upper="1.57" effort="45" velocity="20"/></joint>
+  <joint name="Left_Hip_Roll" type="revolute"><origin xyz="0 0 -0.02" rpy="0 0 0"/><parent link="Hip_Pitch_Left"/><child link="Hip_Roll_Left"/><axis xyz="1 0 0"/><limit lower="-0.2" upper="1.57" effort="30" velocity="20"/></joint>
+  <joint name="Left_Hip_Yaw" type="revolute"><origin xyz="0 0 -0.081854" rpy="0 0 0"/><parent link="Hip_Roll_Left"/><child link="Hip_Yaw_Left"/><axis xyz="0 0 1"/><limit lower="-1" upper="1" effort="30" velocity="20"/></joint>
+  <joint name="Left_Knee_Pitch" type="revolute"><origin xyz="-0.014 0 -0.134" rpy="0 0 0"/><parent link="Hip_Yaw_Left"/><child link="Shank_Left"/><axis xyz="0 1 0"/><limit lower="0" upper="2.34" effort="60" velocity="20"/></joint>
+  <joint name="Left_Ankle_Pitch" type="revolute"><origin xyz="0 0 -0.28" rpy="0 0 0"/><parent link="Shank_Left"/><child link="Ankle_Cross_Left"/><axis xyz="0 1 0"/><limit lower="-0.87" upper="0.35" effort="20" velocity="20"/></joint>
+  <joint name="Left_Ankle_Roll" type="revolute"><origin xyz="0 0.00025 -0.012" rpy="0 0 0"/><parent link="Ankle_Cross_Left"/><child link="left_foot_link"/><axis xyz="1 0 0"/><limit lower="-0.44" upper="0.44" effort="15" velocity="20"/></joint>
+  <joint name="Right_Hip_Pitch" type="revolute"><origin xyz="0 -0.106 0" rpy="0 0 0"/><parent link="Waist"/><child link="Hip_Pitch_Right"/><axis xyz="0 1 0"/><limit lower="-1.8" upper="1.57" effort="45" velocity="20"/></joint>
+  <joint name="Right_Hip_Roll" type="revolute"><origin xyz="0 0 -0.02" rpy="0 0 0"/><parent link="Hip_Pitch_Right"/><child link="Hip_Roll_Right"/><axis xyz="1 0 0"/><limit lower="-1.57" upper="0.2" effort="30" velocity="20"/></joint>
+  <joint name="Right_Hip_Yaw" type="revolute"><origin xyz="0 0 -0.081854" rpy="0 0 0"/><parent link="Hip_Roll_Right"/><child link="Hip_Yaw_Right"/><axis xyz="0 0 1"/><limit lower="-1" upper="1" effort="30" velocity="20"/></joint>
+  <joint name="Right_Knee_Pitch" type="revolute"><origin xyz="-0.014 0 -0.134" rpy="0 0 0"/><parent link="Hip_Yaw_Right"/><child link="Shank_Right"/><axis xyz="0 1 0"/><limit lower="0" upper="2.34" effort="60" velocity="20"/></joint>
+  <joint name="Right_Ankle_Pitch" type="revolute"><origin xyz="0 0 -0.28" rpy="0 0 0"/><parent link="Shank_Right"/><child link="Ankle_Cross_Right"/><axis xyz="0 1 0"/><limit lower="-0.87" upper="0.35" effort="20" velocity="20"/></joint>
+  <joint name="Right_Ankle_Roll" type="revolute"><origin xyz="0 -0.00025 -0.012" rpy="0 0 0"/><parent link="Ankle_Cross_Right"/><child link="right_foot_link"/><axis xyz="1 0 0"/><limit lower="-0.44" upper="0.44" effort="15" velocity="20"/></joint>
+</robot>

@@ -1,0 +1,37 @@
+<?xml version="1.0"?>
+<!-- Clearpath Husky A200 with outdoor wheels. Numbers from the xacro files of clearpath_common (BSD-3, see LICENSE), written out as one plain URDF. Drawn meshes thinned for the web. The colours are ours. The files give no motor torque. -->
+<robot name="clearpath_husky_a200">
+  <link name="base_link">
+    <inertial><origin xyz="-0.00065 -0.085 0.062" rpy="0 0 0"/><mass value="46.034"/><inertia ixx="0.6022" ixy="-0.02364" ixz="-0.1197" iyy="1.7386" iyz="-0.001544" izz="2.0296"/></inertial>
+    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="meshes/base_link.stl"/></geometry><material name="dark_grey"><color rgba="0.24 0.24 0.25 1"/></material></visual>
+    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="meshes/top_chassis.stl"/></geometry><material name="yellow"><color rgba="0.95 0.77 0.06 1"/></material></visual>
+    <visual><origin xyz="0.272 0 0.243" rpy="0 0 0"/><geometry><mesh filename="meshes/user_rail.stl"/></geometry><material name="dark_grey"><color rgba="0.24 0.24 0.25 1"/></material></visual>
+    <visual><origin xyz="0.0812 0 0.224" rpy="0 0 0"/><geometry><mesh filename="meshes/top_plate.stl"/></geometry><material name="grey"><color rgba="0.55 0.56 0.57 1"/></material></visual>
+    <collision><origin xyz="0 0 0.061875" rpy="0 0 0"/><geometry><box size="0.9874 0.5709 0.12375"/></geometry></collision>
+    <collision><origin xyz="0 0 0.175625" rpy="0 0 0"/><geometry><box size="0.78992 0.5709 0.10375"/></geometry></collision>
+  </link>
+  <link name="front_left_wheel_link">
+    <inertial><mass value="2.637"/><inertia ixx="0.0208408" ixy="0" ixz="0" iyy="0.0359397" iyz="0" izz="0.0208408"/></inertial>
+    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="meshes/wheel.stl"/></geometry><material name="black"><color rgba="0.12 0.12 0.12 1"/></material></visual>
+    <collision><origin xyz="0 0 0" rpy="1.5708 0 0"/><geometry><cylinder radius="0.1651" length="0.1143"/></geometry></collision>
+  </link>
+  <joint name="front_left_wheel_joint" type="continuous"><origin xyz="0.256 0.2775 0.03282" rpy="0 0 0"/><parent link="base_link"/><child link="front_left_wheel_link"/><axis xyz="0 1 0"/></joint>
+  <link name="front_right_wheel_link">
+    <inertial><mass value="2.637"/><inertia ixx="0.0208408" ixy="0" ixz="0" iyy="0.0359397" iyz="0" izz="0.0208408"/></inertial>
+    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="meshes/wheel.stl"/></geometry><material name="black"><color rgba="0.12 0.12 0.12 1"/></material></visual>
+    <collision><origin xyz="0 0 0" rpy="1.5708 0 0"/><geometry><cylinder radius="0.1651" length="0.1143"/></geometry></collision>
+  </link>
+  <joint name="front_right_wheel_joint" type="continuous"><origin xyz="0.256 -0.2775 0.03282" rpy="0 0 0"/><parent link="base_link"/><child link="front_right_wheel_link"/><axis xyz="0 1 0"/></joint>
+  <link name="rear_left_wheel_link">
+    <inertial><mass value="2.637"/><inertia ixx="0.0208408" ixy="0" ixz="0" iyy="0.0359397" iyz="0" izz="0.0208408"/></inertial>
+    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="meshes/wheel.stl"/></geometry><material name="black"><color rgba="0.12 0.12 0.12 1"/></material></visual>
+    <collision><origin xyz="0 0 0" rpy="1.5708 0 0"/><geometry><cylinder radius="0.1651" length="0.1143"/></geometry></collision>
+  </link>
+  <joint name="rear_left_wheel_joint" type="continuous"><origin xyz="-0.256 0.2775 0.03282" rpy="0 0 0"/><parent link="base_link"/><child link="rear_left_wheel_link"/><axis xyz="0 1 0"/></joint>
+  <link name="rear_right_wheel_link">
+    <inertial><mass value="2.637"/><inertia ixx="0.0208408" ixy="0" ixz="0" iyy="0.0359397" iyz="0" izz="0.0208408"/></inertial>
+    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="meshes/wheel.stl"/></geometry><material name="black"><color rgba="0.12 0.12 0.12 1"/></material></visual>
+    <collision><origin xyz="0 0 0" rpy="1.5708 0 0"/><geometry><cylinder radius="0.1651" length="0.1143"/></geometry></collision>
+  </link>
+  <joint name="rear_right_wheel_joint" type="continuous"><origin xyz="-0.256 -0.2775 0.03282" rpy="0 0 0"/><parent link="base_link"/><child link="rear_right_wheel_link"/><axis xyz="0 1 0"/></joint>
+</robot>

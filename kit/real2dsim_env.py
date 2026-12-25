@@ -6,7 +6,9 @@
   python real2dsim_env.py --soil medium   ground that gives way (firm or medium, off by default)
   python real2dsim_env.py --sensor vl53   a simulated sensor on the robot (ten of them, see real2dsim_sensors.py)
 
-Your own robot: in the Robot panel of the web page press "Save files for MuJoCo", then put robot.xml and robot.json in this folder.
+Another robot: in the Robot panel of the web page press "Save files for MuJoCo", then put the files in this folder. Legs, wheels, your own or one of the ready ones.
+On wheels, --speed drives with the sample driver of the page. A ready humanoid brings its trained policy along: --policy walk.onnx --speed 0.5
+Wheels take a speed: target speed = 5 * action (rad/s), and their joint angle in OBS is always 0.
 The numbers a policy receives are the same here and on the web page (see OBS below), so a network trained here can be dropped on the page.
 Ground shape is measured, friction is an estimate: change it with Env(friction=...) and train over a range.
 Env(soil="firm") lets the feet sink in. The depth is a level you choose, not something measured on this ground: see class Soil.
@@ -121,9 +123,76 @@ class Soil:
         self.t, self.hist, self.force = 0, {f: [0.0] * 3 for f in self.feet}, dict.fromkeys(self.feet, 0.0)
 
 
+class Driver:
+    """Sample driver for a robot on wheels, the one of the web page (lib/drive.js), here 50 times a second. act = Driver(env); env.step(act())"""
+
+    def __init__(self, env):
+        self.env, R = env, env.robot
+        names = [j["name"] for j in R["joints"]]
+        self.w = [dict(w, i=names.index(w["joint"]), s=names.index(w["steer"]) if "steer" in w else None) for w in R["wheels"] if not w.get("idle")]
+        plain = [w for w in self.w if w["s"] is None] or self.w
+        self.xc = np.mean([w["at"][0] for w in plain])
+        steer = [w for w in self.w if w["s"] is not None]
+        dx, dy = max(abs(w["at"][0] - self.xc) for w in self.w), max(abs(w["at"][1]) for w in self.w)
+        self.skid = 1 if steer else 1 + (dx / dy) ** 2  # wheels that slide sideways need this much more speed
+        J = R["joints"]
+        self.bend = min((np.tan(min(1.2, J[w["s"]]["hi"], -J[w["s"]]["lo"])) / max(0.05, abs(w["at"][0] - self.xc)) for w in steer), default=np.inf)
+        self.v = self.r = self.ev = self.er = 0.0
+        self.hold = None
+
+    def __call__(self, o=None):
+        env, dt = self.env, 1 / self.env.RATE
+        ask, top, clip = env.command, env.robot["top"][0], lambda v, a: max(-a, min(a, v))
+        on = abs(ask[0]) > 0.02 or abs(ask[2]) > 0.02
+        self.v += clip((ask[0] if on else 0) - self.v, 1.5 * dt)
+        self.r += clip((ask[2] if on else 0) - self.r, 4 * dt)
+        r = clip(self.r, abs(self.v) * self.bend) if np.isfinite(self.bend) else self.r
+        out, q = env.stand.copy(), env.d.qpos[7:7 + env.n]
+        if not on and not self.v and not self.r:  # parked: the wheels turn back to where they stopped
+            self.hold = q.copy() if self.hold is None else self.hold
+            self.ev = self.er = 0.0
+            for w in self.w:
+                out[w["i"]] = clip(-6 * (q[w["i"]] - self.hold[w["i"]]), 2)
+        else:
+            v, w, _ = env.feel()
+            self.hold = None
+            self.ev = clip(self.ev + 1.5 * dt * (self.v - v[0]), 0.4 * top)
+            self.er = clip(self.er + 3 * dt * (r - w[2]), 2.5)
+            go, turn = self.v + self.ev, self.skid * r + (0 if np.isfinite(self.bend) else self.er)
+            for w in self.w:
+                x, y = go - turn * w["at"][1], turn * (w["at"][0] - self.xc)
+                if w["s"] is not None:
+                    a = np.arctan(y / x) if abs(x) > 1e-3 else 0.0
+                    out[w["s"]] = clip(a * w["side"], 1.2)
+                    x = x * np.cos(a) + y * np.sin(a)
+                out[w["i"]] = w["dir"] * clip(x, 1.6 * top) / w["r"]
+        return (out - env.stand) / env.scale
+
+
+class Ready:
+    """The trained policy that came with a ready robot: robot.json says how it was trained. act = Ready(env, "walk.onnx"); env.step(act(env.obs()))"""
+
+    def __init__(self, env, file):
+        import onnxruntime as ort
+        self.env, self.p, self.phase = env, env.robot["policy"], np.array([0, np.pi])
+        self.net = ort.InferenceSession(str(file), providers=["CPUExecutionProvider"])
+        env.scale[:] = self.p["action_scale"]
+        self.mute = [i for i, j in enumerate(env.robot["joints"]) if j["name"] in self.p.get("still", [])]
+
+    def __call__(self, o):
+        o, n, p = o.copy(), self.env.n, self.p
+        o[:3] += np.cross(o[3:6], p.get("imu", [0, 0, 0]))  # the speed where the makers put the sensor
+        for i in self.mute:
+            o[12 + i] = o[12 + n + i] = 0
+        beat = np.full(2, np.pi) if p.get("rest") and np.linalg.norm(o[9:12]) < 0.01 else self.phase
+        self.phase = (self.phase + 2 * np.pi * p["beat_hz"] / self.env.RATE + np.pi) % (2 * np.pi) - np.pi
+        return self.net.run(None, {self.net.get_inputs()[0].name: np.r_[o, np.cos(beat), np.sin(beat)].astype(np.float32)[None]})[0][0]
+
+
 class Env:
     RATE = 50            # policy steps per second
     ACTION_SCALE = 0.25  # target angle = standing angle + 0.25 * action
+    WHEEL_SCALE = 5.0    # target speed of a wheel = 5 * action, rad/s
 
     def __init__(self, folder=HERE, friction=None, seed=0, soil=None, sensor=None):
         self.folder = folder = Path(folder)
@@ -154,6 +223,8 @@ class Env:
         self.rng = np.random.default_rng(seed)
         self.stand = np.array([j["stand"] for j in self.robot["joints"]])
         self.n = len(self.stand)
+        self.wheel = np.array(["drive" in j for j in self.robot["joints"]])
+        self.scale = np.where(self.wheel, self.WHEEL_SCALE, self.ACTION_SCALE)
         self.walk = np.array(self.ground["walk"])  # time, x, y, z of the camera of the real ANYmal
         h = self.m.hfield("ground")
         nr, nc, a = int(h.nrow[0]), int(h.ncol[0]), int(h.adr[0])
@@ -162,8 +233,8 @@ class Env:
             self.z = self.z[::Soil.FINE, ::Soil.FINE].copy()  # height() keeps answering with the measured ground
         self.soil = None
         self.sub = round(1 / self.RATE / self.m.opt.timestep)
-        if friction is not None:
-            self.m.geom_friction[:, 0] = friction
+        # MuJoCo takes the larger friction of the two things that touch, so the robot must not bring a higher one than the ground
+        self.m.geom_friction[:, 0] = self.m.geom("ground").friction[0] if friction is None else friction
         self.reset()
         if soil is not None:
             self.soil = Soil(self.m, self.d, self.foot_balls(), soil)
@@ -177,7 +248,7 @@ class Env:
         """The ball at the end of every leg: the sphere of the model nearest to the foot named in robot.json."""
         m, d, out = self.m, self.d, []
         if "feet" not in self.robot:
-            raise ValueError('robot.json has no feet: save the robot again in the Robot panel of the web page ("Save files for MuJoCo")')
+            raise ValueError('robot.json has no feet: the sinking ground only works for robots with ball feet. If yours has them, save the robot again in the Robot panel of the web page ("Save files for MuJoCo")')
         balls = [i for i in range(m.ngeom) if m.geom_type[i] == mujoco.mjtGeom.mjGEOM_SPHERE and m.geom_contype[i]]
         for f in self.robot["feet"]:
             b = m.joint(f["joint"]).bodyid[0]
@@ -207,17 +278,20 @@ class Env:
         if self.soil:
             self.soil.restore()
         mujoco.mj_resetData(self.m, self.d)
-        r, c, s = self.robot["leg"], np.cos(yaw), np.sin(yaw)
+        c, s, b = np.cos(yaw), np.sin(yaw), self.robot.get("base")
+        r, ry = (b[0], b[1] / 0.6) if b else (self.robot["leg"],) * 2
         at = lambda u, v: self.height(x + u * c - v * s, y + u * s + v * c)
-        up, side = (at(r, 0) - at(-r, 0)) / (2 * r), (at(0, 0.6 * r) - at(0, -0.6 * r)) / (1.2 * r)  # how steep, forwards and to the left
-        hi = max(at(u * r, v * r) - up * u * r - side * v * r for u in np.arange(-6, 7) / 5 for v in np.arange(-4, 5) / 5)
+        up, side = (at(r, 0) - at(-r, 0)) / (2 * r), (at(0, 0.6 * ry) - at(0, -0.6 * ry)) / (1.2 * ry)  # how steep, forwards and to the left
+        if self.robot.get("kind") == "biped":
+            up = side = 0.0  # a humanoid stands upright on a slope
+        hi = max(at(u * r, v * ry) - up * u * r - side * v * ry for u in np.arange(-6, 7) / 5 for v in np.arange(-4, 5) / 5)
         turn = np.zeros(4)
         mujoco.mju_euler2Quat(turn, np.array([yaw, -np.arctan(up), np.arctan(side)]), "zyx")
         pose = self.under(turn)
         self.d.qpos[:7] = [x, y, hi + self.robot["height"] * 1.02 + 0.005, *turn]
         self.d.qpos[7:7 + self.n] = pose
         self.d.ctrl[:] = pose
-        self.still = (pose - self.stand) / self.ACTION_SCALE  # the action that keeps this pose
+        self.still = (pose - self.stand) / self.scale  # the action that keeps this pose
         mujoco.mj_forward(self.m, self.d)
         self.last, self.command = np.zeros(self.n), np.zeros(3)
         if self.sensor:
@@ -260,12 +334,12 @@ class Env:
     def obs(self):
         v, w, g = self.feel()
         n = self.n
-        return np.r_[v, w, g, self.command, self.d.qpos[7:7 + n] - self.stand, self.d.qvel[6:6 + n], self.last].astype(np.float32)
+        return np.r_[v, w, g, self.command, np.where(self.wheel, 0, self.d.qpos[7:7 + n] - self.stand), self.d.qvel[6:6 + n], self.last].astype(np.float32)
 
     def step(self, action):
         """One 20 ms step: obs, reward, done. The reward is only an example: follow the command, stay upright, spend little."""
         self.last = np.asarray(action, float).copy()
-        self.d.ctrl[:] = self.stand + self.ACTION_SCALE * self.last
+        self.d.ctrl[:] = self.stand + self.scale * self.last
         for _ in range(self.sub):
             mujoco.mj_step(self.m, self.d)
             if self.soil:
@@ -274,7 +348,7 @@ class Env:
                 self.sense = self.sensor.due() or self.sense
         v, w, g = self.feel()
         x, y, z = self.d.qpos[:3]
-        done = bool(not np.isfinite(z) or g[2] > -0.5 or z - self.height(x, y) < 0.3 * self.robot["height"])
+        done = bool(not np.isfinite(z) or g[2] > -0.5 or z - self.height(x, y) < (-0.1 if self.robot.get("kind") == "wheels" else 0.3 * self.robot["height"]))
         r = np.exp(-np.sum((self.command[:2] - v[:2]) ** 2) / 0.25) + 0.5 * np.exp(-(self.command[2] - w[2]) ** 2 / 0.25)
         r -= 0.5 * np.sum(g[:2] ** 2) + 1e-4 * np.sum(self.d.actuator_force ** 2) / self.robot["mass"] + (2 if done else 0)
         return self.obs(), float(r), done
@@ -283,7 +357,7 @@ class Env:
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--policy")
-    p.add_argument("--speed", type=float, default=0.4)
+    p.add_argument("--speed", type=float, help="forward speed for a policy (0.4 when not given), or for the sample driver of a robot on wheels")
     p.add_argument("--seconds", type=float, default=5)
     p.add_argument("--soil", choices=list(Soil.LEVELS), help="let the feet sink in (a level you choose, not a measurement)")
     p.add_argument("--sensor", help="mid360 l2 xt32 vlp16 a1 d435i vl53 luna sr04 mpu")
@@ -292,11 +366,16 @@ def main():
     env = Env(soil=a.soil, sensor=a.sensor)
     print(env.ground["name"], "|", env.robot["robot"], "|", env.n, "joints |", OBS)
     act = lambda o: env.still
-    if a.policy:
+    if env.robot.get("kind") == "wheels" and a.speed is not None:
+        env.command[0], act = a.speed, Driver(env)
+    if a.policy and Path(a.policy).name == env.robot.get("policy", {}).get("file"):
+        env.command[0] = 0.4 if a.speed is None else a.speed
+        act = Ready(env, a.policy)
+    elif a.policy:
         import onnxruntime as ort
         s = ort.InferenceSession(a.policy)
         i = s.get_inputs()[0]
-        env.command[0] = a.speed
+        env.command[0] = 0.4 if a.speed is None else a.speed
         act = lambda o: s.run(None, {i.name: (o if i.shape[-1] == len(o) else o[3:])[None]})[0][0]
 
     def loop(tick):

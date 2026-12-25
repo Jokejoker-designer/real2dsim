@@ -17,7 +17,7 @@ const does = {
   async init(m) { setLang(m.lang); mj = await load(); say('engine'); },
   ground(m) { sim?.free(); sim = null; g = m.g; },
   robot(m) {
-    const old = sim; sim = null; try { old?.free(); } catch { } sim = new Sim(mj, g, parseURDF(m.urdf, m.meshes), { setup: m.setup, friction: m.friction, blocks: m.blocks, soil: m.soil }); let bad = null; try { makeBrain(); } catch (e) { bad = e; sim.use(null); } start();
+    const old = sim; sim = null; try { old?.free(); } catch { } sim = new Sim(mj, g, parseURDF(m.urdf, m.meshes), { setup: { ...m.setup, ready: m.ready }, friction: m.friction, blocks: m.blocks, soil: m.soil }); if (m.ready?.policy) { const n = loadONNX(m.net); sim.own = new PolicyRunner(n.run, n.size, sim.set, sim.an, m.ready.policy); } let bad = null; try { makeBrain(); } catch (e) { bad = e; sim.use(null); } start();
     say('robot', { set: sim.set, kind: sim.an.kind, warn: sim.rob.warn, len: sim.cum.at(-1) }); if (bad) fail(bad, 'policy');
   },
   brain(m) { brain = m.brain; if (!sim) return; try { makeBrain(); say('brain', { kind: brain.kind }); } catch (e) { sim.use(null); brain = null; fail(e, 'policy'); } },
@@ -37,7 +37,7 @@ function tick() {
     if (t0 == null && sim.cmd.some(v => Math.abs(v) > .02)) t0 = sim.t; const s = sim.state; if (t0 != null) hist[Math.min(40, Math.round(40 * Math.max(...sim.set.joints.map((j, i) => Math.abs(s.tau[i]) / j.tau))))]++;
   }
   if (sim?.soil && sim.soil.prints.length > marks) { say('prints', { list: sim.soil.prints.slice(marks) }); marks = sim.soil.prints.length; }
-  last = now; if (sim) { const q = Float32Array.from(sim.d.qpos.subarray(0, 7 + sim.n)), s = sim.state, end = sim.fallen || sim.done; say('state', { q, clock: sim.t, ...feel, time: t0 == null ? 0 : sim.t - t0, s: sim.s - from, dist: sim.dist, len: sim.cum.at(-1), whole: from < .6, v: Math.hypot(s.v[0], s.v[1]), load: end ? used() : 0, fast, cmd: sim.cmd, fallen: sim.fallen, done: !!sim.done, news: end && !told }); if (end) told = true; }
+  last = now; if (sim) { const q = Float32Array.from(sim.d.qpos.subarray(0, 7 + sim.n)), s = sim.state, end = sim.fallen || sim.done; say('state', { q, clock: sim.t, ...feel, time: t0 == null ? 0 : sim.t - t0, s: sim.s - from, dist: sim.dist, len: sim.cum.at(-1), whole: from < .6, v: Math.hypot(s.v[0], s.v[1]), load: end ? used() : 0, fast, cmd: sim.cmd, fallen: sim.fallen, stuck: sim.stuck, done: !!sim.done, news: end && !told }); if (end) told = true; }
   setTimeout(tick, 6);
 }
 tick();
