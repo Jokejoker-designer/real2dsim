@@ -100,7 +100,7 @@ Tự kiểm với file của bạn: `node test/policies.mjs cases.json`. Policy 
 
 - **Policy bằng Python:** `python serve_policy.py my.onnx` (hoặc `.pt`, hoặc file `.py` của bạn) trả lời trang qua WebSocket trên máy bạn. File này có trong mỗi gói tải về và ở `/kit/serve_policy.py`. Mô phỏng chờ từng câu trả lời, nên chương trình chậm vẫn cho kết quả như chương trình nhanh. Với policy mẫu của G1, góc đặt lệch trang dưới 0,00001 rad.
 - **ROS 2:** chạy `rosbridge_server` trên máy bạn rồi nối từ bảng Policy. Mỗi giây mô phỏng trang gửi `/clock`, `/joint_states`, `/imu/data` 100 lần, `/odom` và `/tf` 50 lần. Trang nhận `/cmd_vel` (Twist hoặc TwistStamped) và lệnh khớp dạng JointState, JointTrajectory hoặc Float64MultiArray. Đã thử với ROS 2 Jazzy thật.
-- Trang mở bằng https chỉ được nối tới chương trình trên cùng máy, ở `127.0.0.1`. Đó là luật của trình duyệt.
+- Lần nối đầu, Chrome và Edge hỏi quyền truy cập mạng nội bộ. Chọn Cho phép. Sau đó trang nối được tới máy của bạn ở `127.0.0.1`, hoặc tới robot bằng địa chỉ số, ví dụ `ws://192.168.1.20:9090`. Trình duyệt khác có thể từ chối cách thứ hai.
 
 ### Bốn tầng
 

@@ -100,7 +100,7 @@ Check it with your own files: `node test/policies.mjs cases.json`. The policies 
 
 - **A policy in Python:** `python serve_policy.py my.onnx` (or `.pt`, or your own `.py`) answers the page over a WebSocket on your computer. The file is in every download and at `/kit/serve_policy.py`. The simulation waits for each answer, so a slow program gives the same result as a fast one. With the sample G1 policy the targets differ from the page by less than 0.00001 rad.
 - **ROS 2:** start `rosbridge_server` on your computer and connect from the Policy panel. The page sends `/clock`, `/joint_states` and `/imu/data` 100 times and `/odom` and `/tf` 50 times per simulated second. It takes `/cmd_vel` (Twist or TwistStamped) and joint commands as JointState, JointTrajectory or Float64MultiArray. Tested against ROS 2 Jazzy.
-- A page opened over https may only reach programs on the same computer, at `127.0.0.1`. That is a rule of the browser.
+- Chrome and Edge ask for access to the local network the first time the page connects. Choose Allow. Then the page can reach your own computer at `127.0.0.1`, or a robot by its numeric address, such as `ws://192.168.1.20:9090`. Other browsers may refuse the second one.
 
 ### The four layers
 
