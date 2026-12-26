@@ -50,6 +50,15 @@ licenses and are NOT relicensed under MPL-2.0 or Apache-2.0:
   Source: https://github.com/google-deepmind/mujoco
   License: Apache-2.0 (see site/vendor/mujoco/LICENSE.txt).
 
+- IBM Plex Sans (site/fonts/*)
+  Copyright 2019 IBM Corp. All rights reserved.
+  Source: https://github.com/IBM/plex
+  License: SIL Open Font License 1.1 (see site/fonts/LICENSE-IBM-PLEX.txt).
+
+- Pictures of the grounds and robots (site/pictures/*)
+  Rendered from the GrandTour grounds (CC BY-SA 4.0) and from the robot
+  models listed below, each under the license of its source.
+
 - three.js (site/vendor/three/*)
   Copyright 2010-2026 three.js authors
   License: MIT (see site/vendor/three/LICENSE.txt).

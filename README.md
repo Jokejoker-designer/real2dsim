@@ -8,6 +8,8 @@ Drive a walking or wheeled robot over ground that was measured in the real world
 
 The page, the downloads and the MCP server speak English and Vietnamese. The page follows your browser, and a button in the top bar switches it.
 
+The top bar also has three levels. Beginner shows the robot, the ground, the weather and one button. Intermediate adds controllers, sensors and the block diagram. Engineer shows every parameter, the code, the logs and the download. A level changes what you see. The physics and the results stay the same. `?level=3` in the address opens the engineer level.
+
 ## Run it
 
 You need [Node.js](https://nodejs.org) 20 or newer. We test with 24.
@@ -56,8 +58,8 @@ The two humanoid policies were trained by their authors on flat or slightly roug
 
 - Load your own URDF, with legs or wheels, and its `.stl`, `.obj` or `.dae` meshes, as a folder or a zip. The page guesses motor strength, joint stiffness and a standing pose, marks what it guessed, and lets you change it.
 - Drive with W A S D, or run a policy: JavaScript written on the page, a trained network with the settings it was trained with, a Python program on your computer, or ROS 2. See "Bring your own policy".
-- Put layers around the policy: a guide that gives the commands, a second script for the arms, motors that are weaker or later than in training. See "The four layers".
-- Open the block view to see what your policy reads, what it gives back and what it lives on. When the robot falls, ask why. See "Why did it fall?".
+- Put layers around the policy: a steering layer that gives the commands, a second script for the arms, motors that are weaker or later than in training. See "The four layers".
+- Open the block diagram to see what your policy reads, what it gives back and what it lives on. When the robot falls, ask why. See "Why did it fall?".
 - Attach one of ten simulated sensors, from an HC-SR04 to a Hesai XT32. Fields of view, ray counts and noise follow the makers' data sheets. The numbers we had to guess are marked.
 - Turn on the weather, set by hand or drawn at random from mild to extreme: rain that soaks in and stands in the hollows, wind with gusts, snow, ice and fog. Grip, soft ground, the push on the robot and the sensors change with it. Nothing was measured on these grounds: of 105 grip values, 36 have a published measurement for that kind of surface, 7 were measured with tyres and 62 are estimates.
 - Download a ground and train at home in Python with MuJoCo. The package gives a policy the same numbers as the page, and reads the `policy.json` that the page saves.
@@ -100,14 +102,14 @@ Check it with your own files: `node test/policies.mjs cases.json`. The policies 
 ### Python and ROS 2
 
 - **A policy in Python:** `python serve_policy.py my.onnx` (or `.pt`, or your own `.py`) answers the page over a WebSocket on your computer. The file is in every download and at `/kit/serve_policy.py`. The simulation waits for each answer, so a slow program gives the same result as a fast one. With the sample G1 policy the targets differ from the page by less than 0.00001 rad.
-- **ROS 2:** start `rosbridge_server` on your computer and connect from the Policy panel. The page sends `/clock`, `/joint_states` and `/imu/data` 100 times and `/odom` and `/tf` 50 times per simulated second. It takes `/cmd_vel` (Twist or TwistStamped) and joint commands as JointState, JointTrajectory or Float64MultiArray. Tested against ROS 2 Jazzy.
+- **ROS 2:** start `rosbridge_server` on your computer and connect from the Controller panel. The page sends `/clock`, `/joint_states` and `/imu/data` 100 times and `/odom` and `/tf` 50 times per simulated second. It takes `/cmd_vel` (Twist or TwistStamped) and joint commands as JointState, JointTrajectory or Float64MultiArray. Tested against ROS 2 Jazzy.
 - Chrome and Edge ask for access to the local network the first time the page connects. Choose Allow. Then the page can reach your own computer at `127.0.0.1`, or a robot by its numeric address, such as `ws://192.168.1.20:9090`. Other browsers may refuse the second one.
 
 ### The four layers
 
 | Layer | Rate | What it does |
 |---|---|---|
-| Guide | 10 per second | Gives speed and turn: your keys, a small JavaScript function, or ROS 2 |
+| Steering | 10 per second | Gives speed and turn: your keys, a small JavaScript function, or ROS 2 |
 | Policy | as trained | Moves the joints it was trained for |
 | Other joints | 50 per second | Joints the policy leaves alone hold still, or follow a second JavaScript function |
 | Motors | every step | Delay, strength and stiffness, to see how much a policy forgives |
@@ -118,7 +120,7 @@ If a policy drives only the legs, the page holds the other joints firmly enough 
 
 ### Why did it fall?
 
-Many people now let an AI write their policy, and then nobody knows how it works. The block view draws the policy as it runs, and two buttons test it. Everything runs on your own computer, and your policy is not sent anywhere.
+Many people now let an AI write their policy, and then nobody knows how it works. The block diagram draws the policy as it runs, and two buttons test it. Everything runs on your own computer, and your policy is not sent anywhere.
 
 - **Cover each input.** The page covers one input at a time and walks again. "Without the sense of tilt it falls 4 times out of 4" tells you more than a picture of the network.
 - **Why did it fall?** The page repeats the exact run that fell, digit by digit. Then it takes out one thing at a time: the delay, the weak motors, the ice, the wind, the shape of the ground. A block turns red only when the robot keeps falling with it, falls at most 2 times in 12 without it, and chance explains the difference in fewer than 1 of 1000 cases. The 12 runs start a little differently from each other. Otherwise the page says that it does not know.

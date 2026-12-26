@@ -19,33 +19,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title data-vi="real2Dsim: mô phỏng robot trên mặt đất đo bằng LiDAR">real2Dsim: simulate a robot on ground measured by LiDAR</title>
-<meta name="description" content="Load your own URDF and policy and run MuJoCo in the browser, on real paths that an ANYmal robot walked and measured. Open source (MPL-2.0 / Apache-2.0).">
-<meta name="theme-color" content="#f5f8f7">
+<title data-vi="real2Dsim: cho robot đi trên đường thật, ngay trong trình duyệt">real2Dsim: walk a robot over real ground in your browser</title>
+<meta name="description" content="Watch a robot walk a real forest path, road or construction site, measured by LiDAR. Bring your own URDF and policy. MuJoCo runs in the browser. Open source.">
+<meta name="theme-color" content="#17281f">
 <meta property="og:title" content="real2Dsim">
-<meta property="og:description" content="Drive a robot in your browser, on ground measured in real places.">
+<meta property="og:description" content="Walk a robot over real ground, measured by LiDAR, right in your browser.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://real2dsim.com/">
 <meta property="og:image" content="https://real2dsim.com/media/poster.jpg">
 <link rel="alternate" hreflang="en" href="https://real2dsim.com/?lang=en">
 <link rel="alternate" hreflang="vi" href="https://real2dsim.com/?lang=vi">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2314323f'/%3E%3Cpath d='M4 23l7-6 6 3 11-11' fill='none' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%2317281f'/%3E%3Cpath d='M3 23l8-7 6 3 12-11' fill='none' stroke='%23f7c325' stroke-width='3.5'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header id="bar">
   <h1>real2Dsim</h1>
-  <button type="button" id="now" aria-controls="panel"><b data-vi="Đang tải sân">Loading the ground</b></button>
-  <nav aria-label="Setup" data-vi-label="Thiết lập">
-    <button type="button" data-tab="ground" aria-controls="panel"><span data-vi="Sân">Ground</span><b id="isGround" data-vi="Đang tải">Loading</b></button>
-    <button type="button" data-tab="robot" aria-controls="panel"><span>Robot</span><b id="isRobot" data-vi="Đang tải">Loading</b></button>
-    <button type="button" data-tab="policy" aria-controls="panel"><span>Policy</span><b id="isPolicy" data-vi="Dáng đi mẫu">Sample gait</b></button>
-    <button type="button" data-tab="sense" aria-controls="panel"><span data-vi="Cảm biến">Sensors</span><b id="isSense" data-vi="Chưa gắn">None</b></button>
-    <button type="button" data-tab="weather" aria-controls="panel"><span data-vi="Thời tiết">Weather</span><b id="isWeather" data-vi="Tắt">Off</b></button>
-    <button type="button" data-tab="source" aria-controls="panel"><span data-vi="Nguồn">Source</span></button>
-    <button type="button" data-tab="get" aria-controls="panel"><span data-vi="Tải về">Download</span></button>
+  <nav aria-label="What is loaded" data-vi-label="Đang dùng gì">
+    <button type="button" data-tab="robot" aria-controls="panel"><i class="pic" id="picRobot"></i><span>Robot</span><b id="isRobot" data-vi="Đang tải">Loading</b></button>
+    <button type="button" data-tab="ground" aria-controls="panel"><i class="pic" id="picGround"></i><span data-vi="Sân">Ground</span><b id="isGround" data-vi="Đang tải">Loading</b></button>
+    <button type="button" data-tab="weather" aria-controls="panel"><span data-vi="Thời tiết">Weather</span><b id="isWeather" data-vi="Khô ráo">Dry</b></button>
+    <button type="button" data-tab="policy" data-min="2" aria-controls="panel"><span data-vi="Điều khiển">Controller</span><b id="isPolicy" data-vi="Dáng đi mẫu">Sample gait</b></button>
+    <button type="button" data-tab="sense" data-min="2" aria-controls="panel"><span data-vi="Cảm biến">Sensor</span><b id="isSense" data-vi="Chưa gắn">None</b></button>
+    <button type="button" data-tab="source" data-min="2" aria-controls="panel"><span data-vi="Nguồn">Source</span></button>
+    <button type="button" data-tab="get" data-min="3" aria-controls="panel"><span data-vi="Tải về">Download</span></button>
   </nav>
-  <button type="button" id="help" data-tab="help" aria-controls="panel" data-vi="Hướng dẫn">Guide</button>
+  <div id="level" role="group" aria-label="How much to show" data-vi-label="Mức hiển thị">
+    <button type="button" data-level="1"><b data-vi="Làm quen">Beginner</b><small data-vi="Chọn robot, chọn sân, bấm cho đi.">Pick a robot and a ground, press go.</small></button>
+    <button type="button" data-level="2"><b data-vi="Tìm hiểu">Intermediate</b><small data-vi="Thêm bộ điều khiển, cảm biến và lý do robot ngã.">Adds controllers, sensors and the reasons behind a fall.</small></button>
+    <button type="button" data-level="3"><b data-vi="Kỹ sư">Engineer</b><small data-vi="Đủ thông số, code, số liệu và gói tải về.">Every parameter, code, logs and the download.</small></button>
+  </div>
+  <button type="button" id="help" data-tab="help" aria-controls="panel" data-vi="Hướng dẫn">Help</button>
   <button type="button" id="tongue"><span></span><abbr></abbr></button>
 </header>
 
@@ -60,51 +65,49 @@
   <p id="air" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V4M5 11l7-7 7 7"/></svg><span id="airText"></span></p>
   <button type="button" id="filmGo" data-vi="So với video gốc" hidden>Compare with the video</button>
   <section id="film" aria-label="The original video over the 3D ground" data-vi-label="Video gốc chồng lên sân 3D" hidden>
-    <div id="filmBox"><video id="filmPic" muted loop playsinline preload="none"></video><i id="filmLine"></i><b data-vi="Video gốc">Original video</b><b data-vi="Sân 3D">3D ground</b><div id="filmDrag"></div></div>
+    <div id="filmBox"><video id="filmPic" poster="pictures/duong-nhua.webp" muted loop playsinline preload="none"></video><i id="filmLine"></i><b data-vi="Video gốc">Original video</b><b data-vi="Sân 3D">3D ground</b><div id="filmDrag"></div></div>
     <div id="filmBar">
       <button type="button" id="filmPlay">Pause</button>
-      <label><span data-vi="Vạch so">Dividing line</span><input type="range" id="filmWipe" min="0" max="100" value="50"></label>
-      <label><span><span data-vi="Thời điểm">Moment</span> <output id="filmTime"></output></span><input type="range" id="filmAt" min="0" max="1" value="0"></label>
+      <label><span data-vi="Vạch chia đôi">Divider</span><input type="range" id="filmWipe" min="0" max="100" value="50"></label>
+      <label><span><span data-vi="Giây thứ">Second</span> <output id="filmTime"></output></span><input type="range" id="filmAt" min="0" max="1" value="0"></label>
       <button type="button" id="filmShut" data-vi="Đóng">Close</button>
     </div>
   </section>
-  <button type="button" id="mapGo" data-tab="map" aria-controls="panel" data-vi="Sơ đồ khối">Block view</button>
-  <p id="ghost" role="status" hidden><span id="ghostText"></span><button type="button" id="ghostOff" data-vi="Đóng">Close</button></p>
+  <button type="button" id="mapGo" data-tab="map" aria-controls="panel" data-vi="Sơ đồ khối">Block diagram</button>
+  <p id="ghost" role="status" hidden><span id="ghostText"></span><button type="button" id="ghostOff" data-vi="Tắt bóng mờ">Hide ghosts</button></p>
   <div id="load" role="status"><p id="loadText" data-vi="Đang tải sân">Loading the ground</p><i><b id="loadBar"></b></i></div>
   <div id="hint" role="status" hidden></div>
-  <p id="credit"><span id="by" data-vi="Dữ liệu của">Data by</span> <a href="https://huggingface.co/datasets/leggedrobotics/grand_tour_dataset" target="_blank" rel="noopener">GrandTour, ETH Zurich</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a></p>
+  <p id="credit"><span id="how"></span> <span id="by" data-vi="Dữ liệu của">Data by</span> <a href="https://huggingface.co/datasets/leggedrobotics/grand_tour_dataset" target="_blank" rel="noopener">GrandTour, ETH Zurich</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a></p>
 </main>
 
 <section id="run" aria-label="Controls and readings" data-vi-label="Điều khiển và số đo">
-  <div id="drive">
-    <div id="pad" role="application" aria-label="Drive stick: up to go forward, down to go back, sideways to turn" data-vi-label="Cần lái: kéo lên để tiến, kéo xuống để lùi, kéo ngang để quay"><span data-vi="tiến">forward</span><span data-vi="lùi">back</span><span data-vi="trái">left</span><span data-vi="phải">right</span><i id="knob"></i></div>
-    <div id="keys">
-      <button type="button" id="auto" aria-pressed="false" data-vi="Đi theo lối ANYmal">Follow the ANYmal path</button>
-      <button type="button" id="drop" aria-pressed="false" data-vi="Thả ở chỗ khác">Place elsewhere</button>
-      <button type="button" id="again" data-vi="Về đầu lối">Back to start</button>
-    </div>
-  </div>
-  <div id="meter">
-    <dl>
-      <div><dt data-vi="Quãng đường">Distance</dt><dd><span id="mDone" data-vi="0,0">0.0</span> m</dd></div>
-      <div><dt data-vi="Thời gian">Time</dt><dd><span id="mTime" data-vi="0,0">0.0</span> s</dd></div>
-    </dl>
-    <table>
-      <thead><tr><th scope="col" data-vi="Tốc độ">Speed</th><th scope="col" data-vi="Lệnh">Command</th><th scope="col" data-vi="Đo được">Measured</th></tr></thead>
-      <tbody>
-        <tr><th scope="row" data-vi="Đi, m/s">Move, m/s</th><td id="mGo" data-vi="0,00">0.00</td><td id="mGot" data-vi="0,00">0.00</td></tr>
-        <tr><th scope="row" data-vi="Quay, rad/s">Turn, rad/s</th><td id="mTurn" data-vi="0,00">0.00</td><td id="mTurned" data-vi="0,00">0.00</td></tr>
-      </tbody>
-    </table>
-  </div>
   <div id="way">
-    <p id="line" role="status"><b id="mState" data-is="wait" data-vi="Đang tải">Loading</b> <span id="mNote"></span> <button type="button" id="mWake" data-vi="Chạy tiếp" hidden>Run on</button></p>
     <div id="track" role="img" aria-label="Height profile of the path" data-vi-label="Mặt cắt cao độ của lối đi">
-      <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><defs><clipPath id="gone"><rect id="mBar" width="0" height="100"/></clipPath></defs><path id="hill"/><path id="hillGone" clip-path="url(#gone)"/></svg>
+      <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><defs><clipPath id="gone"><rect id="mBar" y="-20" width="0" height="140"/></clipPath></defs><path id="hill"/><path id="hillLine"/><path id="hillGone" clip-path="url(#gone)"/></svg>
       <i id="mReal" hidden></i><i id="mAt"></i>
     </div>
     <p id="mOf"></p>
   </div>
+  <div id="keys">
+    <button type="button" id="auto" class="go" data-on="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="play" d="M7 4.5v15l12-7.5z"/><path class="stop" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg><span id="autoText" data-vi="Cho robot đi">Start walking</span></button>
+    <button type="button" id="again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7.5 7.5 0 1 0 2.4-5.5M7.5 2.5v4.2h4.2"/></svg><span data-vi="Về vạch xuất phát">Back to start</span></button>
+    <button type="button" id="drop" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-4-4.6-6.5-8-6.5-11a6.5 6.5 0 0 1 13 0c0 3-2.5 6.4-6.5 11zM12 12.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z"/></svg><span data-vi="Đặt chỗ khác">Move robot</span></button>
+  </div>
+  <p id="line" role="status"><b id="mState" data-is="wait" data-vi="Đang tải">Loading</b> <span id="mNote"></span> <button type="button" id="mWake" data-vi="Chạy tiếp" hidden>Resume</button></p>
+  <div id="meter">
+    <dl>
+      <div><dt data-vi="Đã đi">Walked</dt><dd><span id="mDone" data-vi="0,0">0.0</span> m</dd></div>
+      <div><dt data-vi="Thời gian">Time</dt><dd><span id="mTime" data-vi="0,0">0.0</span> s</dd></div>
+    </dl>
+    <table data-min="2">
+      <thead><tr><th scope="col" data-vi="Tốc độ">Speed</th><th scope="col" data-vi="Yêu cầu">Asked</th><th scope="col" data-vi="Đo được">Measured</th></tr></thead>
+      <tbody>
+        <tr><th scope="row" data-vi="Đi, m/s">Travel, m/s</th><td id="mGo" data-vi="0,00">0.00</td><td id="mGot" data-vi="0,00">0.00</td></tr>
+        <tr data-min="3"><th scope="row" data-vi="Quay, rad/s">Turn, rad/s</th><td id="mTurn" data-vi="0,00">0.00</td><td id="mTurned" data-vi="0,00">0.00</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div id="pad" role="application" aria-label="Drive stick: up to go forward, down to go back, sideways to turn" data-vi-label="Cần lái: đẩy lên để tiến, kéo xuống để lùi, gạt ngang để quay"><span data-key="W" data-vi="tiến">go</span><span data-key="S" data-vi="lùi">back</span><span data-key="A" data-vi="trái">left</span><span data-key="D" data-vi="phải">right</span><i id="knob"></i></div>
 </section>
 
 <aside id="panel" aria-labelledby="title" hidden>
@@ -113,7 +116,7 @@
 </aside>
 
 <input type="file" id="files" aria-label="Robot or policy files" data-vi-label="File robot hoặc policy" multiple hidden><input type="file" id="folder" aria-label="Robot or policy folder" data-vi-label="Thư mục robot hoặc policy" webkitdirectory hidden>
-<div id="over" hidden><p data-vi="Thả robot hoặc policy vào đây">Drop a robot or a policy here</p></div>
+<div id="over" hidden><p data-vi="Thả file robot hoặc policy vào đây">Drop your robot or policy files here</p></div>
 <noscript>The simulation needs JavaScript. Trang cần JavaScript để chạy mô phỏng.</noscript>
 <script>
 // The file holds English, data-vi and data-vi-label hold Vietnamese. This runs before the first picture, app.js uses words() again when the language is changed.
@@ -121,6 +124,8 @@ function words(l) {
   document.documentElement.lang = l; for (const e of document.querySelectorAll('[data-vi]')) { e.dataset.en ??= e.textContent; e.textContent = e.dataset[l]; } for (const e of document.querySelectorAll('[data-vi-label]')) { e.dataset.enLabel ??= e.getAttribute('aria-label'); e.setAttribute('aria-label', e.dataset[l + 'Label']); }
   const b = document.getElementById('tongue'), [long, short] = l === 'vi' ? ['English', 'EN'] : ['Tiếng Việt', 'VI']; b.lang = l === 'vi' ? 'en' : 'vi'; b.firstChild.textContent = long; b.lastChild.textContent = short; b.setAttribute('aria-label', `${long} (${short})`);
 }
+// How much is shown: 1 beginner, 2 intermediate, 3 engineer. It never changes the physics.
+{ let n = +new URLSearchParams(location.search).get('level'); try { n ||= +localStorage.getItem('r2d.level'); } catch { } document.documentElement.dataset.level = n === 2 || n === 3 ? n : 1; }
 { let l = new URLSearchParams(location.search).get('lang'); try { l ||= localStorage.getItem('r2d.lang'); } catch { } if (l !== 'vi' && l !== 'en') l = (navigator.languages || [navigator.language]).some(x => /^vi\b/i.test(x)) ? 'vi' : 'en'; words(l); }
 </script>
 <script type="module" src="app.js"></script>

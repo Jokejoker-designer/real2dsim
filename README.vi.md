@@ -8,6 +8,8 @@ Lái robot có chân hoặc có bánh xe trên mặt đất đo từ nơi có th
 
 Trang, gói tải về và cổng MCP có tiếng Việt và tiếng Anh. Trang theo ngôn ngữ của trình duyệt, đổi bằng nút trên thanh đầu. Cổng MCP trả lời tiếng Việt ở `/mcp?lang=vi`.
 
+Thanh đầu còn có ba mức. Làm quen chỉ có robot, sân, thời tiết và một nút bấm. Tìm hiểu có thêm bộ điều khiển, cảm biến và sơ đồ khối. Kỹ sư có đủ thông số, code, nhật ký và gói tải về. Mức chỉ đổi những gì hiện ra, vật lý và kết quả giữ nguyên. Thêm `?level=3` vào địa chỉ thì trang mở thẳng mức Kỹ sư.
+
 ## Chạy thử
 
 Cần [Node.js](https://nodejs.org) bản 20 trở lên, chúng tôi thử trên bản 24.
@@ -100,7 +102,7 @@ Tự kiểm với file của bạn: `node test/policies.mjs cases.json`. Policy 
 ### Python và ROS 2
 
 - **Policy bằng Python:** `python serve_policy.py my.onnx` (hoặc `.pt`, hoặc file `.py` của bạn) trả lời trang qua WebSocket trên máy bạn. File này có trong mỗi gói tải về và ở `/kit/serve_policy.py`. Mô phỏng chờ từng câu trả lời, nên chương trình chậm vẫn cho kết quả như chương trình nhanh. Với policy mẫu của G1, góc đặt lệch trang dưới 0,00001 rad.
-- **ROS 2:** chạy `rosbridge_server` trên máy bạn rồi nối từ bảng Policy. Mỗi giây mô phỏng trang gửi `/clock`, `/joint_states`, `/imu/data` 100 lần, `/odom` và `/tf` 50 lần. Trang nhận `/cmd_vel` (Twist hoặc TwistStamped) và lệnh khớp dạng JointState, JointTrajectory hoặc Float64MultiArray. Đã thử với ROS 2 Jazzy thật.
+- **ROS 2:** chạy `rosbridge_server` trên máy bạn rồi nối từ bảng Điều khiển. Mỗi giây mô phỏng trang gửi `/clock`, `/joint_states`, `/imu/data` 100 lần, `/odom` và `/tf` 50 lần. Trang nhận `/cmd_vel` (Twist hoặc TwistStamped) và lệnh khớp dạng JointState, JointTrajectory hoặc Float64MultiArray. Đã thử với ROS 2 Jazzy thật.
 - Lần nối đầu, Chrome và Edge hỏi quyền truy cập mạng nội bộ. Chọn Cho phép. Sau đó trang nối được tới máy của bạn ở `127.0.0.1`, hoặc tới robot bằng địa chỉ số, ví dụ `ws://192.168.1.20:9090`. Trình duyệt khác có thể từ chối cách thứ hai.
 
 ### Bốn tầng
@@ -134,7 +136,7 @@ Kết quả chia ba phần: cái đo được, cái đã thử, và cái từ đ
 | Chương trình gốc của tác giả policy (MuJoCo Playground), cùng các lỗi đó | trễ lệnh ngã 12 trong 12, động cơ yếu ngã 12 trong 12, không lỗi ngã 0 trong 12 |
 | Các file trang ghi ra | đúng [JSON Schema](site/schema), kiểm bằng Ajv |
 
-Bạn tự kiểm được từng kết quả. Nút "Lưu bộ kiểm chứng" cho một file zip có cảnh MuJoCo, mọi lệnh gửi tới khớp và một file Python:
+Bạn tự kiểm được từng kết quả. Nút "Lưu để tự kiểm chứng" cho một file zip có cảnh MuJoCo, mọi lệnh gửi tới khớp và một file Python:
 
 ```
 pip install mujoco==4.2.0 numpy scipy onnxruntime

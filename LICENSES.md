@@ -53,6 +53,9 @@ None of the third-party components listed below are relicensed to MPL-2.0 or Apa
 | Trees and bushes | `site/assets/` | [MIT](site/assets/LICENSES.txt) | [ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree), SamG-Coder and contributors |
 | Vehicles, firewood, pallets, timber rail | `site/assets/` | [CC BY 4.0](site/assets/LICENSES.txt) | Real2Sim3D, created with Meshy |
 | MuJoCo for the browser | `site/vendor/mujoco/` | [Apache-2.0](site/vendor/mujoco/LICENSE.txt) | DeepMind Technologies Limited (`@mujoco/mujoco`) |
+| IBM Plex Sans typeface | `site/fonts/` | [SIL OFL 1.1](site/fonts/LICENSE-IBM-PLEX.txt) | [IBM Plex](https://github.com/IBM/plex), Copyright 2019 IBM Corp. |
+| Pictures of the five grounds | `site/pictures/` (`duong-nhua`, `cong-truong`, `loi-la-rung`, `loi-da`, `doc-rung`) | CC BY-SA 4.0 | Rendered by the page from the GrandTour grounds above |
+| Pictures of the five robots | `site/pictures/` (named after the folders in `site/robots/`) | Licence of each robot model above | Rendered by the page from those models |
 | three.js | `site/vendor/three/` | [MIT](site/vendor/three/LICENSE.txt) | three.js authors |
 | Soil plate-test data (refitted numbers cited in `site/lib/soil.js` and `kit/real2dsim_env.py`) | Referenced in `site/lib/soil.js`, `kit/real2dsim_env.py` | CC BY 4.0 (refitted) | [Terramechanics Reference Data](https://zenodo.org/records/24634640), UW-Madison |
 | Demonstration films | `site/media/` | CC BY-SA 4.0 | real2Dsim (depicts the GrandTour grounds above; music made with ACE-Step 1.5) |

@@ -4,7 +4,7 @@
   "name": "Đường nhựa ven đồi",
   "note": "Mặt cứng, gần phẳng, có bó vỉa và mép cỏ. Dễ nhất, nên bắt đầu ở đây.",
   "name_en": "Hillside road",
-  "note_en": "Hard and nearly flat, with a kerb and a grass verge. The easiest one, start here.",
+  "note_en": "Hard and nearly flat, with a kerb and some grass. The easiest one, start here.",
   "mission": "2024-11-04-10-57-34",
   "stats": {
    "walk_m": 13.1,
@@ -43,7 +43,7 @@
  {
   "id": "cong-truong",
   "name": "Bãi công trường",
-  "note": "Bùn ướt có vệt bánh xe. Mặt gần phẳng nhưng lồi lõm.",
+  "note": "Bùn ướt hằn vết bánh xe. Gần phẳng nhưng lồi lõm.",
   "name_en": "Construction site",
   "note_en": "Wet mud with tyre tracks. Nearly level but bumpy.",
   "mission": "2024-12-09-11-28-28",
@@ -84,9 +84,9 @@
  {
   "id": "loi-la-rung",
   "name": "Lối lá rụng",
-  "note": "Sỏi phủ lá, dốc nhẹ. Lá che mặt đất nên LiDAR đo mặt lá.",
+  "note": "Lối sỏi dốc, lá phủ kín. LiDAR chỉ thấy mặt lá, không thấy đất bên dưới.",
   "name_en": "Leaf-covered path",
-  "note_en": "Gravel under leaves, gentle slope. The leaves hide the ground, so the LiDAR measured the top of the leaves.",
+  "note_en": "A sloping gravel path under leaves. The LiDAR saw the leaves, not the ground beneath them.",
   "mission": "2024-11-15-10-16-35",
   "stats": {
    "walk_m": 7.3,
@@ -166,9 +166,9 @@
  {
   "id": "doc-rung",
   "name": "Dốc rừng",
-  "note": "Leo dốc sỏi có đá nổi. Khó nhất.",
+  "note": "Leo dốc sỏi lẫn đá nhô lên. Khó nhất.",
   "name_en": "Forest slope",
-  "note_en": "Uphill on gravel with rocks sticking out. The hardest one.",
+  "note_en": "Uphill over gravel with rocks poking out. The hardest one.",
   "mission": "2024-11-04-13-07-13",
   "stats": {
    "walk_m": 10.1,

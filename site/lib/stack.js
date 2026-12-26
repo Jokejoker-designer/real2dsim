@@ -15,7 +15,7 @@ import { T } from './lang.js'; import { height } from './ground.js'; import { co
 export const FORMAT = 'real2dsim-stack/1', GUIDE_HZ = 10, FAST = 5, PLAIN = { delay: 0, torque: 1, stiffness: 1 };
 const clip = (v, a, b) => Math.min(b, Math.max(a, v)), no = (layer, vi, en) => { throw Object.assign(new Error(T(vi, en)), { layer }); };
 /** The names of the layers, for people. */
-export const LAYERS = () => ({ guide: T('Dẫn đường', 'Guide'), legs: 'Policy', others: T('Khớp còn lại', 'Other joints'), motors: T('Động cơ', 'Motors') });
+export const LAYERS = () => ({ guide: T('Dẫn đường', 'Steering'), legs: 'Policy', others: T('Khớp còn lại', 'Other joints'), motors: T('Động cơ', 'Motors') });
 /** Turns typed code into a function. Called again at every start, so that values kept by the code begin afresh. */
 function make(code, name, layer) { let f; try { f = new Function(`${code}\n;return typeof ${name} === 'function' ? ${name} : null;`)(); } catch (e) { no(layer, `Code không chạy được: ${e.message}`, `The code does not run: ${e.message}`); } if (!f) no(layer, `Không thấy hàm ${name}(o) trong code.`, `There is no function ${name}(o) in the code.`); return f; }
 const call = (f, o, layer) => { try { return f(o); } catch (e) { no(layer, `Code báo lỗi: ${e.message}`, `The code reports: ${e.message}`); } };
