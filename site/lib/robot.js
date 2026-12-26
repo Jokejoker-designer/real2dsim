@@ -14,7 +14,8 @@ const r6 = v => +v.toFixed(6), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // ---------- XML and small matrix helpers
 export function parseXML(s) {
-  s = s.replace(/^\uFEFF/, '').replace(/<!--[\s\S]*?-->/g, '').replace(/<\?[\s\S]*?\?>/g, '').replace(/<!DOCTYPE[^>]*>/gi, '').replace(/\s+/g, ' ');
+  if (/<!(?:DOCTYPE|ENTITY)\b/i.test(String(s || ''))) throw new RobotError(T('File XML chứa khai báo DOCTYPE/ENTITY không được phép.', 'XML containing DOCTYPE or ENTITY declarations is not allowed.'));
+  s = s.replace(/^\uFEFF/, '').replace(/<!--[\s\S]*?-->/g, '').replace(/<\?[\s\S]*?\?>/g, '').replace(/\s+/g, ' ');
   const ent = t => t.replace(/&(lt|gt|amp|quot|apos);/g, (_, e) => ({ lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" })[e]), top = { tag: '', attr: {}, kids: [] }, st = [top], re = /<(\/?)([\w:.-]+)((?:\s+[\w:.-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>/g;
   let m; while ((m = re.exec(s))) {
     if (m[1]) { if (st.length < 2 || st.at(-1).tag !== m[2]) throw new RobotError(T(`File XML hỏng ở thẻ </${m[2]}>.`, `The XML is broken at the tag </${m[2]}>.`)); st.pop(); continue; }

@@ -1,4 +1,5 @@
 /dist/
+/.build/
 /.extra
 /test/tmp/*
 !/test/tmp/.gitkeep

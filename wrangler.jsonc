@@ -1,9 +1,9 @@
-// Cloudflare Workers. Build dist/ first: node tools/build_site.mjs
+// Cloudflare Workers. Build dist/ and .build/ first: node tools/build_site.mjs
 {
   "name": "real2dsim",
-  "main": "server/worker.mjs",
+  "main": ".build/worker.mjs",
   "compatibility_date": "2026-12-01",
-  "workers_dev": true,
+  "workers_dev": false,
   "preview_urls": false,
   "routes": [
     { "pattern": "real2dsim.com", "custom_domain": true },
@@ -13,5 +13,14 @@
     "enabled": true,
     "traces": { "enabled": true }
   },
-  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/mcp", "/api/*", "/pack/*", "/media/*"] }
+  // per address and minute. 60 links and 60 downloads: a class of 40 shares one school address
+  "ratelimits": [
+    { "name": "MCP_LIMITER", "namespace_id": "2001", "simple": { "limit": 60, "period": 60 } },
+    { "name": "PASS_LIMITER", "namespace_id": "2002", "simple": { "limit": 60, "period": 60 } },
+    { "name": "DOWNLOAD_LIMITER", "namespace_id": "2003", "simple": { "limit": 60, "period": 60 } },
+    { "name": "CHECKUP_LIMITER", "namespace_id": "2004", "simple": { "limit": 30, "period": 60 } },
+    { "name": "TOKEN_LIMITER", "namespace_id": "2005", "simple": { "limit": 3, "period": 60 } },
+    { "name": "MCP_LINK_LIMITER", "namespace_id": "2006", "simple": { "limit": 10, "period": 60 } }
+  ],
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/mcp", "/api/*", "/pack/*", "/kit/*", "/media/*"] }
 }

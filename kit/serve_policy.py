@@ -14,7 +14,8 @@
 Then open the Policy panel of the page, choose "Python, ROS 2" and press Connect. The simulation waits for every answer.
 policy.json says how the policy was trained: order of the joints, scales, motors. The page writes one for every policy it can read.
 state holds what the robot feels: position, quaternion (w x y z), linear_velocity, angular_velocity, gravity, joint_position, joint_velocity,
-joint_torque, and command and t. Only programs on this computer can connect, and only pages listed in --origin."""
+joint_torque, and command and t. Only programs on this computer can connect, and only pages listed in --origin.
+A program of your own that sends no Origin header, such as a Python script, needs --allow-no-origin."""
 import argparse, asyncio, importlib.util, inspect, json, sys
 from pathlib import Path
 
@@ -75,6 +76,7 @@ async def main():
     p.add_argument("--settings", help="policy.json")
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--origin", action="append", default=[], help="one more page that may connect, for example http://localhost:3000")
+    p.add_argument("--allow-no-origin", action="store_true", help="also allow local programs that send no Origin header")
     a = p.parse_args()
     run, reset, size, acts = load(a.file)
     settings = None
@@ -105,7 +107,8 @@ async def main():
             await ws.send(json.dumps({"type": "error", "text": f"{type(e).__name__}: {e}"}))
         print(f"page left after {n} steps")
 
-    async with websockets.serve(talk, "127.0.0.1", a.port, origins=[None, *PAGES, *a.origin], max_size=2**22):
+    origins = [*([None] if a.allow_no_origin else []), *PAGES, *a.origin]
+    async with websockets.serve(talk, "127.0.0.1", a.port, origins=origins, max_size=2**22):
         print(f"{Path(a.file).name} is ready at ws://127.0.0.1:{a.port}. Press Connect on the page. Stop with Ctrl+C.")
         await asyncio.Future()
 

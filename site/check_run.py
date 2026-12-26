@@ -30,6 +30,55 @@ import numpy as np, mujoco
 
 
 SAME = 1e-4  # m and rad. MuJoCo stops solving a contact at 1e-8, so two builds may differ by that much in one step, and a light ankle makes more of it within half a second
+ALLOWED_MODEL_KEYS = frozenset({
+    "actuator_gainprm", "actuator_biasprm", "actuator_forcerange", "geom_friction",
+    "dof_damping", "dof_armature", "dof_frictionloss", "hfield_data",
+})
+MAX_ZIP_ENTRIES = 256
+MAX_ZIP_BYTES = 200 * 1024 * 1024
+
+
+def apply_model(m, q):
+    for k, v in q.items():
+        if k not in ALLOWED_MODEL_KEYS:
+            raise ValueError(f"Unsupported MjModel attribute in start.json: {k}")
+        arr = getattr(m, k)
+        arr[:] = np.array(v, dtype=arr.dtype).reshape(arr.shape)
+
+
+def safe_extract(zf, dest_dir):
+    dest = pathlib.Path(dest_dir).resolve()
+    infos = zf.infolist()
+    if len(infos) > MAX_ZIP_ENTRIES:
+        raise ValueError(f"Archive has too many entries ({len(infos)} > {MAX_ZIP_ENTRIES}).")
+    if sum(max(0, i.file_size) for i in infos) > MAX_ZIP_BYTES:
+        raise ValueError(f"Archive uncompressed size exceeds {MAX_ZIP_BYTES} bytes.")
+    written = 0
+    for info in infos:
+        raw_name = info.filename.replace("\\", "/")
+        if raw_name.startswith("/") or "\x00" in raw_name:
+            raise ValueError(f"Unsafe archive member path: {info.filename!r}")
+        if (info.external_attr >> 16) & 0o170000 == 0o120000:
+            raise ValueError(f"Symlinks are not allowed in archive: {info.filename!r}")
+        parts = pathlib.PurePosixPath(raw_name).parts
+        if any(p == ".." for p in parts):
+            raise ValueError(f"Path traversal in archive: {info.filename!r}")
+        target = (dest / pathlib.Path(*parts)).resolve() if parts else dest
+        if not target.is_relative_to(dest):
+            raise ValueError(f"Archive member escapes destination: {info.filename!r}")
+        if info.is_dir():
+            target.mkdir(parents=True, exist_ok=True)
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with zf.open(info, "r") as src, open(target, "wb") as dst:
+            while True:
+                chunk = src.read(65536)
+                if not chunk:
+                    break
+                written += len(chunk)
+                if written > MAX_ZIP_BYTES:
+                    raise ValueError(f"Archive decompressed output exceeds {MAX_ZIP_BYTES} bytes.")
+                dst.write(chunk)
 
 
 def table(path):
@@ -47,13 +96,12 @@ def ground_at(m, x, y):
 def replay(folder, whole=False):
     """Steps official MuJoCo through one saved run. whole: in one go, without starting every half second anew."""
     o = json.loads((folder / "start.json").read_text(encoding="utf8")); m = mujoco.MjModel.from_xml_path(str(folder / "scene.xml")); d = mujoco.MjData(m)
-    put = lambda q: [getattr(m, k).__setitem__(slice(None), np.array(v).reshape(getattr(m, k).shape)) for k, v in q.items()]
-    put(o["model"]); every = mujoco.mjtState.mjSTATE_INTEGRATION; want = mujoco.mj_stateSize(m, every)
+    apply_model(m, o["model"]); every = mujoco.mjtState.mjSTATE_INTEGRATION; want = mujoco.mj_stateSize(m, every)
     if want != len(o["state"]): raise SystemExit(f"This MuJoCo ({mujoco.__version__}) keeps {want} numbers per state, the page kept {len(o['state'])}. Install mujoco=={o['mujoco']}.")
     mujoco.mj_setState(m, d, np.array(o["state"], dtype=float), every); n = len(o["joints"]); at, path, full = ({int(r[0]): r[1:] for r in table(folder / f)[1]} for f in ("drive.csv", "path.csv", "states.csv")); later = {q["step"]: q["model"] for q in o["changes"]}
     low, fell, worst, off = 0.0, None, np.zeros(2), None
     for k in range(o["steps"]):
-        if k in later: put(later[k])
+        if k in later: apply_model(m, later[k])
         if k in at:
             r = at[k]; d.ctrl[:n] = r[:n]; d.xfrc_applied[1] = r[n:n + 6]
             if o["geoms"]: m.geom_friction[o["geoms"], 0] = r[n + 6:]
@@ -70,7 +118,11 @@ def replay(folder, whole=False):
 
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a.add_argument("file"); a.add_argument("--policy", help="the .onnx file, to compare its answers"); a = a.parse_args(); root = pathlib.Path(a.file); bad = 0
-    if root.is_file(): t = tempfile.TemporaryDirectory(); zipfile.ZipFile(io.BytesIO(root.read_bytes())).extractall(t.name); root = pathlib.Path(t.name)
+    if root.is_file():
+        t = tempfile.TemporaryDirectory()
+        with zipfile.ZipFile(io.BytesIO(root.read_bytes())) as zf:
+            safe_extract(zf, t.name)
+        root = pathlib.Path(t.name)
     res = json.loads((root / "result.json").read_text(encoding="utf8")); print(f"MuJoCo {mujoco.__version__} for Python, numpy {np.__version__}\n\nPhysics")
     for f in sorted(root.glob("*/start.json")):
         o, worst, _, fell = replay(f.parent); same = (fell is not None) == o["fell"] and worst.max() < SAME; bad += not same; _, _, off, once = replay(f.parent, whole=True)
