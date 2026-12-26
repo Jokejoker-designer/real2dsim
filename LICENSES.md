@@ -31,8 +31,8 @@ Permissive open-source licence allowing reuse, modification, and redistribution 
 | Localization helper | `site/lib/lang.js` | Bilingual Vietnamese/English formatting helper. |
 | Outside check of a saved run, file formats | `site/check_run.py`, `site/schema/*.json` | Uses only official MuJoCo, NumPy, SciPy and onnxruntime. The schemas are kept as comment-free JSON. |
 | Local development server | `server/dev.mjs` | Local HTTP runner for development and testing. |
-| Build & robot conversion scripts | `tools/build_go2.py`, `tools/build_robots.py`, `tools/build_site.mjs`, `tools/add_map.mjs` | First-party conversion and static packaging scripts. |
-| First-party test suite | `test/*.mjs`, `test/*.py` (all 43 test scripts directly under `test/`) | Excludes the third-party robot fixture in `test/robots/spotmicro/` (MIT). |
+| Build & robot conversion scripts | `tools/build_go2.py`, `tools/build_robots.py`, `tools/build_site.mjs`, `tools/check_dist_ip.mjs`, `tools/deploy_safe.ps1`, `tools/add_map.mjs` | First-party conversion and static packaging scripts. |
+| First-party test suite | `test/*.mjs`, `test/*.py` (all 47 test scripts directly under `test/`) | Excludes the third-party robot fixture in `test/robots/spotmicro/` (MIT). |
 
 ---
 
