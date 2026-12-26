@@ -60,7 +60,7 @@ The two humanoid policies were trained by their authors on flat or slightly roug
 - Drive with W A S D, or run a policy: JavaScript written on the page, a trained network with the settings it was trained with, a Python program on your computer, or ROS 2. See "Bring your own policy".
 - Put layers around the policy: a steering layer that gives the commands, a second script for the arms, motors that are weaker or later than in training. See "The four layers".
 - Open the block diagram to see what your policy reads, what it gives back and what it lives on. When the robot falls, ask why. See "Why did it fall?".
-- Attach one of ten simulated sensors, from an HC-SR04 to a Hesai XT32. Fields of view, ray counts and noise follow the makers' data sheets. The numbers we had to guess are marked.
+- Attach one of ten simulated sensors, from an HC-SR04 to a Hesai XT32. Fields of view, ray counts and noise follow the makers' data sheets. The numbers we had to guess are marked. On your own map they also see the objects placed on it, by the shape of each 3D model.
 - Turn on the weather, set by hand or drawn at random from mild to extreme: rain that soaks in and stands in the hollows, wind with gusts, snow, ice and fog. Grip, soft ground, the push on the robot and the sensors change with it. Nothing was measured on these grounds: of 105 grip values, 36 have a published measurement for that kind of surface, 7 were measured with tyres and 62 are estimates.
 - Download a ground and train at home in Python with MuJoCo. The package gives a policy the same numbers as the page, and reads the `policy.json` that the page saves.
 - Bring a map of your own home or street, or a MuJoCo scene. See "Bring your own map".
@@ -195,6 +195,8 @@ Three kinds of file open on the page, from the Ground panel or by dropping them 
 | A MuJoCo scene: `.xml` with its height files, as a folder or a `.zip` | Height fields, upright boxes and the floor plane. Meshes and robots in the scene are left out, and the page says how many |
 | A map package saved here, `real2dsim_<id>.zip` | The same map again |
 
+The cells of your map are kept as they are, from 1 to 6 cm wide, so a gap or a groove stays as deep as in the file. Only a map of more than a million cells is gathered into cells of 5 cm, and the page says so.
+
 When the file does not say what the ground is made of, pick one of 16 surfaces. Grip, water, ice and sinking follow it from then on. Say whether the map is indoors too, so that no rain falls through a roof. Save map gives you the package, Python package gives you the same files as for the grounds of the site.
 
 ### One package, one loader
@@ -204,7 +206,7 @@ The grounds of the site, a new one we publish and the map you bring all go throu
 | File | Contents | Needed |
 |---|---|---|
 | `<id>.json` | size, start, path, solid blocks, figures, source | yes |
-| `<id>.bin.gz` | heights in mm, state of every 5 cm cell, scenery points | yes |
+| `<id>.bin.gz` | heights in mm, state of every cell, scenery points | yes |
 | `<id>.surface.gz` | the surface of every cell, one byte each | no, else one surface for all of it |
 | `<id>.jpg` | the ground from above, north up | no, else it is painted by surface |
 | `<id>.props.json`, `<id>.dots.gz`, `<model>.glb` | 3D models, finer points for the sensors | no |
@@ -216,6 +218,7 @@ The grounds of the site, a new one we publish and the map you bring all go throu
 ```
 node tools/add_map.mjs map.zip about.json picture.webp
 node test/maps.mjs
+node test/objects.mjs
 ```
 
 `about.json` names the map in both languages and its source. The tool refuses a map whose size in metres nobody checked, whose surface nobody named, or whose licence is not CC0, CC BY or CC BY-SA.

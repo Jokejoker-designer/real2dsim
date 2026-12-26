@@ -60,7 +60,7 @@ Hai policy hình người được tác giả huấn luyện trên sàn phẳng 
 - Lái bằng W A S D, hoặc chạy policy: viết JavaScript ngay trên trang, nạp mạng đã huấn luyện kèm file cấu hình của nó, dùng chương trình Python trên máy bạn, hoặc nối ROS 2. Xem mục "Nạp policy của bạn".
 - Đặt các tầng quanh policy: tầng dẫn đường ra lệnh, đoạn mã thứ hai điều khiển tay, động cơ yếu hơn hoặc trễ hơn lúc huấn luyện. Xem mục "Bốn tầng".
 - Mở sơ đồ khối để thấy policy đọc gì, trả ra gì và sống nhờ đâu. Robot ngã thì bấm hỏi vì sao. Xem mục "Vì sao ngã?".
-- Gắn một trong mười cảm biến giả, từ HC-SR04 đến Hesai XT32. Góc nhìn, số tia và độ nhiễu lấy theo tài liệu hãng, số nào phải đoán thì có ghi.
+- Gắn một trong mười cảm biến giả, từ HC-SR04 đến Hesai XT32. Góc nhìn, số tia và độ nhiễu lấy theo tài liệu hãng, số nào phải đoán thì có ghi. Trên map của bạn, cảm biến còn thấy các vật đã đặt, đúng theo hình mẫu 3D.
 - Bật thời tiết, tự chỉnh hoặc bốc ngẫu nhiên từ ôn hòa tới khắc nghiệt: mưa ngấm xuống và đọng ở chỗ trũng, gió giật, tuyết, băng, sương mù. Độ bám, đất mềm, lực đẩy vào robot và cảm biến đổi theo. Không số nào đo tại các sân này: trong 105 số độ bám, 36 số có phép đo đã công bố cho loại bề mặt đó, 7 số đo bằng lốp xe, 62 số là ước lượng.
 - Tải sân về, huấn luyện bằng Python và MuJoCo trên máy mình. Policy nhận cùng những con số như trên trang, và bộ Python đọc được file `policy.json` trang lưu ra.
 - Mang map nhà bạn, ngõ nhà bạn hoặc một cảnh MuJoCo vào. Xem mục "Mang map của bạn vào".
@@ -195,6 +195,8 @@ Trang mở được ba loại file, từ bảng Sân hoặc thả thẳng vào t
 | Cảnh MuJoCo: `.xml` kèm file cao độ, cả thư mục hoặc `.zip` | Height field, hộp đứng thẳng và mặt phẳng sàn. Mesh và robot trong cảnh bị bỏ ra, trang có ghi bao nhiêu |
 | Gói map lưu từ trang này, `real2dsim_<id>.zip` | Đúng map đó |
 
+Ô lưới của map giữ nguyên, từ 1 đến 6 cm, nên khe và rãnh sâu đúng như trong file. Chỉ map trên một triệu ô mới bị gộp thành ô 5 cm, và trang có ghi rõ.
+
 File không ghi mặt sân làm bằng gì thì bạn chọn một trong 16 loại. Độ bám, nước đọng, băng và độ lún đi theo loại đó. Bạn cũng nên chọn map ở trong nhà hay ngoài trời, để mưa không rơi xuyên mái. Nút Lưu map cho ra gói map, nút gói Python cho ra cùng bộ file như các sân có sẵn.
 
 ### Một gói, một bộ nạp
@@ -204,7 +206,7 @@ Sân có sẵn, sân mới đăng và map bạn mang vào đều đi qua hàm `o
 | File | Có gì | Bắt buộc |
 |---|---|---|
 | `<id>.json` | cỡ, vạch xuất phát, lối đi, khối cản, số liệu, nguồn | có |
-| `<id>.bin.gz` | cao độ theo mm, trạng thái từng ô 5 cm, điểm cảnh | có |
+| `<id>.bin.gz` | cao độ theo mm, trạng thái từng ô, điểm cảnh | có |
 | `<id>.surface.gz` | loại bề mặt từng ô, mỗi ô một byte | không, thiếu thì cả sân một loại |
 | `<id>.jpg` | ảnh nhìn từ trên xuống, hướng bắc ở trên | không, thiếu thì tô theo bề mặt |
 | `<id>.props.json`, `<id>.dots.gz`, `<model>.glb` | mẫu 3D, điểm mịn hơn cho cảm biến | không |
@@ -216,6 +218,7 @@ Sân có sẵn, sân mới đăng và map bạn mang vào đều đi qua hàm `o
 ```
 node tools/add_map.mjs map.zip about.json picture.webp
 node test/maps.mjs
+node test/objects.mjs
 ```
 
 `about.json` ghi tên map bằng hai thứ tiếng và nguồn của nó. Công cụ từ chối map chưa ai đối chiếu tỷ lệ mét, chưa ai ghi loại bề mặt, hoặc có giấy phép khác CC0, CC BY, CC BY-SA.

@@ -17,12 +17,12 @@ export function height(g, x, y) { const [u, v] = at(g, x, y), i = Math.min(g.nx 
 export function stateAt(g, x, y) { const [u, v] = at(g, x, y), i = Math.round(u), j = Math.round(v); return i < 0 || j < 0 || i >= g.nx || j >= g.ny ? 0 : g.state[j * g.nx + i]; }
 export function hfieldFile(g) { const u = new Uint8Array(8 + 4 * g.z.length), d = new DataView(u.buffer); d.setInt32(0, g.ny, true); d.setInt32(4, g.nx, true); new Float32Array(u.buffer, 8).set(g.z); return u; } // MuJoCo's own binary height field
 export function sceneXML(g, rob, an, set, o = {}) { // o: friction, pos, yaw, blocks
-  let lo = 1e9, hi = -1e9; for (const v of g.z) { if (v < lo) lo = v; if (v > hi) hi = v; } const mu = o.friction ?? .8, C = 'contype="2" conaffinity="1"', r = v => +v.toFixed(4), X = rob ? robotXML(rob, an, set, o.pos, o.yaw) : { asset: '', body: '', actuator: '' };
+  let lo = 1e9, hi = -1e9; for (const v of g.z) { if (v < lo) lo = v; if (v > hi) hi = v; } const mu = o.friction ?? .8, C = 'contype="2" conaffinity="1"', r = v => +v.toFixed(4), X = rob ? robotXML(rob, an, set, o.pos, o.yaw, g.cell) : { asset: '', body: '', actuator: '' };
   const blocks = o.blocks === false ? '' : g.boxes.map(b => `    <geom type="box" size="${r(b[2])} ${r(b[3])} ${r((b[5] - b[4]) / 2)}" pos="${r(b[0])} ${r(b[1])} ${r((b[5] + b[4]) / 2)}"${b[6] ? ` euler="0 0 ${r(b[6])}"` : ''} friction="${mu} .01 .001" rgba=".6 .6 .6 .4" ${C}/>`).join('\n');
   return `<mujoco model="real2Dsim ${g.id}">
   <!-- ${(g.name_en ? `${g.name_en} (${g.name})` : g.name).replace(/--+/g, '-')}. ${g.own ? 'A map brought by its owner' : !g.mission ? `Ground: ${g.source.title}, ${g.source.by}, ${g.source.licence}`.replace(/--/g, '-') : `${/^video/.test(g.origin || g.stats?.origin || '') ? 'Ground rebuilt from video by the Real2Sim3D core. Video: GrandTour dataset, front camera of an ANYmal' : 'Ground measured by the lidar of an ANYmal: GrandTour dataset'}, mission ${g.mission}`}. See SOURCE.txt. Friction is an estimate, not a measurement. -->
 ${rob ? "" : `  <include file="robot.xml"/>\n`}  <compiler angle="radian" autolimits="true" balanceinertia="true" boundmass="1e-4" boundinertia="1e-7"/>
-  <option timestep="0.002" cone="elliptic" impratio="10" integrator="implicitfast"/>
+  <option timestep="0.002" cone="elliptic" impratio="10" integrator="implicitfast"${g.cell < .04 ? '><flag multiccd="disable"/></option>' : '/>'}
   <visual><headlight ambient=".4 .4 .4"/><map zfar="200"/></visual>
   <asset>
     <hfield name="ground" file="ground.hf" size="${r((g.nx - 1) * g.cell / 2)} ${r((g.ny - 1) * g.cell / 2)} ${r(Math.max(hi - lo, .001))} 1"/>
@@ -37,4 +37,4 @@ ${X.body}
 ${rob ? `  <actuator>\n${X.actuator}\n  </actuator>\n` : ''}</mujoco>
 `;
 }
-export function robotFile(rob, an, set) { const X = robotXML(rob, an, set, [0, 0, set.height + .5]); return `<mujoco>\n  <!-- ${rob.name.replace(/--/g, '')}: made from the URDF by real2Dsim. In robot.json, values marked "guess" are guesses. -->\n  <asset>\n    ${X.asset}\n  </asset>\n  <worldbody>\n${X.body}\n  </worldbody>\n  <actuator>\n${X.actuator}\n  </actuator>\n</mujoco>\n`; }
+export function robotFile(rob, an, set, cell) { const X = robotXML(rob, an, set, [0, 0, set.height + .5], 0, cell); return `<mujoco>\n  <!-- ${rob.name.replace(/--/g, '')}: made from the URDF by real2Dsim. In robot.json, values marked "guess" are guesses. -->\n  <asset>\n    ${X.asset}\n  </asset>\n  <worldbody>\n${X.body}\n  </worldbody>\n  <actuator>\n${X.actuator}\n  </actuator>\n</mujoco>\n`; }

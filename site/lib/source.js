@@ -25,11 +25,13 @@ export const creditLine = g => { const k = kind(g), s = g.source; return k === '
 export const SURFACE = () => ({ asphalt: T('Nhựa đường', 'Asphalt'), concrete: T('Bê tông', 'Concrete'), paving_brick: T('Gạch lát', 'Paving'), tile_glossy: T('Gạch men bóng', 'Glossy tile'), epoxy: T('Sàn epoxy', 'Epoxy floor'), wood: T('Gỗ', 'Wood'), metal: T('Kim loại', 'Metal'), gravel: T('Sỏi rời', 'Loose gravel'), rock: T('Đá', 'Rock'), dirt: T('Đất', 'Dirt'), mud: T('Đất sét, bùn', 'Clay, mud'), grass: T('Cỏ', 'Grass'), leaves: T('Lá rụng', 'Fallen leaves'), sand: T('Cát', 'Sand'), packed_gravel: T('Sỏi nén', 'Packed gravel'), forest_floor: T('Đất rừng', 'Forest floor') });
 /** How sure the size in metres is, for a map that did not come from a LiDAR: [in words, is it verified]. */
 export const scaleOf = g => { const s = g.scale, m = s?.camera_m && num(s.camera_m, 2); return g.by === 'mujoco' && s?.source !== 'checked' ? [T('theo số trong file, trang không kiểm được', 'as written in the file, the page cannot check it'), false] : s?.source === 'checked' ? [T(`đã đối chiếu với khoảng cách thật ${num(s.true_m, 2)} m, map lệch ${num(Math.abs(s.off), 1)}%`, `compared with a true distance of ${num(s.true_m, 2)} m, the map is ${num(Math.abs(s.off), 1)}% off`), true] : s?.source === 'reference' ? [T('có mốc đo thật trong lúc quay', 'fixed by a reference measured while filming'), true] : s?.source === 'camera height' ? [T(`theo chiều cao camera ${m} m đã đo, chưa đối chiếu với vật nào`, `from a measured camera height of ${m} m, not checked against any object`), false] : m ? [T(`theo chiều cao camera mặc định ${m} m, chưa đo thật`, `from a default camera height of ${m} m, never measured`), false] : [T('chưa có mốc đo nào', 'nothing to check it against'), false]; };
+/** How wide the cells of a ground are, in words. */
+export const cellOf = g => `${c(Math.round(1000 * g.cell) / 10)} cm`;
 /** The sheet of a map that has no LiDAR behind it. */
 export function mapSheet(g) {
   const s = g.stats, surface = g.all ? SURFACE()[g.all] : '', r2s = g.by === 'real2sim3d'; return {
     have: [[T('Dựng từ', 'Made from'), r2s ? T('video điện thoại, bằng Real2Sim3D', 'a phone video, by Real2Sim3D') : T('cảnh MuJoCo do bạn mở', 'a MuJoCo scene you opened')], [T('Tỷ lệ mét', 'Size in metres'), scaleOf(g)[0]], [T('Loại bề mặt', 'Kind of surface'), g.known ? T(`Real2Sim3D đoán từ video, còn ${s.unlabelled_pct ?? 0}% diện tích không nhận ra nên tính theo loại phổ biến nhất`, `guessed by Real2Sim3D from the video, ${s.unlabelled_pct ?? 0}% of the area was not recognised and counts as the most common kind`) + (g.by_hand_pct ? T(`, ${c(g.by_hand_pct)}% diện tích được sửa tay`, `, ${c(g.by_hand_pct)}% of the area was corrected by hand`) : '') : T(`file không ghi, ${surface ? `chọn tay là ${surface.toLowerCase()} cho cả sân` : 'tạm tính là đất'}`, `the file does not say, ${surface ? `set by hand to ${surface.toLowerCase()} for all of it` : 'treated as dirt for now'}`)], [T('Lối đi', 'Path'), g.way === 'filmed' ? T('đường người quay đã đi, phần còn trống', 'where the person filming walked, the free part of it') : T('trang tự tìm qua chỗ trống rộng nhất', 'found by the page through the widest free space')], ...(g.left_out ? [[T('Bỏ lại', 'Left out'), g.by === 'real2sim3d' ? T(`${g.left_out} vật bạn đã đặt nhưng file không ghi kích thước`, `${g.left_out} placed ${g.left_out === 1 ? 'object that comes' : 'objects that come'} without a size`) : T(`${g.left_out} vật là lưới 3D hoặc robot, trang chưa nhận`, `${g.left_out} meshes or robots, which the page does not take in`)]] : [])],
-    measured: [[T('Diện tích có mặt đất', 'Area with ground'), `${c(s.area_m2)} m²`], ...(r2s ? [[T('Camera nhìn thấy, trong 2,5 m quanh lối', 'Seen by the camera, within 2.5 m of the path'), `${s.seen_pct}%`]] : []), [T('Cỡ ô', 'Cell size'), `${Math.round(g.cell * 100)} cm`], ...(s.slope_deg != null ? [[T('Độ dốc thường gặp quanh lối đi', 'Typical slope around the path'), `${c(s.slope_deg)}°`], [T('Độ gồ ghề quanh lối đi', 'Roughness around the path'), T(`${c(s.rough_cm)} cm, chỗ xấu ${c(s.rough_p90_cm)} cm`, `${c(s.rough_cm)} cm, ${c(s.rough_p90_cm)} cm in the rough spots`)]] : []), [T('Vật quanh lối', 'Things around it'), T(`${vn(s.scene_points)} điểm, ${s.blocks} khối cản robot`, `${vn(s.scene_points)} points, ${s.blocks} solid blocks`)]],
+    measured: [[T('Diện tích có mặt đất', 'Area with ground'), `${c(s.area_m2)} m²`], ...(r2s ? [[T('Camera nhìn thấy, trong 2,5 m quanh lối', 'Seen by the camera, within 2.5 m of the path'), `${s.seen_pct}%`]] : []), [T('Cỡ ô', 'Cell size'), g.gathered ? T(`${cellOf(g)}, gộp từ ô ${cellOf({ cell: g.gathered })} vì map quá nhiều ô. Khe hẹp hơn 5 cm gần như biến mất`, `${cellOf(g)}, gathered from cells of ${cellOf({ cell: g.gathered })} because the map has too many. Gaps narrower than 5 cm are mostly gone`) : cellOf(g)], ...(s.slope_deg != null ? [[T('Độ dốc thường gặp quanh lối đi', 'Typical slope around the path'), `${c(s.slope_deg)}°`], [T('Độ gồ ghề quanh lối đi', 'Roughness around the path'), T(`${c(s.rough_cm)} cm, chỗ xấu ${c(s.rough_p90_cm)} cm`, `${c(s.rough_cm)} cm, ${c(s.rough_p90_cm)} cm in the rough spots`)]] : []), [T('Vật quanh lối', 'Things around it'), T(`${vn(s.scene_points)} điểm, ${s.blocks} khối cản robot`, `${vn(s.scene_points)} points, ${s.blocks} solid blocks`)]],
     guessed: [[T('Ô không nhìn thấy', 'Cells nobody saw'), T('để trống, robot bước vào là hết lượt. Ô nối từ ô bên cạnh được đánh dấu riêng', 'left open, a robot that steps there ends its run. Cells joined from their neighbours are marked')], [T('Ma sát', 'Friction'), T('0,8 lúc khô ráo, bật Thời tiết thì theo bề mặt. Chưa ai đo tại chỗ', '0.8 when dry, by surface with Weather on. Nobody measured it on site')], [T('Khối cản', 'Solid blocks'), T('hộp thẳng đứng, thường to hơn vật thật một chút', 'upright boxes, usually a little larger than the real thing')]],
   };
 }
@@ -161,7 +163,7 @@ ${row(seenRows(q).slice(0, 4))}` : 'Sân này không có bản quét thật đ�
 CHƯA MÔ PHỎNG
   - Độ phản xạ của từng vật, kính, bóng phản chiếu trong vũng nước, nắng, bụi, người đi lại.
   - Méo do robot đang đi: mỗi lần đo lấy từ một thế đứng.
-  - Khối cản của phần vật lý và vết lún thì cảm biến không thấy.
+  - ${g.own ? 'Vết lún trên đất mềm thì cảm biến không thấy. Vật có mẫu 3D được thấy đúng hình mẫu, vật khác được thấy qua điểm quét hoặc khối cản của nó.' : 'Khối cản của phần vật lý và vết lún thì cảm biến không thấy.'}
 
 KHI BẬT THỜI TIẾT
   - LiDAR: mưa, tuyết, sương mù làm tia yếu dần (công thức LISA cho mưa). Hạt mưa trả về điểm giả ở gần: 0,15 % đến 6 % số tia, số đo của Linnhoff và cộng sự. Mưa bao nhiêu thì ứng với bao nhiêu điểm giả là trang tự đoán.
@@ -174,7 +176,7 @@ KHI BẬT THỜI TIẾT
 TRANG WEB VÀ BỘ PYTHON KHÁC NHAU Ở ĐÂU
   - Thân robot che tia: trang dùng hình vỏ, bộ Python dùng khối va chạm trong robot.xml.
   - Số ngẫu nhiên khác nhau, độ rung thì cùng cỡ.
-  - Bộ Python không có mẫu cây, xe. Trang mặc định cũng bắn vào chấm đo, không vào mẫu.
+  - ${g.own ? 'Vật trên map có ở cả hai bên. Trong bộ Python, chúng nằm ở objects.xml.' : 'Bộ Python không có mẫu cây, xe. Trang mặc định cũng bắn vào chấm đo, không vào mẫu.'}
 
 ${Object.keys(SENSORS).map(k => [k, about(k)]).map(([k, s]) => `${s.name.toUpperCase()}  (sensor="${k}")
   ${s.what}
@@ -191,7 +193,7 @@ ${row(seenRows(q).slice(0, 4))}` : 'There are no real scans of this ground to co
 NOT SIMULATED
   - How well each object reflects, glass, the mirror image in a puddle, sunlight, dust, people walking by.
   - Blur from the walking robot: each scan is taken from one pose.
-  - The sensors do not see the solid blocks of the physics or the footprints in soft ground.
+  - ${g.own ? 'The sensors do not see footprints in soft ground. An object with a 3D model is seen by the shape of that model, any other by its scanned points or its solid block.' : 'The sensors do not see the solid blocks of the physics or the footprints in soft ground.'}
 
 WITH WEATHER ON
   - LiDAR: rain, snow and fog dim the beam (the LISA formula for rain). Drops give false points close by, 0.15% to 6% of the rays as measured by Linnhoff et al. Which rain gives how many is our own reading.
@@ -204,7 +206,7 @@ WITH WEATHER ON
 WHERE THE WEB PAGE AND THE PYTHON KIT DIFFER
   - The robot's own body blocks rays: the page uses its drawn shapes, the kit uses the collision shapes in robot.xml.
   - The random numbers differ, the size of the noise is the same.
-  - The kit has no tree or car models. The page also aims at the measured points by default, not at the models.
+  - ${g.own ? 'Both have the objects on the map. In the kit they are in objects.xml.' : 'The kit has no tree or car models. The page also aims at the measured points by default, not at the models.'}
 
 ${Object.keys(SENSORS).map(k => [k, about(k)]).map(([k, s]) => `${s.name.toUpperCase()}  (sensor="${k}")
   ${s.what}

@@ -14,7 +14,7 @@
 //   <id>.props.json, <id>.dots.gz, <asset>.glb      models to look at, finer points for the sensors
 import { decode, gunzip } from './ground.js'; import { CLASSES } from './weather.js'; import { zip, unzip } from './zip.js'; import { T } from './lang.js';
 
-export const FORMAT = 'real2dsim.map', VERSION = 1, CELL = .05;
+export const FORMAT = 'real2dsim.map', VERSION = 2, CELL = .05, CELLS = [.01, .06]; // CELL: cells of the grounds of the site, m. CELLS: what a map may have, smallest and largest. Version 1 knew cells of 5 cm only
 export class MapError extends Error { constructor(t) { super(t); this.name = 'Error'; } }
 export const gzip = async u => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
 const text = u => new TextDecoder().decode(u), num = v => typeof v === 'number' && Number.isFinite(v);
@@ -24,8 +24,8 @@ export function check(m) {
   if (!m || typeof m !== 'object') return T('Gói map không có phần mô tả.', 'The map package has no description.');
   if (m.v > VERSION) return T('Gói map này do bản mới hơn tạo ra. Tải lại trang rồi mở lại.', 'This map package was made by a newer version. Reload the page and open it again.');
   if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(m.id || '')) return T('Mã của map không hợp lệ.', 'The id of the map is not valid.');
-  if (![m.nx, m.ny].every(v => Number.isInteger(v) && v >= 8 && v <= 4000) || m.nx * m.ny > 3e6) return T('Map quá nhỏ hoặc quá lớn. Trang mở được tới 3 triệu ô, cỡ 85 × 85 m.', 'The map is too small or too large. The page opens up to 3 million cells, about 85 × 85 m.');
-  if (Math.abs(m.cell - CELL) > 1e-6) return T('Ô của map phải là 5 cm.', 'The cells of the map must be 5 cm.');
+  if (![m.nx, m.ny].every(v => Number.isInteger(v) && v >= 8 && v <= 4000) || m.nx * m.ny > 3e6) return T('Map quá nhỏ hoặc quá lớn. Trang mở được tới 3 triệu ô, cỡ 85 × 85 m nếu mỗi ô rộng 5 cm.', 'The map is too small or too large. The page opens up to 3 million cells, about 85 × 85 m with cells of 5 cm.');
+  if (!num(m.cell) || m.cell < CELLS[0] - 1e-6 || m.cell > CELLS[1] + 1e-6) return T('Ô của map phải rộng từ 1 đến 6 cm.', 'The cells of the map must be 1 to 6 cm wide.');
   if (![m.x0, m.y0].every(num) || !Number.isInteger(m.n) || m.n < 0 || m.n > 2e6) return T('Vị trí hoặc số điểm của map không đọc được.', 'The position or the number of points of the map cannot be read.');
   if (!Array.isArray(m.walk) || m.walk.length < 2 || m.walk.length > 20000 || !m.walk.every(w => Array.isArray(w) && w.length >= 3 && w.every(num))) return T('Map không có lối đi.', 'The map has no path to walk.');
   if (!Array.isArray(m.boxes) || m.boxes.length > 2e4 || !m.boxes.every(b => Array.isArray(b) && b.length >= 6 && b.every(num) && b[2] > 0 && b[3] > 0 && b[5] > b[4])) return T('Khối cản của map không đọc được.', 'The solid blocks of the map cannot be read.');
@@ -46,7 +46,7 @@ export function findMaps(Z) {
 /** Writes the files of a map. g: as openMap gives it (z in m). extra: more files by name. */
 export async function writeMap(g, extra = {}) {
   const { z, state, scene, cls, known, ...m } = g, N = z.length, n = scene.n, u = new Uint8Array(3 * N + 10 * n), hi = new Int16Array(N); for (let i = 0; i < N; i++) hi[i] = Math.max(-32767, Math.min(32767, Math.round(1000 * z[i])));
-  u.set(new Uint8Array(hi.buffer)); u.set(state, 2 * N); u.set(new Uint8Array(scene.p.buffer, scene.p.byteOffset, 6 * n), 3 * N); u.set(scene.c, 3 * N + 6 * n); u.set(scene.cls, 3 * N + 9 * n); const head = { format: FORMAT, v: VERSION, ...m, n }, wrong = check(head); if (wrong) throw new MapError(wrong);
+  u.set(new Uint8Array(hi.buffer)); u.set(state, 2 * N); u.set(new Uint8Array(scene.p.buffer, scene.p.byteOffset, 6 * n), 3 * N); u.set(scene.c, 3 * N + 6 * n); u.set(scene.cls, 3 * N + 9 * n); const head = { format: FORMAT, v: Math.abs(m.cell - CELL) < 1e-6 ? 1 : VERSION, ...m, n }, wrong = check(head); if (wrong) throw new MapError(wrong);
   return { [`${m.id}.json`]: new TextEncoder().encode(JSON.stringify(head)), [`${m.id}.bin.gz`]: await gzip(u), ...(known ? { [`${m.id}.surface.gz`]: await gzip(cls) } : {}), ...extra };
 }
 export const packMap = (id, files) => zip(Object.fromEntries(Object.entries(files).map(([n, u]) => [`${id}/${n}`, u])));

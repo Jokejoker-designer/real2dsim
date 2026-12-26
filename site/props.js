@@ -14,7 +14,7 @@
 // limitations under the License.
 
 // Trees, bushes, vehicles and piles standing in for the lidar points at the same place and size. Drawn only: the ground, the solid blocks and every score never read them.
-import * as THREE from './vendor/three/three.module.min.js'; import { GLTFLoader } from './vendor/three/GLTFLoader.js'; import { covered } from './lib/rays.js';
+import * as THREE from './vendor/three/three.module.min.js'; import { GLTFLoader } from './vendor/three/GLTFLoader.js'; import { covered, EDGE } from './lib/rays.js';
 
 const STEP = [9, 20], up = new THREE.Matrix4().makeRotationX(Math.PI / 2), loader = new GLTFLoader(), pics = new THREE.TextureLoader(), V = THREE.Vector3;
 /** Things between the eye and the robot open up, and tree tops are cut away when one looks down from high above. */
@@ -49,5 +49,5 @@ export class Props {
       for (const l in m.lv) for (const [G, , , I] of m.lv[l]) { I.count = n[l]; I.visible = n[l] > 0; I.instanceMatrix.needsUpdate = true; this.triangles += n[l] * G.index.count / 3; } }
   }
   /** Lidar points that a model stands in for, at that place and that height: 1 = not drawn while the models are shown. Low growth under a crown stays. */
-  covered(g, n, at) { return covered(this.data, n, at); }
+  covered(g, n, at) { return covered(this.data, n, at, EDGE(g)); }
 }

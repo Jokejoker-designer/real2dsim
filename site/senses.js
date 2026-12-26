@@ -17,15 +17,15 @@
 import { Sensor, SENSORS } from './lib/sensors.js'; import { T, lang } from './lib/lang.js'; export { SENSORS };
 const get = async u => { const r = await fetch(u); return r.ok ? r.arrayBuffer() : null; };
 export class Senses {
-  constructor(on) { this.on = on; this.id = ''; this.team = []; this.opt = {}; this.models = false; } // on(scan), on.error(text), on.ready(info)
+  constructor(on) { this.on = on; this.id = ''; this.team = []; this.opt = {}; this.models = false; this.held = null; } // on(scan), on.error(text), on.ready(info)
   /** g: the ground, bot: { urdf, meshes }. Threads are only started when a sensor needs rays, and stopped with the last one: each holds a copy of the ground. */
   async use(id, g, bot, opt = {}) {
     this.id = id; this.opt = opt; this.last = null; this.hist = []; this.k = 0; this.busy = 0; this.n = (this.n || 0) + 1; if (!id) return this.stop(); const s = this.s = SENSORS[id]; if (s.give === 'imu') { this.own = new Sensor(id, 1 + Math.floor(Math.random() * 1e6)); return this.stop(true); }
     const need = s.n > 5000 ? Math.max(1, Math.min(4, Math.floor((navigator.hardwareConcurrency || 2) / 2) - 1, navigator.maxTouchPoints > 1 ? 2 : 4)) : 1, key = `${g.id} ${this.models} ${need}`; if (this.key !== key) { this.stop(true); this.key = key; await this.gather(g, need); if (this.key !== key) return; } if (this.bot !== bot) { this.bot = bot; this.all('robot', bot); } this.all('pick', { id, opt });
   }
   async gather(g, need) {
-    this.up = 0; this.bot = null; const key = this.key, [dots, P] = this.held ? [null, null] : await Promise.all([get(`data/${g.id}.dots.gz`), this.models ? get(`data/${g.id}.props.json`) : null]), props = P && JSON.parse(new TextDecoder().decode(P)), shapes = props && await Promise.all(props.models.map(m => get(`assets/${m.id}.ray`))); if (this.key !== key) return;
-    this.team = Array.from({ length: need }, (_, me) => { const w = new Worker('sense.js', { type: 'module' }); w.onmessage = e => this.team.includes(w) && this.heard(e.data); w.onerror = e => this.on.error?.(e.message || T('Trình duyệt này không chạy được cảm biến.', 'This browser cannot run the sensors.')); w.postMessage({ t: 'who', me, of: need, lang: lang() }); w.postMessage({ t: 'air', sky: this.sky || null }); w.postMessage({ t: 'ground', g, dots, props, shapes }); return w; });
+    this.up = 0; this.bot = null; const key = this.key, own = this.held, [dots, P] = own ? [null, own[`${g.id}.props.json`]] : await Promise.all([get(`data/${g.id}.dots.gz`), this.models ? get(`data/${g.id}.props.json`) : null]), props = P && JSON.parse(new TextDecoder().decode(P)), shapes = props && await Promise.all(props.models.map(m => own ? own[`${m.id}.glb`] : get(`assets/${m.id}.ray`))); /* the objects on a visitor's map are always seen: nothing else was measured where they stand */ if (this.key !== key) return;
+    this.team = Array.from({ length: need }, (_, me) => { const w = new Worker('sense.js', { type: 'module' }); w.onmessage = e => this.team.includes(w) && this.heard(e.data); w.onerror = e => this.on.error?.(e.message || T('Trình duyệt này không chạy được cảm biến.', 'This browser cannot run the sensors.')); w.postMessage({ t: 'who', me, of: need, lang: lang() }); w.postMessage({ t: 'air', sky: this.sky || null }); w.postMessage({ t: 'ground', g, dots, props, shapes, own: !!own }); return w; });
   }
   /** What the weather left on the ground (the message `wet` of the physics), or null. */
   weather(m) { this.sky = m && { w: m.w, film: m.film, pond: m.pond, white: m.white, ice: m.ice }; this.all('air', { sky: this.sky }); }

@@ -49,10 +49,12 @@ def level_of(w):
 
 
 def pick(w):
-    """A name of PRESETS or a dict -> all values."""
+    """A name of PRESETS, "clear" or a dict -> all values."""
+    if w == "clear":
+        w = {}
     if isinstance(w, str):
         if w not in PRESETS:
-            raise ValueError(f'weather must be one of {list(PRESETS)}, "random:0.7" or a dict with {list(CALM)}')
+            raise ValueError(f'weather must be one of {["clear", *PRESETS]}, "random:0.7" or a dict with {list(CALM)}')
         w = PRESETS[w]
     unknown = set(w) - set(CALM) - {"vi", "en"}
     if unknown:
@@ -253,7 +255,7 @@ class Basin:
             self.rise[q, small[back]] = np.array(rise[q])[back]
         c = np.nonzero(self.dep)[0]
         self.cells = c[np.lexsort((c, self.z[c], self.dep[c]))]
-        # slope over 25 cm, so that the noise of single cells does not decide how fast a film runs off
+        # slope over 20 cm, so that the noise of single cells does not decide how fast a film runs off
         g, s = self.z.reshape(ny, nx), state.reshape(ny, nx)
 
         def at(di, dj):
@@ -264,7 +266,8 @@ class Basin:
             t[t] &= s[yy[t], xx[t]]
             a[t] = g[yy[t], xx[t]]
             return a
-        self.slope = np.where(s, np.maximum(0.005, np.hypot(at(2, 0) - at(-2, 0), at(0, 2) - at(0, -2)) / (4000 * self.cell)), 0.005).ravel().astype(np.float32)
+        w = max(1, int(0.1 / self.cell + 0.5))
+        self.slope = np.where(s, np.maximum(0.005, np.hypot(at(w, 0) - at(-w, 0), at(0, w) - at(0, -w)) / (2000 * w * self.cell)), 0.005).ravel().astype(np.float32)
 
 
 def line(p, x):
@@ -456,7 +459,8 @@ def soft_ground(Soil):
             return self.caps[f, n]
 
         def here(self, i, j):
-            return self.snow or self.laws[self.wet.cls[min(self.wet.ny - 1, int(i / self.FINE + 0.5)), min(self.wet.nx - 1, int(j / self.FINE + 0.5))]]
+            r = self.split(self.wet.cell)
+            return self.snow or self.laws[self.wet.cls[min(self.wet.ny - 1, int(i / r + 0.5)), min(self.wet.nx - 1, int(j / r + 0.5))]]
 
         def law(self, f, force, i=None, j=None):
             s = None if i is None else self.here(i, j)
@@ -495,7 +499,7 @@ def soft_ground(Soil):
 
 def shelter(wet, z, frm):
     """How much of the wind is left behind the solid blocks, cell by cell on a 20 cm grid. A block of height H shelters about 10 H downwind."""
-    q, W = 4, TABLE["wind"]
+    q, W = max(1, int(0.2 / wet.cell + 0.5)), TABLE["wind"]
     nx, ny, c = math.ceil(wet.nx / q), math.ceil(wet.ny / q), wet.cell * q
     H, s, ux, uy = np.zeros((ny, nx)), np.zeros((ny, nx)), math.cos(frm * math.pi / 180), math.sin(frm * math.pi / 180)
     for b in wet.boxes:

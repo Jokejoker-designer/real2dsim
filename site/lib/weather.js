@@ -10,7 +10,7 @@
 // All numbers of the surfaces come from weather_table.js (sources in tools/weather_table.json). They are published values for that KIND of surface,
 // not measurements of this ground, and the page says so.
 // kit/real2dsim_weather.py holds the same steps in Python: change both together.
-import { TABLE } from './weather_table.js'; import { Soil, FINE } from './soil.js';
+import { TABLE } from './weather_table.js'; import { Soil, split } from './soil.js';
 
 export const CLASSES = TABLE.classes, id = n => Math.max(0, CLASSES.indexOf(n));
 /** rain mm/h, minutes it has rained, after: minutes since it stopped, wind m/s at 10 m, from: degrees the wind comes from (0 = +x of the ground, 90 = +y),
@@ -43,8 +43,8 @@ export class Basin {
     const rise = this.rise = have.map(() => new Float32Array(N)), feed = this.feed = have.map(() => new Float64Array(D + 1)), own = this.own = have.map(() => new Float64Array(D + 1)), edge = this.edge = new Float64Array(C);
     for (let r = n - 1; r >= 0; r--) { const k = order[r], d = dep[k], c = slot[cls[k]]; if (d) { own[c][d]++; this.size[d]++; this.level[d] = L[k]; this.cap[d] += L[k] - z[k]; for (let q = 0; q < C; q++) feed[q][d] += rise[q][k]; continue; } rise[c][k]++; const p = from[k]; for (let q = 0; q < C; q++) if (p >= 0) rise[q][p] += rise[q][k]; else edge[q] += rise[q][k]; }
     this.cells = Array.from({ length: n }, (_, r) => order[r]).filter(k => dep[k]).sort((a, b) => dep[a] - dep[b] || z[a] - z[b] || a - b); this.known = n; this.count = new Int32Array(C); for (let k = 0; k < N; k++) if (state[k]) this.count[slot[cls[k]]]++;
-    // slope over 25 cm, so that the noise of single cells does not decide how fast a film runs off
-    const S = this.slope = new Float32Array(N).fill(.005), at = (i, j, k) => known(i, j) ? z[j * nx + i] : z[k]; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; if (state[k]) S[k] = Math.max(.005, Math.hypot(at(i + 2, j, k) - at(i - 2, j, k), at(i, j + 2, k) - at(i, j - 2, k)) / (4000 * g.cell)); }
+    // slope over 20 cm, so that the noise of single cells does not decide how fast a film runs off
+    const w = Math.max(1, Math.round(.1 / g.cell)), S = this.slope = new Float32Array(N).fill(.005), at = (i, j, k) => known(i, j) ? z[j * nx + i] : z[k]; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; if (state[k]) S[k] = Math.max(.005, Math.hypot(at(i + w, j, k) - at(i - w, j, k), at(i, j + w, k) - at(i, j - w, k)) / (2000 * w * g.cell)); }
   }
 }
 /** What has soaked in (mm) after t hours of rain p mm/h on one surface, and what was left on top. Horton: a dry surface drinks fast (f0) and slows down to fc. */
@@ -107,7 +107,7 @@ export class SoftGround extends Soil {
     if (wet.white > 0) { const s = T.snow, q = wet.w.temp > -1 ? s.wetK : 1; this.snow = { k: s.k * q, n: s.n, most: wet.white / 100 * (1 - s.fresh / s.packed), suck: 0 }; } else this.snow = null;
   }
   cap(f, n) { const q = `${f.r}|${n}`; if (!this.caps.has(q)) { const was = this.n; this.n = n; this.caps.set(q, this.zz.map(z => this.unit(f.r, z))); this.n = was; } return this.caps.get(q); }
-  here(i, j) { return this.snow || this.laws[this.wet.cls[Math.min(this.wet.g.ny - 1, Math.round(i / FINE)) * this.wet.g.nx + Math.min(this.wet.g.nx - 1, Math.round(j / FINE))]]; }
+  here(i, j) { const { g, cls } = this.wet, R = split(g.cell); return this.snow || this.laws[cls[Math.min(g.ny - 1, Math.round(i / R)) * g.nx + Math.min(g.nx - 1, Math.round(j / R))]]; }
   law(f, F, i, j) { const s = i == null ? null : this.here(i, j); if (!s) return 0; const L = this.cap(f, s.n), c = F / s.k, z = this.zz; let a = 0, b = L.length; while (a < b) { const m = (a + b) >> 1; if (L[m] < c) a = m + 1; else b = m; } return Math.min(s.most, a === 0 ? 0 : a >= L.length ? z.at(-1) : z[a - 1] + (z[a] - z[a - 1]) * (c - L[a - 1]) / (L[a] - L[a - 1])); }
   /** The lower leg follows its foot into the hole: the rim gives way and carries nothing, or it would hold the robot up like hard ground. */
   side(o, c) {
@@ -140,7 +140,7 @@ export function randomWeather(level, seed) {
 // ---------- wind
 /** How much of the wind is left behind the solid blocks, cell by cell on a 20 cm grid. A block of height H shelters about 10 H downwind. */
 export function shelter(g, from) {
-  const q = 4, nx = Math.ceil(g.nx / q), ny = Math.ceil(g.ny / q), c = g.cell * q, H = new Float32Array(nx * ny), out = new Float32Array(nx * ny).fill(1), ux = Math.cos(from * Math.PI / 180), uy = Math.sin(from * Math.PI / 180), W = TABLE.wind; const low = (x, y) => { const i = clamp(Math.floor((x - g.x0) / g.cell), 0, g.nx - 1), j = clamp(Math.floor((y - g.y0) / g.cell), 0, g.ny - 1); return g.z[j * g.nx + i]; };
+  const q = Math.max(1, Math.round(.2 / g.cell)), nx = Math.ceil(g.nx / q), ny = Math.ceil(g.ny / q), c = g.cell * q, H = new Float32Array(nx * ny), out = new Float32Array(nx * ny).fill(1), ux = Math.cos(from * Math.PI / 180), uy = Math.sin(from * Math.PI / 180), W = TABLE.wind; const low = (x, y) => { const i = clamp(Math.floor((x - g.x0) / g.cell), 0, g.nx - 1), j = clamp(Math.floor((y - g.y0) / g.cell), 0, g.ny - 1); return g.z[j * g.nx + i]; };
   for (const b of g.boxes) { const r = Math.hypot(b[2], b[3]), turned = b[6] || 0, X = turned ? r : b[2], Y = turned ? r : b[3], h = b[5] - low(b[0] + 1e-4, b[1] + 1e-4); for (let j = Math.max(0, Math.floor((b[1] - Y - g.y0) / c + .001)); j <= Math.min(ny - 1, Math.floor((b[1] + Y - g.y0) / c - .001)); j++) for (let i = Math.max(0, Math.floor((b[0] - X - g.x0) / c + .001)); i <= Math.min(nx - 1, Math.floor((b[0] + X - g.x0) / c - .001)); i++) if (h > H[j * nx + i]) H[j * nx + i] = h; }
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let s = 0; for (let k = 1; k <= 60; k++) { const a = Math.floor(i + .5 + k * ux), b = Math.floor(j + .5 + k * uy); if (a < 0 || b < 0 || a >= nx || b >= ny) break; const h = H[b * nx + a]; if (h > .3) { const v = W.shade * Math.exp(-k * c / (W.reach * h)); if (v > s) s = v; } } out[j * nx + i] = 1 - s; } return { nx, ny, c, out };
 }

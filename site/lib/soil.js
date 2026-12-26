@@ -12,11 +12,13 @@
 // Reference Data, UW-Madison, CC BY 4.0, zenodo.org/records/24634640): not mud, not wet, and not measured on this ground.
 // kit/real2dsim_env.py holds the same steps in Python: change both together.
 import { T } from './lang.js';
-export const SOILS = { firm: [1977225.4, .5019], medium: [1924476.1, .6910], loose: [371495.2, .8914] }, FINE = 3; // k in Pa/m^n, n | cells of the ground split 3 x 3
+export const SOILS = { firm: [1977225.4, .5019], medium: [1924476.1, .6910], loose: [371495.2, .8914] }; // k in Pa/m^n, n
+/** Into how many parts each way a cell of the ground is split, so that the cells are about as small as a foot: 3 for 5 cm, 1 for 2 cm. */
+export const split = cell => Math.max(1, Math.floor(3 * cell / .05 + .5));
 const SOLREF = [.008, 1.05], SOLIMP = [.9, .9, .001], EVERY = 2, TAU = .02, VMAX = .15, VMIN = .02, WINDOW = 3;
 
 /** The same surface on a finer grid: MuJoCo makes two triangles of a cell, split from its lower left to its upper right corner. */
-export function finer(g, R = FINE) {
+export function finer(g, R = split(g.cell)) {
   const nx = (g.nx - 1) * R + 1, ny = (g.ny - 1) * R + 1, z = new Float32Array(nx * ny); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const c = Math.min(g.nx - 2, Math.floor(i / R)), r = Math.min(g.ny - 2, Math.floor(j / R)); z[j * nx + i] = tri(g.z, r * g.nx + c, g.nx, i / R - c, j / R - r); } return { nx, ny, z };
 }
 const tri = (z, k, nx, a, b) => { const p = z[k], s = z[k + nx + 1]; return a >= b ? p + a * (z[k + 1] - p) + b * (s - z[k + 1]) : p + b * (z[k + nx] - p) + a * (s - z[k + nx]); };

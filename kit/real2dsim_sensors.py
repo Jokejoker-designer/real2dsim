@@ -27,7 +27,8 @@ What a reading holds (0 always means: no answer):
 A policy does not get these numbers by itself: env.obs() stays as it was. To train with them, join them yourself:
   x = np.r_[env.obs(), env.sense["zones"]]
 
-What the rays can hit: the measured ground, the lidar points of the things around it, and the robot's own collision shapes. Each lidar point stops
+What the rays can hit: the measured ground, the lidar points of the things around it, the objects set down on a map of your own (objects.xml, by their real
+shape), and the robot's own collision shapes. Each lidar point stops
 as many rays as the real lidar's rays were stopped there. The solid blocks of the physics are not seen, and footprints in soft ground are not seen.
 With Env(weather=...) the sensors feel it too: rain, snow and fog dim the beam, drops and flakes give false echoes close by, wet ground seen at a flat angle
 sends little back, snow hides the ground, the depth camera loses pixels, and sound is slower in the cold. weather_table.json, "sight", holds the numbers.
@@ -49,7 +50,7 @@ try:
 except Exception:  # no numba, or one that does not work here: numpy does it, slower, with the same answers
     fast = None
 
-NONE, GROUND, POINT, ROBOT, DROP = 0, 1, 3, 4, 5  # what a ray hit, the same numbers as on the web page
+NONE, GROUND, OBJECT, POINT, ROBOT, DROP = 0, 1, 2, 3, 4, 5  # what a ray hit, the same numbers as on the web page
 FAR, RAD, TAU = 1e9, np.pi / 180, 2 * np.pi
 
 
@@ -60,7 +61,7 @@ def safe(v):  # a direction of exactly 0 must not divide by zero
 
 
 class Field:
-    """The measured ground: two triangles per 5 cm cell, as MuJoCo makes them. Cells nobody measured are holes."""
+    """The measured ground: two triangles per cell, as MuJoCo makes them. Cells nobody measured are holes."""
 
     def __init__(self, z, seen, cell, x0, y0):
         self.ny, self.nx = z.shape
@@ -259,6 +260,9 @@ class World:
         self.field = self.bare = self.make()
         self.size, self.sky, self.air = (g["cell"], g["x0"], g["y0"], g["nx"], g["ny"]), None, None
         self.dots = [Dots(*p) for p in read_points(points.read_bytes())] if points.exists() else []
+        self.objects = bool(((env.m.geom_group == 2) & (env.m.geom_bodyid == 0)).any())  # objects.xml
+        if self.objects:
+            mujoco.mj_kinematics(self.m, self.eye)  # puts them in their places
         self.threads = max(1, min(4, (os.cpu_count() or 2) // 2))
         self.pool = ThreadPoolExecutor(self.threads)
 
@@ -294,6 +298,12 @@ class World:
             t, kind, face = (np.concatenate(v) for v in zip(*parts))
         else:
             t, kind, face = self.look(o, D, most)
+        if self.objects:
+            u, geom, up = np.full(n, -1.0), np.full(n, -1, np.int32), np.zeros(3 * n)
+            mujoco.mj_multiRay(m=self.m, d=self.eye, pnt=np.asarray(o, float), vec=np.ascontiguousarray(D, dtype=float).ravel(), geomgroup=np.array([0, 0, 1, 0, 0, 0], np.uint8),
+                               flg_static=True, bodyexclude=-1, geomid=geom, dist=u, nray=n, cutoff=float(most.max()), normal=up)
+            hit = (u >= 0) & (u < t)
+            t, kind, face = np.where(hit, u, t), np.where(hit, OBJECT, kind), np.where(hit, np.abs((up.reshape(-1, 3) * D).sum(1)), face)
         if qpos is not None:
             self.eye.qpos[:] = qpos
             mujoco.mj_kinematics(self.m, self.eye)

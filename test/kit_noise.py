@@ -19,6 +19,7 @@ D = Path(sys.argv[1]); sys.path.insert(0, str(D)); import real2dsim_env as E, re
 def line(ok, t): global bad; bad += not ok; print("ok  " if ok else "FAIL", t, flush=True)
 class Wall:  # x = d for a camera, a ball round the sensor for the rest: the same as in test/sensors.mjs
     def __init__(self, d, flat): self.d, self.flat = d, flat
+    def breathe(self, env): return None
     def ray(self, o, V, most, qpos=None): t = self.d / np.maximum(V[:, 0], 1e-9) if self.flat else np.full(len(V), float(self.d)); return np.minimum(t, most), np.where(t < most, S.GROUND, S.NONE), np.ones(len(V))
 WANT = dict(mid360=[(10, .02), (.2, .03)], l2=[(5, .01)], xt32=[(20, .005)], vlp16=[(20, .015)], a1=[(2, .01), (4, .04), (10, .125)], d435i=[(1, .00717), (2, .02868)], vl53=[(.15, .015 / 2.7), (.5, .055 / 2.7)], luna=[(2, .03)], sr04=[(1, .0015)])
 env = E.Env(); I = np.eye(3)

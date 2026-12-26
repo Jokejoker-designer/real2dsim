@@ -5,16 +5,16 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-// What a simulated sensor can see, and the rays that see it. Three things are looked at: the measured ground (the same two triangles per 5 cm cell as MuJoCo),
+// What a simulated sensor can see, and the rays that see it. Three things are looked at: the measured ground (the same two triangles per cell as MuJoCo),
 // the models standing in for trees and things (holes between leaves included), and the lidar points nobody replaced by a model. The robot itself blocks rays too.
 // The solid blocks of the physics are not looked at: they are rough boxes for the legs, not shapes. No dependencies: the page and the tests share this file.
 import { T } from './lang.js';
 export const NONE = 0, GROUND = 1, MODEL = 2, POINT = 3, ROBOT = 4, FAR = 1e9;
 
-/** Lidar points a model stands in for, at that place and that height: 1 = the model is there instead. Low growth under a crown stays. */
-export function covered(d, n, at) {
-  const C = new Map(), K = (x, y) => Math.floor(x) * 4096 + Math.floor(y), hide = new Uint8Array(n); d.items.forEach(o => { const w = Math.ceil(o[8]) + 1; for (let a = -w; a <= w; a++) for (let b = -w; b <= w; b++) { const k = K(o[1] + a, o[2] + b); (C.get(k) || C.set(k, []).get(k)).push(o); } });
-  for (let i = 0; i < n; i++) { const [x, y, z, leaf] = at(i); for (const o of C.get(K(x, y)) || []) { const dx = x - o[1], dy = y - o[2]; if (o.length > 9) { const a = o[4] * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); if (z > o[3] + .07 && Math.abs(dx * c + dy * s) < o[9] / 2 + .3 && Math.abs(dy * c - dx * s) < o[10] / 2 + .3) { hide[i] = 1; break; } } else { const r = Math.hypot(dx, dy), tree = d.leaves && d.models[o[0]].h > 5; if (tree ? (leaf && z > o[3] + 2.2 && r < o[8] * 1.15) || (z > o[3] + .1 && r < .6) : (leaf || !d.leaves) && r < o[8] * 1.05) { hide[i] = 1; break; } } } }
+/** Lidar points a model stands in for, at that place and that height: 1 = the model is there instead. Low growth under a crown stays. edge: how far round a model points are taken for the thing itself, in metres; an item may bring its own, below 0 = it was set down by hand and stands in for nothing. */
+export function covered(d, n, at, edge = .3) {
+  const C = new Map(), K = (x, y) => Math.floor(x) * 4096 + Math.floor(y), hide = new Uint8Array(n); d.items.forEach(o => { if (o[11] < 0) return; const w = Math.ceil(o[8]) + 1; for (let a = -w; a <= w; a++) for (let b = -w; b <= w; b++) { const k = K(o[1] + a, o[2] + b); (C.get(k) || C.set(k, []).get(k)).push(o); } });
+  for (let i = 0; i < n; i++) { const [x, y, z, leaf] = at(i); for (const o of C.get(K(x, y)) || []) { const dx = x - o[1], dy = y - o[2]; if (o.length > 9) { const a = o[4] * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); const e = o[11] ?? edge; if (z > o[3] + .07 && Math.abs(dx * c + dy * s) < o[9] / 2 + e && Math.abs(dy * c - dx * s) < o[10] / 2 + e) { hide[i] = 1; break; } } else { const r = Math.hypot(dx, dy), tree = d.leaves && d.models[o[0]].h > 5; if (tree ? (leaf && z > o[3] + 2.2 && r < o[8] * 1.15) || (z > o[3] + .1 && r < .6) : (leaf || !d.leaves) && r < o[8] * 1.05) { hide[i] = 1; break; } } } }
   return hide;
 }
 
@@ -91,6 +91,11 @@ export class Things {
 }
 const NN = [0, 0, 0];
 export function inverse(A) { const [a, b, c, x, d, e, f, y, g, h, i, z] = A, p = e * i - f * h, q = f * g - d * i, r = d * h - e * g, D = 1 / (a * p + b * q + c * r), R = [p * D, (c * h - b * i) * D, (b * f - c * e) * D, q * D, (a * i - c * g) * D, (c * d - a * f) * D, r * D, (b * g - a * h) * D, (a * e - b * d) * D]; return [R[0], R[1], R[2], -(R[0] * x + R[1] * y + R[2] * z), R[3], R[4], R[5], -(R[3] * x + R[4] * y + R[5] * z), R[6], R[7], R[8], -(R[6] * x + R[7] * y + R[8] * z)]; }
+export const EDGE = g => g.own ? .05 : .3; // on a visitor's map a model stands in for one block; a wider edge would cut holes in the wall behind it
+/** Blocks of a visitor's map that came without points and without a model. The page draws them as plain solids, so the sensors meet them too. */
+export const lone = g => g.own ? g.boxes.filter((b, i) => g.plain?.includes(i) || (!g.scene?.n && !g.model?.includes(i) && !(g.added || []).some(a => Math.hypot(a.x - b[0], a.y - b[1]) < .06))) : [];
+/** A box w x d x h standing on 0. */
+export const crate = (w, d, h) => { const P = []; for (let i = 0; i < 8; i++) P.push(i & 1 ? w / 2 : -w / 2, i & 2 ? d / 2 : -d / 2, i & 4 ? h : 0); return new Mesh(P, [0, 2, 3, 0, 3, 1, 4, 5, 7, 4, 7, 6, 0, 1, 5, 0, 5, 4, 2, 6, 7, 2, 7, 3, 0, 4, 6, 0, 6, 2, 1, 3, 7, 1, 7, 5]); };
 export const placed = o => { const a = o[4] * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [c * o[5], -s * o[6], 0, o[1], s * o[5], c * o[6], 0, o[2], 0, 0, o[7], o[3]]; }; // one row of props.json
 
 const TILE = 16;
@@ -133,7 +138,7 @@ export class Dots {
   ray(ox, oy, oz, dx, dy, dz, most) { // needs a direction of length 1
     if (!this.n) return most; const { b, o, W, far, P, rr, v, next, A } = this, In = this.in, x = ox - o[0], y = oy - o[1], z = oz - o[2], ix = 1 / dx, iy = 1 / dy, iz = 1 / dz; let t0 = 0, t1 = most;
     { let a = -x * ix, c = (b[0] * W - x) * ix; if (a > c) { const t = a; a = c; c = t; } if (a > t0) t0 = a; if (c < t1) t1 = c; a = -y * iy; c = (b[1] * W - y) * iy; if (a > c) { const t = a; a = c; c = t; } if (a > t0) t0 = a; if (c < t1) t1 = c; a = -z * iz; c = (b[2] * W - z) * iz; if (a > c) { const t = a; a = c; c = t; } if (a > t0) t0 = a; if (c < t1) t1 = c; } if (!(t0 < t1)) return most;
-    const sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1, ax = dx > 0 ? 1 : 0, ay = dy > 0 ? 1 : 0, az = dz > 0 ? 1 : 0, m = t0 + 1e-7; let i = Math.min(b[0] - 1, Math.max(0, Math.floor((x + dx * m) / W))), j = Math.min(b[1] - 1, Math.max(0, Math.floor((y + dy * m) / W))), k = Math.min(b[2] - 1, Math.max(0, Math.floor((z + dz * m) / W))), t = t0; const F = v => v === v ? v : FAR;
+    const sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1, ax = dx > 0 ? 1 : 0, ay = dy > 0 ? 1 : 0, az = dz > 0 ? 1 : 0, m = t0 + 1e-7; let i = Math.min(b[0] - 1, Math.max(0, Math.floor((x + dx * m) / W))), j = Math.min(b[1] - 1, Math.max(0, Math.floor((y + dy * m) / W))), k = Math.min(b[2] - 1, Math.max(0, Math.floor((z + dz * m) / W))), t = t0; const F = v => v > -Infinity ? v : FAR; // a ray that runs exactly along an axis never leaves a brick on the sides beside it
     for (; ;) {
       const ex = F(((i + ax) * W - x) * ix), ey = F(((j + ay) * W - y) * iy), ez = F(((k + az) * W - z) * iz), e = Math.min(ex, ey, ez, t1), f = far[(k * b[1] + j) * b[0] + i];
       if (f) { const g = 64 * (f - 1), X = x - i * W, Y = y - j * W, Z = z - k * W, q = t + 1e-7; let a = Math.min(3, Math.max(0, Math.floor((X + dx * q) / v))), c = Math.min(3, Math.max(0, Math.floor((Y + dy * q) / v))), d = Math.min(3, Math.max(0, Math.floor((Z + dz * q) / v))), s = t;
@@ -148,8 +153,8 @@ export const DISC = .75; // radius of the disc of a point that stops every ray, 
 /** Everything on one ground. dots: finer lidar points { n, p: metres x y z, near: 1 = small voxel, a: share of rays stopped 0 to 15, v: [small, large] }, else the points the page draws. props: data/<id>.props.json, meshes: Mesh per model, or null to look at the lidar points only. */
 export class World {
   constructor(g, dots = null, props = null, meshes = null, disc = DISC) {
-    this.g = g; this.field = this.bare = new Field(g); const D = dots || drawn(g), n = D.n, at = i => [D.p[3 * i], D.p[3 * i + 1], D.p[3 * i + 2], D.cls ? (D.cls[i] & 7) === 1 : true], use = !!(props && meshes), hide = this.hide = use && n ? covered(props, n, at) : new Uint8Array(n);
-    this.things = new Things(use ? props.items.filter(o => meshes[o[0]]).map(o => ({ mesh: meshes[o[0]], A: placed(o), item: o })) : []); this.dots = [1, 0].map(q => { let m = 0; for (let i = 0; i < n; i++) if (!hide[i] && D.near[i] === q) m++; const P = new Float32Array(3 * m), A = D.a ? new Uint8Array(m) : null; m = 0; for (let i = 0; i < n; i++) if (!hide[i] && D.near[i] === q) { if (A) A[m / 3] = D.a[i]; P[m++] = D.p[3 * i]; P[m++] = D.p[3 * i + 1]; P[m++] = D.p[3 * i + 2]; } return new Dots(P, m / 3, D.v[1 - q], disc, A); }); this.robot = null; this.face = 1;
+    this.g = g; this.field = this.bare = new Field(g); const D = dots || drawn(g), n = D.n, at = i => [D.p[3 * i], D.p[3 * i + 1], D.p[3 * i + 2], D.cls ? (D.cls[i] & 7) === 1 : true], use = !!(props && meshes), hide = this.hide = use && n ? covered({ ...props, items: props.items.filter(o => meshes[o[0]]) }, n, at, EDGE(g)) : new Uint8Array(n);
+    this.things = new Things([...(use ? props.items.filter(o => meshes[o[0]]).map(o => ({ mesh: meshes[o[0]], A: placed(o), item: o })) : []), ...lone(g).map(b => ({ mesh: crate(2 * b[2], 2 * b[3], b[5] - b[4]), A: placed([0, b[0], b[1], b[4], (b[6] || 0) * 180 / Math.PI, 1, 1, 1]), block: b }))]); this.dots = [1, 0].map(q => { let m = 0; for (let i = 0; i < n; i++) if (!hide[i] && D.near[i] === q) m++; const P = new Float32Array(3 * m), A = D.a ? new Uint8Array(m) : null; m = 0; for (let i = 0; i < n; i++) if (!hide[i] && D.near[i] === q) { if (A) A[m / 3] = D.a[i]; P[m++] = D.p[3 * i]; P[m++] = D.p[3 * i + 1]; P[m++] = D.p[3 * i + 2]; } return new Dots(P, m / 3, D.v[1 - q], disc, A); }); this.robot = null; this.face = 1;
   }
   /** Snow or frozen puddles on top of the ground, in metres per cell, or null. */
   cover(raise) { const g = this.g; if (raise) { const z = Float32Array.from(g.z); for (let k = 0; k < z.length; k++) z[k] += raise[k]; this.field = new Field({ ...g, z }); } else this.field = this.bare; }

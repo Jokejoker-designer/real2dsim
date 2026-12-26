@@ -26,7 +26,7 @@ zeros is the standing pose for level ground: on a steep slope the robot falls ov
 Env(sensor="mid360") puts a simulated sensor on the robot, env.sense is its last reading. obs() stays the same with and without one.
 Env(weather="storm") rains, freezes and blows: grip, puddles, soft ground and wind, see real2dsim_weather.py. env.now is what the robot meets at the moment.
 Env(weather="random:0.7") draws new weather at every reset(), 0 = mild, 1 = extreme. The simulated sensors feel the weather as well."""
-import argparse, json, time
+import argparse, json, os, time
 from pathlib import Path
 
 import mujoco
@@ -46,11 +46,16 @@ class Soil:
     zenodo.org/records/24634640). They are not mud and were not measured on this ground.
     With medium the web page and this file can differ: at 2 of 12 places by 11 and 12 % in depth, most likely because they run different MuJoCo versions."""
     LEVELS = {"firm": (1977225.4, 0.5019), "medium": (1924476.1, 0.6910)}  # k in Pa/m^n, n
-    FINE, EVERY, TAU, VMAX, VMIN = 3, 2, 0.02, 0.15, 0.02
+    EVERY, TAU, VMAX, VMIN = 2, 0.02, 0.15, 0.02
     shin = None
 
     @staticmethod
-    def finer(z, r=FINE):
+    def split(cell):
+        """Into how many parts each way a cell of the ground is split, so that the cells are about as small as a foot: 3 for 5 cm, 1 for 2 cm."""
+        return max(1, int(3 * cell / 0.05 + 0.5))
+
+    @staticmethod
+    def finer(z, r):
         """The same surface on a finer grid: MuJoCo makes two triangles of a cell, split from its lower left to its upper right corner."""
         ny, nx = z.shape
         i, j = np.arange((ny - 1) * r + 1), np.arange((nx - 1) * r + 1)
@@ -229,12 +234,15 @@ class Env:
         self.robot = json.loads((folder / "robot.json").read_text(encoding="utf-8"))
         self.ground = json.loads((folder / "ground.json").read_text(encoding="utf-8"))
         scene = folder / "scene.xml"
-        if soil is not None:  # the measured surface, cells split 3 x 3 so that a footprint is as wide as the foot
+        if self.ground["cell"] < 0.04 <= self.robot.get("cell", 0.05) and self.robot.get("kind") == "biped":
+            import warnings
+            warnings.warn("robot.xml was saved for ground with cells of 5 cm, and this ground has smaller ones. MuJoCo then carries a flat sole by one end only. Open this ground on the page and save the robot again in the Robot panel.")
+        if soil is not None:  # the measured surface, cells split so that a footprint is as wide as the foot
             if soil not in Soil.LEVELS:
                 raise ValueError(f"soil must be one of {list(Soil.LEVELS)} or None")
             raw = (folder / "ground.hf").read_bytes()
             ny, nx = np.frombuffer(raw, "<i4", 2)
-            fine = Soil.finer(np.frombuffer(raw, "<f4", offset=8).reshape(ny, nx).astype(float))
+            fine = Soil.finer(np.frombuffer(raw, "<f4", offset=8).reshape(ny, nx).astype(float), Soil.split(self.ground["cell"]))
             (folder / "ground_fine.hf").write_bytes(np.array(fine.shape, "<i4").tobytes() + fine.astype("<f4").tobytes())
             scene = folder / "scene_soft.xml"
             scene.write_text((folder / "scene.xml").read_text(encoding="utf-8").replace('file="ground.hf"', 'file="ground_fine.hf"'), encoding="utf-8")
@@ -259,8 +267,9 @@ class Env:
         h = self.m.hfield("ground")
         nr, nc, a = int(h.nrow[0]), int(h.ncol[0]), int(h.adr[0])
         self.z = self.m.hfield_data[a:a + nr * nc].reshape(nr, nc) * h.size[2] + self.m.geom("ground").pos[2]
-        if soil is not None or nr > self.ground["ny"]:
-            self.z = self.z[::Soil.FINE, ::Soil.FINE].copy()  # height() keeps answering with the measured ground
+        if nr > self.ground["ny"]:
+            r = Soil.split(self.ground["cell"])
+            self.z = self.z[::r, ::r].copy()  # height() keeps answering with the measured ground
         self.soil = None
         self.sub = round(1 / self.RATE / self.m.opt.timestep)
         if self.brain:  # another policy brings its own rate, pose and motors
@@ -273,7 +282,7 @@ class Env:
             self.reset()
         if weather is not None:
             from real2dsim_weather import Weather, soft_ground
-            if nr > self.ground["ny"]:
+            if self.sinks():
                 self.soil = soft_ground(Soil)(self.m, self.d, self.foot_balls(), self.wet)
             b = self.robot.get("base", [0.2, 0.1])
             self.weather = Weather(self.m, self.d, self.wet, self.z, self.robot.get("trunk") or [[-b[0], -b[1], -0.05], [b[0], b[1], 0.05]], self.robot["leg"], self.robot.get("kind", "quad"), self.soil)
@@ -285,7 +294,7 @@ class Env:
         self.building = False
 
     def cover(self, weather, surface=None):
-        """The scene as this weather leaves it: snow or frozen puddles on top, cells split 3 x 3 where feet sink in."""
+        """The scene as this weather leaves it: snow or frozen puddles on top, cells split where feet sink in."""
         import re
         from real2dsim_weather import Wet, pick, surface_of
         folder, g = self.folder, self.ground
@@ -298,14 +307,22 @@ class Env:
             self.wet = Wet(z, seen, surface_of(folder, z.shape, surface), g["cell"], g["x0"], g["y0"], boxes, folder / "weather_basin.npz")
         self.wet.set(pick(weather))
         z = z + self.wet.raise_
-        if self.wet.soft and self.robot.get("kind", "quad") == "quad" and "feet" in self.robot:
-            z = Soil.finer(z)
+        if self.sinks():
+            z = Soil.finer(z, Soil.split(g["cell"]))
         lo, hi = float(z.min()), float(z.max())
-        (folder / "ground_weather.hf").write_bytes(np.array(z.shape, "<i4").tobytes() + z.astype("<f4").tobytes())
+        hf = folder / "ground_weather.hf"
+        last = hf.stat().st_mtime if hf.exists() else 0
+        hf.write_bytes(np.array(z.shape, "<i4").tobytes() + z.astype("<f4").tobytes())
+        if hf.stat().st_mtime < last + 2:  # MuJoCo remembers files by their name and the second they were written: without this, weather that changes twice in a second stands on the surface of the one before
+            os.utime(hf, (last + 2, last + 2))
         text = re.sub(r'file="ground.hf" size="(\S+) (\S+) \S+ ', lambda q: f'file="ground_weather.hf" size="{q[1]} {q[2]} {max(hi - lo, 0.001):.4f} ', text)
         text = re.sub(r'(name="ground" type="hfield" hfield="ground" pos="\S+ \S+ )[^"]+', lambda q: f"{q[1]}{lo:.4f}", text)
         (folder / "scene_weather.xml").write_text(text, encoding="utf-8")
         return folder / "scene_weather.xml"
+
+    def sinks(self):
+        """Do the feet of this robot sink in with the weather now?"""
+        return bool(self.wet.soft) and self.robot.get("kind", "quad") == "quad" and "feet" in self.robot
 
     def foot_balls(self):
         """The ball at the end of every leg: the sphere of the model nearest to the foot named in robot.json."""
