@@ -413,7 +413,11 @@ def soft_ground(Soil):
             a, n, high = int(h.adr[0]), int(h.nrow[0]) * int(h.ncol[0]), float(h.size[2])
             m.hfield_data[a:a + n] = (m.hfield_data[a:a + n].astype(float) * high + deep) / (high + deep)
             h.size[2] = high + deep
-            m.geom_pos[m.geom("ground").id, 2] -= deep
+            g, base = m.geom("ground").id, float(h.size[3])
+            m.geom_pos[g, 2] -= deep
+            # MuJoCo looks for contacts inside these bounds only: left as they were, they end 25 cm under the highest cell, and on level ground the feet fall through
+            m.geom_aabb[g, 2], m.geom_aabb[g, 5] = (h.size[2] - base) / 2, (h.size[2] + base) / 2
+            m.geom_rbound[g] = np.sqrt(h.size[0] ** 2 + h.size[1] ** 2 + max(h.size[2], base) ** 2)
             self.caps, self.wet = {}, wet
             super().__init__(m, d, feet, "firm")
             self.body = {f: int(m.geom_bodyid[f]) for f in self.feet}

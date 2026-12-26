@@ -98,7 +98,7 @@ const line = (P, x) => { if (!P) return 1; let i = 0; while (i < P.length - 2 &&
 const DEEP = .25, RIM = .01, VRIM = .3;
 export class SoftGround extends Soil {
   constructor(mj, m, d, feet, wet) {
-    { const h = m.geom_dataid[0], n = m.hfield_nrow[h] * m.hfield_ncol[h], S = m.hfield_size, q = m.hfield_data, a = S[4 * h + 2], b = a + DEEP; for (let i = 0; i < n; i++) q[i] = (q[i] * a + DEEP) / b; S[4 * h + 2] = b; m.geom_pos[2] -= DEEP; } // room under the lowest cell, or no foot could sink there
+    { const h = m.geom_dataid[0], n = m.hfield_nrow[h] * m.hfield_ncol[h], S = m.hfield_size, q = m.hfield_data, a = S[4 * h + 2], b = a + DEEP; for (let i = 0; i < n; i++) q[i] = (q[i] * a + DEEP) / b; S[4 * h + 2] = b; m.geom_pos[2] -= DEEP; m.geom_aabb[2] = (b - S[4 * h + 3]) / 2; m.geom_aabb[5] = (b + S[4 * h + 3]) / 2; m.geom_rbound[0] = Math.hypot(S[4 * h], S[4 * h + 1], Math.max(b, S[4 * h + 3])); /* MuJoCo looks for contacts inside these bounds only: left as they were, they end 25 cm under the highest cell, and on level ground the feet fall through */ } // room under the lowest cell, or no foot could sink there
     super(mj, m, d, feet, 'firm'); this.wet = wet; this.caps = new Map(); this.bodies = feet.map(f => m.geom_bodyid[f.geom]); this.shin = new Map(); feet.forEach(f => { let b = m.geom_bodyid[f.geom]; const of = [b]; while (b > 0 && !m.body_jntnum[b]) of.push(b = m.body_parentid[b]); for (let i = 0; i < m.ngeom; i++) if (i !== f.geom && of.includes(m.geom_bodyid[i])) this.shin.set(i, f); }); this.pull = feet.map(() => 0); this.change();
   }
   /** Strength of every surface for the weather now. */
