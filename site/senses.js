@@ -24,7 +24,7 @@ export class Senses {
     const need = s.n > 5000 ? Math.max(1, Math.min(4, Math.floor((navigator.hardwareConcurrency || 2) / 2) - 1, navigator.maxTouchPoints > 1 ? 2 : 4)) : 1, key = `${g.id} ${this.models} ${need}`; if (this.key !== key) { this.stop(true); this.key = key; await this.gather(g, need); if (this.key !== key) return; } if (this.bot !== bot) { this.bot = bot; this.all('robot', bot); } this.all('pick', { id, opt });
   }
   async gather(g, need) {
-    this.up = 0; this.bot = null; const key = this.key, [dots, P] = await Promise.all([get(`data/${g.id}.dots.gz`), this.models ? get(`data/${g.id}.props.json`) : null]), props = P && JSON.parse(new TextDecoder().decode(P)), shapes = props && await Promise.all(props.models.map(m => get(`assets/${m.id}.ray`))); if (this.key !== key) return;
+    this.up = 0; this.bot = null; const key = this.key, [dots, P] = this.held ? [null, null] : await Promise.all([get(`data/${g.id}.dots.gz`), this.models ? get(`data/${g.id}.props.json`) : null]), props = P && JSON.parse(new TextDecoder().decode(P)), shapes = props && await Promise.all(props.models.map(m => get(`assets/${m.id}.ray`))); if (this.key !== key) return;
     this.team = Array.from({ length: need }, (_, me) => { const w = new Worker('sense.js', { type: 'module' }); w.onmessage = e => this.team.includes(w) && this.heard(e.data); w.onerror = e => this.on.error?.(e.message || T('Trình duyệt này không chạy được cảm biến.', 'This browser cannot run the sensors.')); w.postMessage({ t: 'who', me, of: need, lang: lang() }); w.postMessage({ t: 'air', sky: this.sky || null }); w.postMessage({ t: 'ground', g, dots, props, shapes }); return w; });
   }
   /** What the weather left on the ground (the message `wet` of the physics), or null. */

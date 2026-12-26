@@ -7,13 +7,10 @@
 
 // The site's small server part: the MCP door and the download desk. A plain fetch handler, so it runs in node here and later in a Cloudflare Worker.
 // Nothing sent in is stored: no accounts, no list of names, no URDF kept.
-import { parseURDF, analyse, setup, readMesh, RobotError } from '../site/lib/robot.js';
-import { decode, sceneXML, robotFile, hfieldFile, gunzip } from '../site/lib/ground.js';
+import { parseURDF, analyse, setup, RobotError } from '../site/lib/robot.js';
+import { decode, gunzip } from '../site/lib/ground.js'; import { kitFiles, body } from '../site/lib/package.js';
 import { CONTRACT } from '../site/lib/policy.js';
-import { RULES, LINKS, checkRequest, creditParts, sheet, sourceText, sensorText } from '../site/lib/source.js';
-import { drawn } from '../site/lib/rays.js';
-import { trunk } from '../site/lib/sensors.js';
-import { writeDots } from '../site/lib/dots_write.js';
+import { RULES, LINKS, checkRequest, creditParts, sheet, sourceText } from '../site/lib/source.js';
 import { zip } from '../site/lib/zip.js';
 import { join } from './join.mjs';
 import { T, inLang, named, noted } from '../site/lib/lang.js';
@@ -46,11 +43,9 @@ export function makeApp({ asset, secret, made }) { // asset(path) -> Uint8Array 
   const open = async t => { try { const [p, s] = String(t).split('.'); if (!await crypto.subtle.verify('HMAC', await key, un(s), enc.encode(p))) return null; const r = JSON.parse(new TextDecoder().decode(un(p))); return r.exp > Date.now() ? r : null; } catch { return null; } };
   async function request(r, origin, l) { const g = await meta(r?.ground), missing = inLang(l, () => checkRequest(r, g)); if (missing.length) return { ok: false, missing }; const f = k => String(r[k]).trim(); return { ok: true, link: `${origin}/api/download?pass=${await seal({ ground: g.id, lang: l, name: f('name'), school: f('school'), purpose: f('purpose'), credit: f('credit') })}`, minutes: 10 }; }
 
-  let box; const body = () => box ||= (async () => { const u = await text('robots/go2/go2.urdf'), M = {}; for (const f of new Set([...u.matchAll(/filename="([^"]+)"/g)].map(m => m[1].split('/').pop()))) M[f.toLowerCase()] = readMesh(f, await asset(`robots/go2/meshes/${f}`)); return trunk(parseURDF(u, M)).map(v => v.map(x => +x.toFixed(6))); })(); // where the sensors sit, from the drawn shapes
-  const seen = g => { const b = new Uint8Array(Math.ceil(g.state.length / 8)); g.state.forEach((s, i) => { if (s) b[i >> 3] |= 1 << (i & 7); }); return b; }; // one bit per cell: is there ground at all
+  let box; const licenceOf = m => m.mission ? { 'GROUND_CC-BY-SA-4.0.txt': LICENCE } : { 'GROUND.txt': `This training ground is licensed under ${m.source.licence}: ${m.source.licence_url}\n\nBased on: ${m.source.title}, ${m.source.by}, ${m.source.url}\nChanges made by real2Dsim: gathered into 5 cm cells, solid blocks and a path added for simulation.\n` };
   async function rest(m) { // all files of a package that do not depend on who asks
-    const g = decode(m, await gunzip(await asset(`data/${m.id}.bin.gz`))), rob = parseURDF(await text('robots/go2/go2.urdf')), an = analyse(rob), set = setup(rob, an), d = `real2dsim_${m.id}/`;
-    return zip({ [d + 'scene.xml']: sceneXML(g), [d + 'ground.hf']: hfieldFile(g), [d + 'robot.xml']: robotFile(rob, an, set), [d + 'robot.json']: JSON.stringify({ ...set, trunk: await body() }, null, 1), [d + 'ground_seen.bits']: seen(g), [d + 'sensor_points.gz']: await asset(`data/${m.id}.dots.gz`).catch(() => writeDots(drawn(g))), [d + 'SENSORS.txt']: inLang('en', () => sensorText(m)), [d + 'SENSORS.vi.txt']: inLang('vi', () => sensorText(m)), [d + 'real2dsim_env.py']: await asset('kit/real2dsim_env.py'), [d + 'real2dsim_policy.py']: await asset('kit/real2dsim_policy.py'), [d + 'serve_policy.py']: await asset('kit/serve_policy.py'), [d + 'real2dsim_sensors.py']: await asset('kit/real2dsim_sensors.py'), [d + 'real2dsim_fast.py']: await asset('kit/real2dsim_fast.py'), [d + 'real2dsim_weather.py']: await asset('kit/real2dsim_weather.py'), [d + 'weather_table.json']: await asset('kit/weather_table.json'), ...await asset(`data/${m.id}.surface.gz`).then(b => ({ [d + 'ground_surface.gz']: b }), () => ({})), [d + 'LICENSES/GROUND_CC-BY-SA-4.0.txt']: LICENCE, [d + 'LICENSES/CODE_MPL-2.0.txt']: await asset('kit/LICENSE'), [d + 'LICENSES/Unitree_Go2_BSD3.txt']: await asset('robots/go2/LICENSE') });
+    const bytes = n => asset(`data/${m.id}.${n}`), maybe = n => bytes(n).catch(() => null); return zip(await kitFiles(decode(m, await gunzip(await bytes('bin.gz'))), { asset, trunk: await (box ||= body(asset)), surface: await maybe('surface.gz'), dots: await maybe('dots.gz'), licence: licenceOf(m) }));
   }
   async function pack(r) { // the person's own two files first, then the rest
     const m = await meta(r.ground), d = `real2dsim_${m.id}/`, { boxes, n, ...info } = m;

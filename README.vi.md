@@ -63,6 +63,7 @@ Hai policy hình người được tác giả huấn luyện trên sàn phẳng 
 - Gắn một trong mười cảm biến giả, từ HC-SR04 đến Hesai XT32. Góc nhìn, số tia và độ nhiễu lấy theo tài liệu hãng, số nào phải đoán thì có ghi.
 - Bật thời tiết, tự chỉnh hoặc bốc ngẫu nhiên từ ôn hòa tới khắc nghiệt: mưa ngấm xuống và đọng ở chỗ trũng, gió giật, tuyết, băng, sương mù. Độ bám, đất mềm, lực đẩy vào robot và cảm biến đổi theo. Không số nào đo tại các sân này: trong 105 số độ bám, 36 số có phép đo đã công bố cho loại bề mặt đó, 7 số đo bằng lốp xe, 62 số là ước lượng.
 - Tải sân về, huấn luyện bằng Python và MuJoCo trên máy mình. Policy nhận cùng những con số như trên trang, và bộ Python đọc được file `policy.json` trang lưu ra.
+- Mang map nhà bạn, ngõ nhà bạn hoặc một cảnh MuJoCo vào. Xem mục "Mang map của bạn vào".
 - Nối trợ lý AI qua MCP ở địa chỉ `/mcp`. Trợ lý phải cho bạn đọc luật và dùng dòng ghi nguồn do chính bạn viết.
 
 ```
@@ -163,6 +164,8 @@ Chưa có công cụ độc lập nào kiểm những điểm sau:
 - LiDAR giả được chấm với 12 lượt quét thật ở mỗi sân, ngưỡng đặt trước khi chấm. Hai sân dùng để chỉnh thì đạt. Ba sân còn lại trượt ngưỡng 90 % cho tia chạm mặt đất, thấp nhất là Dốc rừng 77,9 %.
 - Các lượt quét đó cùng chuyến đi với bản đồ. Phép chấm cho biết chỗ robot đã đi qua được dựng lại tốt, không nói gì về chỗ robot chưa thấy.
 - Cây và xe là hình vẽ đặt vào chỗ LiDAR thấy có vật. Vật lý không dùng đến chúng.
+- Map bạn mang vào không có số đo LiDAR nào. Loại bề mặt là đoán từ video hoặc do bạn chọn, độ bám là số công bố cho loại đó, tỷ lệ mét chỉ đúng bằng chiều cao camera hoặc số trong file. Trang ghi rõ map đang rơi vào trường hợp nào.
+- Map tối đa 3 triệu ô, cỡ 85 × 85 m. Trang chưa đọc hộp nằm nghiêng, bậc thang làm bằng mesh và trần nhà trong cảnh MuJoCo.
 - Chưa thử trên Safari, Firefox và điện thoại thật.
 - File của hãng không ghi mô-men động cơ cho Husky và Jackal. Trang đoán mức vừa đủ làm bánh trượt trên đất khô.
 - Lốp xe được mô phỏng bằng khối bo tròn, hơi mềm. Trong MuJoCo, bánh hình trụ cứng sẽ nảy lên khi trượt ngang trên mặt đất gồ ghề.
@@ -180,14 +183,46 @@ Chưa có công cụ độc lập nào kiểm những điểm sau:
 | `kit/` | Môi trường Python nằm trong mỗi gói tải về |
 | `test/`, `tools/` | Bài kiểm tra, các đoạn mã chuyển đổi robot |
 
-Chương trình dựng sân từ bản đồ LiDAR không nằm trong kho này.
+Các chương trình dựng sân từ bản đồ LiDAR và từ video không nằm trong kho này.
 
-## Bản đồ ngoài & tương thích `real2sim3d`
+## Mang map của bạn vào
 
-Trình nạp sân và khung nhìn hiện đã hỗ trợ định dạng sân dựng từ video của `real2sim3d` song song với sân đo bằng LiDAR:
+Trang mở được ba loại file, từ bảng Sân hoặc thả thẳng vào trang. Map nằm trong trình duyệt của bạn, trang không gửi đi đâu.
 
-- **Phần hiện tại đã hỗ trợ (chạy cục bộ):** Sân dùng đúng định dạng mà `site/lib/ground.js` giải mã: `<id>.json` (thông số lưới, khối cản `boxes`, trường tùy chọn `origin: "video..."` và điểm chấm 8 tiêu chí LiDAR `stats.check`), `<id>.bin.gz` (cao độ mm, trạng thái ô, điểm cảnh), và `<id>.jpg` (ảnh màu mặt đất), kèm các tệp tùy chọn `<id>.surface.gz` (bản đồ loại bề mặt cho thời tiết, tạo bằng `python tools/surface_map.py <folder> <id>`; nếu không có sẽ mặc định là `dirt`), `<id>.dots.gz` và `<id>.props.json`. Đặt các tệp này vào `site/data/`, khai báo vào `site/data/grounds.json` rồi chạy `node server/dev.mjs` là trang sẽ nạp được sân (hiển thị nhãn nguồn video, bảng chấm LiDAR nếu có và đối chiếu video gốc nếu có `film`).
-- **Roadmap (chưa hỗ trợ):** Kéo-thả trực tiếp gói bản đồ ngoài (như file `.zip` hoặc thư mục xuất từ `real2sim3d`) lên trang trình duyệt. Hiện tại cơ chế kéo-thả (`site/app.js`, `site/lib/intake.js`) mới chỉ nhận file robot (`.urdf` + mesh) và file policy (`.onnx`, `.pt`, `.yaml`, v.v.).
+| Bạn có | Trang đọc được |
+|---|---|
+| Map của [Real2Sim3D](https://real2sim3d.com), file `.zip` hoặc chuyển thẳng từ tab đang mở | Cao độ, màu, khối cản và loại bề mặt từng ô. Loại bề mặt do Real2Sim3D đoán từ video |
+| Cảnh MuJoCo: `.xml` kèm file cao độ, cả thư mục hoặc `.zip` | Height field, hộp đứng thẳng và mặt phẳng sàn. Mesh và robot trong cảnh bị bỏ ra, trang có ghi bao nhiêu |
+| Gói map lưu từ trang này, `real2dsim_<id>.zip` | Đúng map đó |
+
+File không ghi mặt sân làm bằng gì thì bạn chọn một trong 16 loại. Độ bám, nước đọng, băng và độ lún đi theo loại đó. Bạn cũng nên chọn map ở trong nhà hay ngoài trời, để mưa không rơi xuyên mái. Nút Lưu map cho ra gói map, nút gói Python cho ra cùng bộ file như các sân có sẵn.
+
+### Một gói, một bộ nạp
+
+Sân có sẵn, sân mới đăng và map bạn mang vào đều đi qua hàm `openMap` trong `site/lib/mapfile.js`. Một map là các file cùng tên:
+
+| File | Có gì | Bắt buộc |
+|---|---|---|
+| `<id>.json` | cỡ, vạch xuất phát, lối đi, khối cản, số liệu, nguồn | có |
+| `<id>.bin.gz` | cao độ theo mm, trạng thái từng ô 5 cm, điểm cảnh | có |
+| `<id>.surface.gz` | loại bề mặt từng ô, mỗi ô một byte | không, thiếu thì cả sân một loại |
+| `<id>.jpg` | ảnh nhìn từ trên xuống, hướng bắc ở trên | không, thiếu thì tô theo bề mặt |
+| `<id>.props.json`, `<id>.dots.gz`, `<model>.glb` | mẫu 3D, điểm mịn hơn cho cảm biến | không |
+
+`site/lib/bring.js` đổi hai định dạng còn lại sang gói này.
+
+### Đăng một map
+
+```
+node tools/add_map.mjs map.zip about.json picture.webp
+node test/maps.mjs
+```
+
+`about.json` ghi tên map bằng hai thứ tiếng và nguồn của nó. Công cụ từ chối map chưa ai đối chiếu tỷ lệ mét, chưa ai ghi loại bề mặt, hoặc có giấy phép khác CC0, CC BY, CC BY-SA.
+
+### Phần chỉ có trên real2dsim.com
+
+Trang web có thêm một bước không nằm trong kho này. Nhập map xong, nó đo phần mặt đất camera thấy, bậc, độ gồ ghề và độ nghiêng. Sau đó robot mẫu đi thử lối đó lúc khô, mưa, băng và tuyết, để biết thời tiết có tác động lên map này không. Ở đó bạn đo được hai điểm trên map để so với thước dây, và đặt thêm vật có mẫu 3D, có khối cản. Không có bước này thì mọi thứ ở trên vẫn chạy.
 
 ## Đóng góp (Contributing)
 

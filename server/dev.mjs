@@ -13,9 +13,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Local server for trying the site: files + MCP + downloads, on this computer only.   node server/dev.mjs
+// Local server for trying the site: files + MCP + downloads, on this computer only.   node server/dev.mjs   (SITE_DIR=dist: the built site)
 import http from 'node:http'; import fs from 'node:fs/promises'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { randomBytes } from 'node:crypto'; import { makeApp } from './app.mjs';
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), SITE = path.join(ROOT, 'site'), PORT = +process.env.PORT || 8120;
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), SITE = path.join(ROOT, process.env.SITE_DIR || 'site'), PORT = +process.env.PORT || 8120;
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json; charset=utf-8', wasm: 'application/wasm', jpg: 'image/jpeg', png: 'image/png', svg: 'image/svg+xml', webp: 'image/webp', mp4: 'video/mp4', glb: 'model/gltf-binary', urdf: 'application/xml; charset=utf-8', txt: 'text/plain; charset=utf-8' };
 const app = makeApp({ secret: randomBytes(32).toString('hex'), asset: async p => new Uint8Array(await (p.startsWith('kit/') ? fs.readFile(path.join(ROOT, p)) : fs.readFile(path.join(SITE, p)))) });
 http.createServer(async (q, s) => {

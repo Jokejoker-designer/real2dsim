@@ -54,6 +54,7 @@ button { min-height: var(--hit); padding: var(--s2) var(--s4); border: 1px solid
 button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--chalk); } .go { background: var(--sign); border-color: var(--sign-press); color: var(--on-sign); }
 @media (hover: hover) { button:hover { background: var(--well); } button[aria-pressed="true"]:hover { background: var(--accent-press); } .go:hover { background: var(--sign-press); } }
 button:active { background: var(--press); transform: translateY(1px); } button[aria-pressed="true"]:active { background: var(--accent-press); } .go:active { background: var(--sign-press); }
+a.btn { display: inline-flex; align-items: center; justify-content: center; flex: 1 1 auto; min-height: var(--hit); padding: var(--s2) var(--s4); border: 1px solid var(--edge); border-radius: var(--round); background: var(--sheet); color: var(--ink); font-weight: 600; text-decoration: none; } @media (hover: hover) { a.btn:hover { background: var(--well); } } a.btn:active { background: var(--press); }
 button:disabled { background: var(--well); color: var(--quiet); border-color: var(--rule); cursor: not-allowed; transform: none; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 a { color: var(--accent); text-underline-offset: 3px; } a:hover { text-decoration-thickness: 2px; } a:active { color: var(--accent-press); }

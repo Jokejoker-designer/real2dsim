@@ -63,6 +63,7 @@ The two humanoid policies were trained by their authors on flat or slightly roug
 - Attach one of ten simulated sensors, from an HC-SR04 to a Hesai XT32. Fields of view, ray counts and noise follow the makers' data sheets. The numbers we had to guess are marked.
 - Turn on the weather, set by hand or drawn at random from mild to extreme: rain that soaks in and stands in the hollows, wind with gusts, snow, ice and fog. Grip, soft ground, the push on the robot and the sensors change with it. Nothing was measured on these grounds: of 105 grip values, 36 have a published measurement for that kind of surface, 7 were measured with tyres and 62 are estimates.
 - Download a ground and train at home in Python with MuJoCo. The package gives a policy the same numbers as the page, and reads the `policy.json` that the page saves.
+- Bring a map of your own home or street, or a MuJoCo scene. See "Bring your own map".
 - Connect an AI assistant through MCP at `/mcp`. It has to show you the rules and use a credit line that you wrote.
 
 ```
@@ -163,6 +164,8 @@ Not checked by an independent tool yet:
 - Simulated LiDAR was compared with 12 real scans per ground, against limits fixed beforehand. Two grounds were used for tuning and passed. The other three missed the 90 % limit for ground rays, with 77.9 % on the worst one, the forest slope.
 - The scans in that comparison come from the same walk as the map. It shows that places the robot passed are rebuilt well, and says nothing about places it never saw.
 - Tree and vehicle models are drawings standing where the LiDAR saw something. The physics does not use them.
+- On a map you bring, nothing was measured by LiDAR. The kind of surface is a guess from the video or your own choice, grip is a published value for that surface, and the size in metres is only as good as the camera height or the file. The page says which of these applies.
+- A map can be up to 3 million cells, about 85 × 85 m. Slanted boxes, stairs made of meshes and ceilings are not read from MuJoCo scenes.
 - Safari, Firefox and phones have not been tested on real devices.
 - The makers' files give no motor torque for the Husky and the Jackal. The page guesses the torque at which a wheel starts to spin on dry ground.
 - Tyres are simulated as soft, rounded shapes. MuJoCo makes hard cylinder wheels hop when they slide sideways over a height field.
@@ -180,14 +183,46 @@ Not checked by an independent tool yet:
 | `kit/` | The Python environment that goes into each download |
 | `test/`, `tools/` | Checks, and the scripts that converted the robot models |
 
-The program that turns LiDAR maps into grounds is not in this repository.
+The programs that turn LiDAR maps and videos into grounds are not in this repository.
 
-## External grounds & `real2sim3d` compatibility
+## Bring your own map
 
-The ground loader and viewer already support grounds reconstructed from video by `real2sim3d` alongside LiDAR grounds:
+Three kinds of file open on the page, from the Ground panel or by dropping them anywhere. The map stays in your browser. Nothing is uploaded.
 
-- **What works today (in local checkouts):** A ground uses the format decoded by `site/lib/ground.js`: `<id>.json` (grid metadata, solid `boxes`, optional `origin: "video..."`, and optional 8-criterion LiDAR benchmark `stats.check`), `<id>.bin.gz` (height field in mm, cell states, scenery points), and `<id>.jpg` (ground texture), plus optional `<id>.surface.gz` (per-cell surface map for weather, generated with `python tools/surface_map.py <folder> <id>`; defaults to `dirt` if absent), `<id>.dots.gz`, and `<id>.props.json`. Placing those files in `site/data/`, adding an entry to `site/data/grounds.json`, and running `node server/dev.mjs` loads the ground on the page, including video-origin metadata, benchmark badges, and source-video comparison when `film` is provided.
-- **Roadmap (not yet implemented):** Drag-and-drop loading of external ground bundles (such as a `.zip` or folder exported from `real2sim3d`) directly onto the browser page. Right now, drag-and-drop (`site/app.js`, `site/lib/intake.js`) only accepts robot files (`.urdf` + meshes) and policy files (`.onnx`, `.pt`, `.yaml`, etc.).
+| What you have | What the page makes of it |
+|---|---|
+| A map from [Real2Sim3D](https://real2sim3d.com), as its `.zip` or handed over from its open tab | Heights, colours, solid blocks and the kind of surface per cell. Real2Sim3D guessed the surfaces from the video |
+| A MuJoCo scene: `.xml` with its height files, as a folder or a `.zip` | Height fields, upright boxes and the floor plane. Meshes and robots in the scene are left out, and the page says how many |
+| A map package saved here, `real2dsim_<id>.zip` | The same map again |
+
+When the file does not say what the ground is made of, pick one of 16 surfaces. Grip, water, ice and sinking follow it from then on. Say whether the map is indoors too, so that no rain falls through a roof. Save map gives you the package, Python package gives you the same files as for the grounds of the site.
+
+### One package, one loader
+
+The grounds of the site, a new one we publish and the map you bring all go through `openMap` in `site/lib/mapfile.js`. A map is a set of files that share one name:
+
+| File | Contents | Needed |
+|---|---|---|
+| `<id>.json` | size, start, path, solid blocks, figures, source | yes |
+| `<id>.bin.gz` | heights in mm, state of every 5 cm cell, scenery points | yes |
+| `<id>.surface.gz` | the surface of every cell, one byte each | no, else one surface for all of it |
+| `<id>.jpg` | the ground from above, north up | no, else it is painted by surface |
+| `<id>.props.json`, `<id>.dots.gz`, `<model>.glb` | 3D models, finer points for the sensors | no |
+
+`site/lib/bring.js` turns the other two formats into this one.
+
+### Publish a map
+
+```
+node tools/add_map.mjs map.zip about.json picture.webp
+node test/maps.mjs
+```
+
+`about.json` names the map in both languages and its source. The tool refuses a map whose size in metres nobody checked, whose surface nobody named, or whose licence is not CC0, CC BY or CC BY-SA.
+
+### What only real2dsim.com does
+
+The site adds a step that is not in this repository. It opens after an import and measures how much ground the camera saw, steps, roughness and tilt. Then the sample robot walks the path in dry weather, rain, ice and snow, to see whether the weather acts on this map. There you can measure two points against a tape, and place objects from a library that are solid and have a 3D model. Without that step everything above still works.
 
 ## Contributing
 

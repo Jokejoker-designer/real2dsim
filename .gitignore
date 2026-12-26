@@ -1,4 +1,5 @@
 /dist/
+/.extra
 /test/tmp/*
 !/test/tmp/.gitkeep
 /.wrangler/

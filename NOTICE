@@ -21,7 +21,7 @@ DUAL-TIER LICENSING OF real2dsim ORIGINAL CODE
    server, robot/site build scripts, and first-party test suite — including
    site/index.html, site/style.css, site/*.js, site/lib/lang.js,
    server/dev.mjs, tools/build_go2.py, tools/build_robots.py,
-   tools/build_site.mjs, and test/* (excluding test/robots/spotmicro/) — are
+   tools/build_site.mjs, tools/add_map.mjs, and test/* (excluding test/robots/spotmicro/) — are
    licensed under the Apache License, Version 2.0 (see LICENSE-APACHE and
    https://www.apache.org/licenses/LICENSE-2.0).
 
