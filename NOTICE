@@ -45,6 +45,16 @@ licenses and are NOT relicensed under MPL-2.0 or Apache-2.0:
   Source: https://github.com/isaac-sim/IsaacLab
   License: BSD-3-Clause (see site/lib/LICENSE-isaaclab.txt).
 
+- MuJoCo Playground Robot Settings (PLAYGROUND in site/lib/known.js, numbers only)
+  Copyright 2026 Google LLC
+  Source: https://github.com/google-deepmind/mujoco_playground
+  License: Apache-2.0 (http://www.apache.org/licenses/LICENSE-2.0).
+
+- Holosoma Robot Settings (HOLOSOMA in site/lib/known.js, numbers only)
+  Copyright Amazon.com, Inc. or its affiliates
+  Source: https://github.com/amazon-far/holosoma
+  License: Apache-2.0 (http://www.apache.org/licenses/LICENSE-2.0).
+
 - MuJoCo WebAssembly (site/vendor/mujoco/*)
   Copyright 2021-2026 DeepMind Technologies Limited
   Source: https://github.com/google-deepmind/mujoco

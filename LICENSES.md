@@ -46,6 +46,7 @@ None of the third-party components listed below are relicensed to MPL-2.0 or Apa
 |---|---|---|---|
 | Six LiDAR grounds | `site/data/` | [CC BY-SA 4.0](LICENSE-GROUNDS) | [GrandTour](https://grand-tour.leggedrobotics.com/), Robotic Systems Lab, ETH Zurich (arXiv:2602.18164), adapted by real2Dsim |
 | Isaac Lab robot reference parameters (standing poses, motor gains, action scales) | `site/lib/known.js`, `site/lib/LICENSE-isaaclab.txt` | [BSD-3-Clause](site/lib/LICENSE-isaaclab.txt) | [Isaac Lab](https://github.com/isaac-sim/IsaacLab) v2.2.0, Copyright (c) 2022-2025, The Isaac Lab Project Developers (additional small JS glue in `known.js` by Phan Tran Anh Quan is provided under the same BSD-3-Clause terms) |
+| Robot settings of MuJoCo Playground and Holosoma (joint order, standing angles, motor gains) | `PLAYGROUND` and `HOLOSOMA` in `site/lib/known.js` | Apache-2.0 | [MuJoCo Playground](https://github.com/google-deepmind/mujoco_playground), Copyright 2026 Google LLC; [Holosoma](https://github.com/amazon-far/holosoma), Copyright Amazon.com, Inc. or its affiliates |
 | Unitree Go2 model | `site/robots/go2/` | [BSD-3-Clause](site/robots/go2/LICENSE) | [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie), Unitree Robotics |
 | Unitree G1 model | `site/robots/unitree_g1/` | [BSD-3-Clause](site/robots/unitree_g1/LICENSE) | MuJoCo Menagerie, Unitree Robotics |
 | Booster T1 model | `site/robots/booster_t1/` | [Apache-2.0](site/robots/booster_t1/LICENSE) | MuJoCo Menagerie, Booster Robotics |

@@ -88,25 +88,38 @@ Drop the network and its settings file onto the page. Joint order, scales, histo
 
 | Trained with | Files to drop | Read from published files and walks |
 |---|---|---|
-| Isaac Lab, samples of Isaac Sim | `.pt` and `env.yaml` | 2 of 2 |
-| Isaac Lab, NVIDIA's rsl_rl checkpoints | `.pt` alone | 9 of 11 |
+| Isaac Lab | `.pt` or `.onnx`, and `env.yaml` | 7 of 7 |
+| Isaac Lab, NVIDIA's rsl_rl checkpoints | `.pt` alone | 14 of 16 |
 | Isaac Lab, NVIDIA's skrl checkpoints | `.pt` alone | 3 of 11 |
-| Unitree RL Lab | `.onnx` and `deploy.yaml` | 1 of 1 |
+| Isaac Lab, NVIDIA's rl_games checkpoints | `.pth` alone | 0 of 3 |
+| Unitree RL Lab | `.onnx` and `deploy.yaml` | 4 of 5 |
+| mjlab | `.onnx` alone, or with `env.yaml` | 3 of 3 |
+| Holosoma | `.onnx` alone | 4 of 4 |
+| Berkeley Humanoid Lite | `.onnx` and its `.yaml` | 4 of 4 |
+| Booster Gym | `.pt` and `T1.yaml` | 1 of 1 |
+| humanoid-gym | `.pt` and `humanoid_config.py` | 1 of 1 |
 | unitree_rl_gym | `.pt` and its `.yaml` | 4 of 4 |
 | rl_sar | `.pt`, `config.yaml`, `base.yaml` | 13 of 13 |
 | MuJoCo Playground | `.onnx` alone | 2 of 2 |
+| DeepRobotics Lite3 | `.onnx` alone | 1 of 1 |
 
-"Walks" means 16 seconds on a flat floor without a fall, and at least half of the 0.5 m/s we asked for. Nothing was typed in by hand. The robots were URDF files published by their makers or by these projects: A1, Go1, Go2, Go2W, B2, B2W, G1, H1, H1_2, ANYmal B, C and D, Lite3, D1, L4W4, TITA, GR1T1, GR1T2 and Berkeley Humanoid. Walking on a flat floor does not mean that a policy gets across the six grounds.
+"Walks" means 16 seconds on a flat floor without a fall, and at least half of the 0.5 m/s we asked for. Nothing was typed in by hand. The robots were URDF files published by their makers or by these projects: A1, Go1, Go2, Go2W, B2, B2W, G1, H1, H1_2, ANYmal B, C and D, Lite3, D1, L4W4, TITA, GR1T1, GR1T2, T1, XBot-L, Berkeley Humanoid and Berkeley Humanoid Lite. Walking on a flat floor does not mean that a policy gets across the six grounds.
 
-The ten that do not walk: eight flat-floor networks of ANYmal, A1, Go1 and Go2 stand but do not go forward when they are told to walk after standing still. The two Cassie networks do not fit the URDF we found, which names its joints differently. We do not know yet whether the first eight behave the same in Isaac Lab.
+Fourteen do not walk:
+
+- Nine of NVIDIA's networks stand still when they are told to walk after standing. Set down fresh, or told to go faster or backwards, they do follow, so the page reads them correctly.
+- Two more (skrl, ANYmal D and Go2 rough) follow none of these. We do not know why.
+- The two Cassie networks do not fit the URDF we found.
+- One G1 network falls after four seconds, also in plain MuJoCo without this page.
 
 - The page also reads legged_gym `_config.py` and GRU and CNN networks in ONNX. We checked these against a second program or onnxruntime, without a walking test on a published policy.
-- **[Experimental / Untested]** Readers for `rl_games` and `Stable-Baselines3` checkpoints exist in `site/lib/torch.js`, but have not been tested on any real checkpoint file yet.
+- `rl_games` checkpoints give the same numbers as PyTorch (4 published files, within 0.000002).
+- **[Experimental]** `Stable-Baselines3` files also give the same numbers (3 published files), but we have not found one that walks here: their authors chose inputs of their own, which need a `policy.json`.
 - Without a settings file the page tries the usual layouts, keeps the one that walks best, and says that it guessed.
 - A file that does not fit is refused with the reason, and the robot holds its pose. The sample gait never takes over.
 - "Save policy.json" writes everything the page understood into one file that can be dropped again.
 - Sensor noise on the policy's input is off until you switch it on. The levels come from the settings of the training or from you, and you can make them up to five times as strong. If the settings give no levels, the page says so and picks none for you. The Python kit adds the same numbers with `--noise`.
-- Policies that follow a recorded motion, such as a dance, are refused.
+- Policies that follow a recorded motion, such as a dance, are refused. So are policies made of two networks in a chain, such as walk-these-ways.
 
 Check it with your own files: `node test/policies.mjs cases.json`. The policies and robots in the table are not in this repository.
 

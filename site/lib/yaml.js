@@ -5,7 +5,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-// Small YAML reader for training settings (Isaac Lab env.yaml, Unitree deploy.yaml, rl_sar, legged_gym). Same answers as PyYAML on those files, tags such as !!python/tuple are read as plain data and nothing is ever run.
+// Small YAML reader for training settings (Isaac Lab env.yaml, Unitree deploy.yaml, rl_sar, legged_gym). Same answers as PyYAML on those files, tags such as !!python/tuple are read as plain data and nothing is ever run. !!python/name:a.b.c gives the text a.b.c, because mjlab says there what the policy sees.
 import { T } from './lang.js';
 const bad = (l, why = '') => new Error(T(`File YAML hỏng ở dòng ${l + 1}${why ? ': ' + why : ''}.`, `The YAML file is broken at line ${l + 1}${why ? ': ' + why : ''}.`));
 const BOOL = { yes: true, no: false, true: true, false: false, on: true, off: false };
@@ -28,7 +28,7 @@ export function parseYAML(text) {
     let e = k; while (e < s.length && !/[,\]}[{]/.test(s[e]) && !(s[e] === ':' && /[\s,\]}]/.test(s[e + 1] ?? ' ')) && !(s[e] === '#' && /\s/.test(s[e - 1]))) e++; const v = s.slice(k, e).trim().replace(/\s*\n\s*/g, ' '); k = e; return keep(scalar(v));
   }
   function value(s, at, col) { // what comes after "key:" or "- "; at: indent of the parent, col: where s starts
-    let name = null; s = s.trim(); for (let m; (m = /^(?:!\S*|&(\S+))(?:\s+|$)/.exec(s));) { if (m[1]) name = m[1]; s = s.slice(m[0].length); } const keep = v => { if (name) anchors[name] = v; return v; };
+    let name = null, says = null; s = s.trim(); for (let m; (m = /^(?:!\S*|&(\S+))(?:\s+|$)/.exec(s));) { if (m[1]) name = m[1]; says ??= /^!!python\/name:(\S+)/.exec(m[0])?.[1]; s = s.slice(m[0].length); } if (says && /^(''|"")?$/.test(tail(s))) s = JSON.stringify(says.replace(/%([0-9A-Fa-f]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16)))); const keep = v => { if (name) anchors[name] = v; return v; };
     if (/^\*\S+$/.test(tail(s))) { i++; const n = tail(s).slice(1); if (!(n in anchors)) throw bad(i - 1, `*${n}`); return keep(anchors[n]); }
     if (s === '' || s[0] === '#') { i++; skip(); if (i < L.length && (ind(L[i]) > at || (ind(L[i]) === at && /^\s*-(\s|$)/.test(L[i]) && col !== -1))) return keep(node(ind(L[i]))); return keep(null); }
     if (/^[|>][-+0-9]*\s*(#.*)?$/.test(s)) { const fold = s[0] === '>', chomp = /[-+]/.exec(s)?.[0]; i++; const B = []; let d = null; while (i < L.length && (L[i].trim() === '' || ind(L[i]) > at)) { if (L[i].trim() && d == null) d = ind(L[i]); B.push(L[i++]); } const R = B.map(l => l.slice(d ?? 0)); let end = 0; while (R.length && !R.at(-1).trim()) { R.pop(); end++; } let v = fold ? R.join('\n').replace(/([^\n])(\n+)(?=[^\n ])/g, (_, c, n) => c + (n.length > 1 ? '\n'.repeat(n.length - 1) : ' ')) : R.join('\n'); if (chomp !== '-' && R.length) v += '\n'; if (chomp === '+') v += '\n'.repeat(end); return keep(v); }

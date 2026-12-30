@@ -677,7 +677,9 @@ class Env:
                 self.sense = self.sensor.due() or self.sense
         v, w, g = self.feel()
         x, y, z = self.d.qpos[:3]
-        done = bool(not np.isfinite(z) or g[2] > -0.5 or z - self.surface_height(x, y) < (-0.1 if self.robot.get("kind") == "wheels" else 0.3 * self.robot["height"]))
+        h, leg = self.robot["height"], self.robot.get("leg", 0)
+        low = -0.1 if self.robot.get("kind") == "wheels" else 0.3 * h if h > 0.3 * leg else h - 0.7 * leg  # some robot files put the zero point of the body at the soles
+        done = bool(not np.isfinite(z) or g[2] > -0.5 or z - self.surface_height(x, y) < low)
         r = np.exp(-np.sum((self.command[:2] - v[:2]) ** 2) / 0.25) + 0.5 * np.exp(-(self.command[2] - w[2]) ** 2 / 0.25)
         r -= 0.5 * np.sum(g[:2] ** 2) + 1e-4 * np.sum(self.d.actuator_force ** 2) / self.robot["mass"] + (2 if done else 0)
         return self.obs(), float(r), done

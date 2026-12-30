@@ -166,11 +166,11 @@ class Policy:
         mujoco.mj_setConst(m, env.trial)
         env.robot["height"] = self.height()
 
-    def height(self):  # of the body over the lowest point of the robot in its standing pose
+    def height(self):  # of the body's zero point over the lowest point of the robot in its standing pose, below zero when a file puts it under the soles
         m, d = self.env.m, self.env.trial
         d.qpos[:7], d.qpos[7:7 + self.env.n] = [0, 0, 0, 1, 0, 0, 0], self.stand
         mujoco.mj_kinematics(m, d)
-        low = 0.0
+        low = np.inf
         for g in range(m.ngeom):
             if m.geom_bodyid[g] and m.geom_contype[g]:
                 r, row, T, k = m.geom_size[g], d.geom_xmat[g].reshape(3, 3)[2], mujoco.mjtGeom, m.geom_type[g]
@@ -180,7 +180,7 @@ class Policy:
                 else:
                     reach = {T.mjGEOM_SPHERE: r[0], T.mjGEOM_ELLIPSOID: np.linalg.norm(row * r), T.mjGEOM_CAPSULE: r[0] + abs(row[2]) * r[1], T.mjGEOM_CYLINDER: r[0] * np.sqrt(max(0, 1 - row[2] ** 2)) + abs(row[2]) * r[1]}.get(k, np.abs(row) @ r)
                 low = min(low, d.geom_xpos[g, 2] - reach)
-        return float(-low)
+        return float(-low) if np.isfinite(low) else self.env.robot["height"]
 
     def reset(self):
         self.last, self.k, self.feet, self.past, self.extra = np.zeros(len(self.out)), 0, np.array([0, np.pi]), None, None
@@ -202,6 +202,8 @@ class Policy:
     def _extra(self, c, t): return t["value"] if self.extra is None else self.extra
 
     def _phase(self, c, t):
+        if t.get("rest") and np.hypot(c["cmd"][0], c["cmd"][1]) + abs(c["cmd"][2]) <= t["rest"]:
+            return [0.0, 0.0]
         p = TAU * ((self.k + t.get("start", 1)) / self.S["rate_hz"] / t["period"] % 1)
         return [np.cos(p), np.sin(p)] if t.get("cos_first") else [np.sin(p), np.cos(p)]
 
