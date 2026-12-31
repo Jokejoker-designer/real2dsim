@@ -13,7 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 // The Robocon 2027 field: its sizes against the rules, a sample transporter that brings blocks, and the cases that must not score.   node test/robocon.mjs [field|rig|run|edges|slip|floor|drop|physics|calm|pack|mirror|rival|builds|faults]
-import fs from 'node:fs'; import { engine } from './walk.mjs'; import { parseURDF, readMesh, analyse } from '../site/lib/robot.js'; import { field, things, inside } from '../site/lib/field.js'; import { Match } from '../site/lib/match.js'; import { Pilot } from '../site/lib/pilot.js'; import { NEW, readRig, rigURDF, hands, extent, plan } from '../site/lib/rig.js'; import { openPack } from '../site/lib/loose.js'; import { fit, sums } from '../site/lib/power.js'; import { PARTS } from '../site/lib/electric.js'; import { applyBuild, applyTradeoff, detectBuild } from '../site/lib/builds.js'; import { setLang } from '../site/lib/lang.js'; setLang('en');
+import fs from 'node:fs'; import { engine } from './walk.mjs'; import { parseURDF, readMesh, analyse } from '../site/lib/robot.js'; import { field, things, inside } from '../site/lib/field.js'; import { Match } from '../site/lib/match.js'; import { BOARD, plate, folded, relief, Carton } from '../site/lib/carton.js'; import { Pilot } from '../site/lib/pilot.js'; import { NEW, readRig, rigURDF, hands, extent, plan } from '../site/lib/rig.js'; import { openPack } from '../site/lib/loose.js'; import { fit, sums } from '../site/lib/power.js'; import { PARTS } from '../site/lib/electric.js'; import { applyBuild, applyTradeoff, detectBuild } from '../site/lib/builds.js'; import { setLang } from '../site/lib/lang.js'; setLang('en');
 const F = JSON.parse(fs.readFileSync(new URL('../site/data/robocon_2027.json', import.meta.url))), only = process.argv[2]; let bad = 0; const say = (name, ok, more = '') => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${more === '' ? '' : `: ${more}`}`); }, near = (a, b, e = 1e-9) => Math.abs(a - b) <= e, mj = await engine();
 const make = (rig = {}, o = {}) => { const R = readRig({ ...NEW(), ...rig }), m = new Match(mj, F, parseURDF(rigURDF(R)), { pad: R.pad, top: [R.speed, 0, 2.5], ...o }); return { m, R, s: m.sim, p: most => new Pilot(m, R, most) }; }, go = (m, p, T) => { while (m.sim.t < T && !p.end) { for (let i = 0; i < 10; i++) m.step(); p.tick(); } }, still = (m, T) => { const t = m.sim.t; while (m.sim.t < t + T) m.step(); };
 const parts = {
@@ -85,30 +85,38 @@ const parts = {
     say('opponent Earth Block was physically transferred to opponent Transfer Area', oppBlocksMoved);
     m.free();
   },
-  duel() { // hidden Easter Egg: ramming the rival physically deflects it, triggers a Forklift Duel until 0:00, allows hoisting both ways & auto-rights flipped player
-    const { m, s } = make({}, { rival: 'medium' });
+  duel() { // physically bounded head-to-head duel: ramming deflects rival, real mass & motor limits govern lifting/pushing (no catapulting!)
+    const { m, s } = make({}, { rival: 'medium', rivalSpec: { speed_ms: 1.8, lift_ms: .7, mass_kg: 16.6, lift_n: 88, push_n: 114, tyre_mu: .75 } });
     m.start();
-    // Let rival leave its corner into open floor, then place player head-on in front of it inside the arena
     still(m, 2.0);
     const q = s.d.qpos, rx0 = m.rival.x, ry0 = m.rival.y;
-    q[0] = rx0; q[1] = ry0 + 0.68; q[2] = s.set.height + 0.01;
-    q[3] = Math.cos(-Math.PI / 4); q[4] = 0; q[5] = 0; q[6] = Math.sin(-Math.PI / 4); // facing south (-Y) straight into rival
+    q[0] = rx0; q[1] = ry0 + 0.72; q[2] = s.set.height + 0.01;
+    q[3] = Math.cos(-Math.PI / 4); q[4] = 0; q[5] = 0; q[6] = Math.sin(-Math.PI / 4);
     mj.mj_forward(s.m, s.d);
     s.cmd = [1.2, 0, 0];
     still(m, 0.7);
     const moved = Math.hypot(m.rival.x - rx0, m.rival.y - ry0);
-    say('ramming the rival physically deflects it and activates the hidden Forklift Duel Easter Egg', m.rival.duel === true && moved > 0.05 && m.events.some(e => e.kind === 'duel_start'), `duel=${m.rival.duel}, moved=${moved.toFixed(2)} m`);
-    // Player raises lift to 0.25 m and rams straight into rival -> hoists rival into the air
+    say('ramming the rival physically deflects it and activates head-to-head duel', m.rival.duel === true && moved > 0.05 && m.events.some(e => e.kind === 'duel_start'), `duel=${m.rival.duel}, moved=${moved.toFixed(2)} m`);
+    // Lighter 16.6 kg rival (88 N lift) scooping heavier 22 kg player must NOT catapult player into the air!
+    s.cmd = [0, 0, 0];
+    q[0] = m.rival.x; q[1] = m.rival.y + m.rival.minSep + 0.04; q[2] = s.set.height;
+    q[3] = Math.cos(-Math.PI / 4); q[4] = 0; q[5] = 0; q[6] = Math.sin(-Math.PI / 4);
+    s.d.qvel.fill(0, 0, 6); mj.mj_forward(s.m, s.d);
+    m.rival.yaw = Math.PI / 2; m.rival.duelPhase = 'scoop'; m.rival.duelT = 0; m.rival.stunCd = 5;
+    let maxPlayerZ = 0;
+    for (let i = 0; i < 350; i++) { m.step(); maxPlayerZ = Math.max(maxPlayerZ, s.d.qpos[2]); }
+    say('lighter 16.6 kg rival (88 N lift) never catapults heavier 22 kg player into the air', maxPlayerZ < s.set.height + 0.12 && !s.fallen, `maxZ=${maxPlayerZ.toFixed(3)} m (stand ${s.set.height.toFixed(3)} m), fallen=${s.fallen}`);
+    // Player raises lift and rams lighter rival -> realistically tilts/pops wheels without sky-launching
     m.hands.set('lift', 0.25);
     still(m, 0.8);
-    q[0] = m.rival.x; q[1] = m.rival.y + 0.64; q[2] = s.set.height + 0.01;
+    q[0] = m.rival.x; q[1] = m.rival.y + m.rival.minSep + 0.04; q[2] = s.set.height + 0.01;
     q[3] = Math.cos(-Math.PI / 4); q[4] = 0; q[5] = 0; q[6] = Math.sin(-Math.PI / 4);
     s.d.qvel[0] = 0; s.d.qvel[1] = -1.1; mj.mj_forward(s.m, s.d);
     m.rival.stunCd = 0; m.rival.duelPhase = 'charge';
     let maxHop = 0;
     for (let i = 0; i < 400; i++) { m.step(); maxHop = Math.max(maxHop, m.rival.hopZ); }
-    say('raising lift and ramming hoists the rival into the air and scores a duel knockdown', m.rival.duelScore.you >= 1 && maxHop > 0.08 && m.events.some(e => e.kind === 'duel_you'), `you=${m.rival.duelScore.you}, maxHop=${maxHop.toFixed(3)} m`);
-    // Simulate rival flipping the player during duel -> player auto-rights after 2 s so both robots keep dueling until 0:00
+    say('raising lift and ramming tilts the lighter rival realistically (no sky launch)', m.rival.duelScore.you >= 1 && maxHop > 0.01 && maxHop < 0.15 && m.events.some(e => e.kind === 'duel_you'), `you=${m.rival.duelScore.you}, maxHop=${maxHop.toFixed(3)} m`);
+    // Flipped player auto-rights after 2 s so both robots keep dueling until 0:00
     s.fallen = 'fell';
     still(m, 2.3);
     say('flipped player auto-rights during duel so both robots keep fighting until 0:00', !s.fallen && m.rival.duelScore.rival >= 1 && m.events.some(e => e.kind === 'duel_rival'), `fallen=${s.fallen}, rivalScore=${m.rival.duelScore.rival}`);
@@ -158,6 +166,33 @@ const parts = {
     };
     say('squeezing carton at 95 N triggers carton crush fault', crushRun(95) === true);
     say('squeezing carton at 25 N does not crush it', crushRun(25) === false);
+    // 1b. The cardboard gives way under the pads, and the pads are where the wall is drawn
+    {
+      const probe = (squeeze, lift = .075) => {
+        const { m, s, R } = make({ squeeze }), P = plan(R), k = m.things.findIndex(t => t.name === 'earth_blue_1'), t = m.things[k], q = s.d.qpos, box = m.boxes[k];
+        const x = 4.35, y = 4.0; q[0] = x; q[1] = y; q[3] = Math.cos(Math.PI / 4); q[4] = 0; q[5] = 0; q[6] = Math.sin(Math.PI / 4);
+        q.set([x, y + P.front + .175 + .002, .175, 1, 0, 0, 0], t.q); mj.mj_forward(s.m, s.d);
+        const pads = []; for (let g = 0; g < s.m.ngeom; g++) if (m.grip.includes(g) && Math.abs(s.m.geom_size[3 * g + 2] - .06) < 1e-6) pads.push(g);
+        m.dents(); m.start(); m.hands.set('lift', lift); still(m, .45); m.hands.set('grip_left', P.shut); still(m, 1);
+        const held = box.walls.slice(0, 2).map(w => w.in), v = box.walls[0].load?.v ?? 9, gap = Math.abs(s.d.geom_xpos[3 * pads[0]] - s.d.geom_xpos[3 * pads[1]]) - .014, off = Math.abs(gap - (.35 - held[0] - held[1])), pkt = m.dents(), outer = s.m.geom_size[3 * Array.from(s.m.geom_bodyid).findIndex((b, g) => b === t.body && s.m.geom_contype[g] === 5)];
+        m.hands.set('grip_left', 0); still(m, 1); const left = box.walls[0].in, ev = m.events.find(e => e.kind === 'crush'); m.place(); const again = box !== m.boxes[k] && !m.boxes[k].read().length;
+        m.free(); return { held: held[0], both: Math.abs(held[0] - held[1]) < .002, v, off, left, crushed: !!ev, zone: ev?.zone, limit: ev?.limit, sent: !!pkt && pkt[1] > 0 && pkt.length >= 2 + pkt[1], outer, again };
+      };
+      const mm = v => (1000 * v).toFixed(1), soft = probe(25), mid = probe(55), hard = probe(95), low75 = probe(75, 0), low105 = probe(105, 0), hi64 = probe(64, .17);
+      say('25 N a side bends both walls a little and leaves nothing', soft.held > .0015 && soft.held < .006 && soft.both && soft.left === 0 && !soft.crushed && soft.sent, `${mm(soft.held)} mm, ${mm(soft.left)} mm left`);
+      say('55 N leaves a shallow mark without folding the wall', mid.held > soft.held && mid.left > .001 && mid.left < .006 && !mid.crushed, `${mm(mid.held)} mm, ${mm(mid.left)} mm left`);
+      say('95 N folds the walls: deep, and most of it stays', hard.crushed && hard.zone === 'mid' && hard.held > .03 && hard.left > .5 * hard.held && hard.left < .9 * hard.held, `${mm(hard.held)} mm, ${mm(hard.left)} mm left, limit ${hard.limit} N`);
+      say('the pads are where the walls are, within 2 mm', [soft, mid, hard].every(p => p.off < .002), [soft, mid, hard].map(p => mm(p.off)).join(', ') + ' mm');
+      say('the box keeps its size for the floor and the other boxes', Math.abs(hard.outer - .175) < 1e-9);
+      say('a new try gives new boxes', hard.again);
+      say('the base stands 75 N and folds at 105 N', !low75.crushed && low75.v < -.25 && low105.crushed && low105.zone === 'low', `limit ${low105.limit} N`);
+      say('the upper rim folds at 64 N already', hi64.crushed && hi64.v > .35 && hi64.zone === 'high', `limit ${hi64.limit} N`);
+      const was = { ...BOARD }; Object.assign(BOARD, { across: 5, along: 5 }); const centre = plate(.175, { u: 0, v: 0, hu: .01, hv: .01 }).soft * 5 / .35 ** 2; Object.assign(BOARD, was);
+      say('the bending agrees with the textbook: a square plate on four edges, a load in the middle, 0.0116 F a2 / D', Math.abs(centre / .0116 - 1) < .03, centre.toFixed(4));
+      const f = folded({ u: 0, v: 0, hu: .457, hv: .343 }, 3); say('a folded wall is flat under the pad and still at its edges', f(0, 0) > .99 && f(.4, .3) > .9 && [-1, 1].every(e => f(e, .3) < .06 && f(.3, e) < .06));
+      const c = new Carton(.175); for (let i = 0; i < 60; i++) c.step([{ u: 0, v: 0, hu: .457, hv: .343, N: 95 }], .02); const F = relief(.175, c.read())[0], n = F.n, mid2 = (n / 2) * (n + 1); let path = 0; for (let i = 0; i < n; i++) path += Math.hypot(.35 / n + F.U[mid2 + i + 1] - F.U[mid2 + i], F.h[mid2 + i + 1] - F.h[mid2 + i]);
+      say('the paper is not stretched: along the middle of a folded wall it is as long as before', Math.abs(path - .35) < .002, `${mm(path)} mm of 350`);
+    }
     // 2. Dragging an Earth Block on the floor > 18 cm without lifting
     {
       const { m, s, R } = make(), P = plan(R), k = m.things.findIndex(t => t.name === 'earth_blue_1'), t = m.things[k], q = s.d.qpos;

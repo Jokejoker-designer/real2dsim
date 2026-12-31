@@ -65,6 +65,12 @@ jobs:
       - name: Simulated sensor datasheet checks
         run: node test/sensors.mjs
 
+      - name: Sensors against what others measured on the real ones
+        run: node test/measured.mjs
+
+      - name: Robocon 2027, the field, the blocks and the referee
+        run: node test/robocon.mjs
+
       - name: Check of the robot before it moves
         run: node test/preflight.mjs
 

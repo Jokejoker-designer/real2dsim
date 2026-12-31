@@ -8,7 +8,7 @@
 // Autonomous rival transporter (TR) on the opposite half of the 2027 Robocon field, in three difficulty tiers.
 // Runs on MuJoCo mocap collision bodies with zero extra free joints, calibrated to any selected URDF robot's
 // real manufacturer speed/lift/footprint, and streams live [x,y,z,qw,qx,qy,qz,liftFrac,gripFrac,wheelPhase].
-// Hidden Easter Egg: physically cross the field and ram/block the rival to trigger a non-stop Forklift Sumo Duel until 0:00!
+// Head-to-head contact mode: crossing the field and colliding with the rival triggers a physically bounded duel until 0:00.
 import { T } from './lang.js';
 import { rpyR, quat } from './robot.js';
 
@@ -31,7 +31,7 @@ export const rivalConfig = (level, spec = null) => {
   return { ...base, speed: spd, lift: lft, turn: clip(base.turn * Math.max(.7, spd / 1.2), 1.2, 4.2) };
 };
 
-/** MuJoCo XML for the opponent mocap bodies (chassis + moving lift forks). Fork collision geoms start ghosted so normal block pickup never disturbs storage, then turn solid live in MuJoCo if the Forklift Duel Easter Egg is provoked. */
+/** MuJoCo XML for the opponent mocap bodies (chassis + moving lift forks). Fork collision geoms stay non-colliding so infinite-mass mocap never catapults dynamic robots; contact forces are bounded in stepDuel(). */
 export function rivalXML(playerSide, spec = null) {
   const opp = -playerSide;
   const sx = r(opp * 4.35), sy = -5.15;
@@ -121,7 +121,7 @@ function chaseTarget(rx, ry, px, py) {
   return [best[0], best[1], false];
 }
 
-/** Drives the rival mocap bodies through real pickup -> ramp climb -> Transfer Area delivery cycles, plus the hidden Forklift Duel Easter Egg when provoked. */
+/** Drives the rival mocap bodies through real pickup -> ramp climb -> Transfer Area delivery cycles, plus head-to-head collision duel when provoked. */
 export class Rival {
   constructor(match, level, spec = null) {
     this.m = match;
@@ -130,6 +130,12 @@ export class Rival {
     this.cfg = rivalConfig(level, spec);
     this.reach = spec?.rival_geom?.reach || .245;
     this.hullR = Math.max(.26, Math.hypot(spec?.rival_geom?.halfX || .24, spec?.rival_geom?.halfY || .24) * .85);
+    this.playerHullR = Math.max(.26, Math.hypot(match.halfBase || .20, match.halfTrack || .26) + .05);
+    this.minSep = this.hullR + this.playerHullR + .04; // bumper-to-bumper clearance so infinite-mass mocap hull never penetrates player chassis
+    this.mass = spec?.mass_kg > 0 ? spec.mass_kg : 22;
+    this.liftN = spec?.lift_n != null ? Math.max(0, spec.lift_n) : 110;
+    this.tyreMu = spec?.tyre_mu ?? .7;
+    this.pushN = spec?.push_n != null ? Math.max(0, spec.push_n) : this.tyreMu * this.mass * 9.81;
     this.opp = -match.o.side;
     const { m } = match.sim;
     this.bodyBase = match.mj.mj_name2id(m, 1, 'rival_base');
@@ -142,9 +148,11 @@ export class Rival {
     this.reset();
   }
 
-  setForksSolid(on) {
+  setForksSolid() {
+    // Keep mocap fork geoms non-colliding so infinite-mass mocap never catapults the dynamic player chassis;
+    // all bumper push and forklift lever forces are applied explicitly in stepDuel() bounded by real mass & motor limits.
     const { m } = this.m.sim;
-    for (const g of this.forkGeoms) { m.geom_contype[g] = on ? 2 : 0; m.geom_conaffinity[g] = on ? 1 : 0; }
+    for (const g of this.forkGeoms) { m.geom_contype[g] = 0; m.geom_conaffinity[g] = 0; }
   }
 
   clearHeave() {
@@ -167,7 +175,7 @@ export class Rival {
     this.now = 'wait';
     this.wait = 0;
     this.route = [];
-    // Interactive deflection & hidden Forklift Duel Easter Egg state
+    // Interactive deflection & head-to-head duel state
     this.duel = false;
     this.duelPhase = 'charge';
     this.duelT = 0;
@@ -307,37 +315,41 @@ export class Rival {
     const liftH = this.m.liftJoint ? (this.m.hands.at[this.m.H.indexOf(this.m.liftJoint)] || 0) : 0;
     const liftFrac = this.m.liftJoint ? clip(liftH / Math.max(.2, this.m.liftJoint.hi - this.m.liftJoint.lo), 0, 1) : 0;
 
-    // Physical deflection on rival whenever the player bumps/pushes into it
-    if (dist < this.hullR + .36) {
+    // Physical bumper momentum transfer & strict separation so infinite-mass mocap hull never overlaps player body
+    const mP = s.set.mass || 22, mR = this.mass, ratio = mP / (mP + mR);
+    if (dist < this.minSep + .10) {
       const push = Math.max(0, vInto);
-      if (push > .08) {
-        this.kvx += -nx * push * 5.2 * dt;
-        this.kvy += -ny * push * 5.2 * dt;
+      if (push > .06) {
+        const dv = push * ratio * 4.2 * dt;
+        this.kvx = clip(this.kvx - nx * dv, -1.35, 1.35);
+        this.kvy = clip(this.kvy - ny * dv, -1.35, 1.35);
         const sideCross = Math.cos(this.yaw) * (-ny) - Math.sin(this.yaw) * (-nx);
-        this.kw += clip(sideCross * push * 4.0 * dt, -.4, .4);
+        this.kw = clip(this.kw + sideCross * push * ratio * 3.0 * dt, -1.8, 1.8);
       }
-      // Gentle separation so the two hulls never overlap into ghosts
-      const minSep = this.hullR + .27;
-      if (dist < minSep && !this.duel) {
-        const pushOut = (minSep - dist) * .45;
+      if (dist < this.minSep) {
+        const pushOut = (this.minSep - dist) * Math.max(.55, ratio);
         this.x -= nx * pushOut;
         this.y -= ny * pushOut;
+        if (this.duel) [this.x, this.y] = clampDuelPos(this.x, this.y);
       }
     }
 
-    // Secret Easter Egg trigger: ram or press against the rival!
+    // Trigger head-to-head duel when player rams or blocks the rival
+    const pLiftN = this.m.power ? (this.m.power.dead ? 0 : Math.max(0, (this.m.power.f.rig.pull || 120) - 25)) : (this.m.liftJoint ? Math.max(0, (this.m.liftJoint.tau || 120) - 20) : 0);
     if (!this.duel) {
-      if (dist < .92) this.provokeT += dt * (vInto > .35 ? 2.8 : 1.35);
-      if (this.provokeT >= .22 || (dist < .78 && vInto > .50)) this.enterDuel();
-    } else if (dist < .78 && this.stunCd <= 0 && this.duelPhase !== 'stun' && pFace > .40 && (liftFrac > .12 || vInto > .62)) {
-      // Player counter-scooped or rammed hard into the rival -> launch & hoist the rival!
-      const lifted = liftFrac > .15;
-      this.kvx = -nx * (lifted ? 2.3 : 1.9);
-      this.kvy = -ny * (lifted ? 2.3 : 1.9);
-      this.kw = (Math.cos(this.yaw) * (-ny) - Math.sin(this.yaw) * (-nx) >= 0 ? 1 : -1) * 3.4;
-      this.hopVz = lifted ? 2.55 : 1.45;
-      this.tipV = lifted ? -5.2 : -3.0;
-      this.tipRoll = (Math.random() - .5) * .35;
+      if (dist < this.minSep + .26) this.provokeT += dt * (vInto > .35 ? 2.8 : 1.35);
+      if (this.provokeT >= .22 || (dist < this.minSep + .14 && vInto > .50)) this.enterDuel();
+    } else if (dist < this.minSep + .14 && this.stunCd <= 0 && this.duelPhase !== 'stun' && pFace > .50 && ((liftFrac > .12 && pLiftN > .42 * mR * 9.81) || vInto > .68)) {
+      // Physically bounded momentum shove & forklift tilt on rival (bounded by player mass & real lift force)
+      const liftRatio = clip(pLiftN / Math.max(1, mR * 9.81), 0, 1.4);
+      const lifted = liftFrac > .12 && liftRatio > .42;
+      const vKnock = clip((.62 + .50 * Math.max(0, vInto)) * (2 * ratio), .32, 1.35);
+      this.kvx = -nx * vKnock;
+      this.kvy = -ny * vKnock;
+      this.kw = (Math.cos(this.yaw) * (-ny) - Math.sin(this.yaw) * (-nx) >= 0 ? 1 : -1) * clip(1.6 * ratio, .5, 2.2);
+      this.hopVz = lifted ? clip(.58 * liftRatio, .32, 1.05) : clip(.30 * ratio, .15, .45);
+      this.tipV = lifted ? -clip(2.6 * liftRatio, 1.4, 3.6) : -clip(1.4 * ratio, .7, 1.8);
+      this.tipRoll = (Math.random() - .5) * .18;
       this.duelPhase = 'stun';
       this.duelT = 0;
       this.stunCd = 2.4;
@@ -387,19 +399,33 @@ export class Rival {
     }
 
     if (this.duelPhase === 'scoop') {
-      // Forklift upward heave! Snaps claws shut & rockets lift up to hoist/flip the player
+      // Physically bounded forklift pry & bumper shove: strictly capped by rival's own lift motor,
+      // front-axle tipping moment (0.85 * m_rival * g), and tyre traction — never catapults heavier robots.
       this.gripClosed = 1;
-      this.moveLift(.50, dt, 3.2);
-      if (this.duelT < .28 && dist < .68 && pz < .55 && !this.m.sim.fallen) {
-        const nx = dx / Math.max(dist, 1e-4), ny = dy / Math.max(dist, 1e-4);
-        const mass = this.m.sim.set.mass || 22;
-        const fz = mass * 23.5, fxy = mass * 5.8;
-        // Apply genuine upward forklift hoist + slight tumble pitch torque on player body
+      this.moveLift(.42, dt, 1.2);
+      const nx = dx / Math.max(dist, 1e-4), ny = dy / Math.max(dist, 1e-4);
+      const rFace = Math.cos(this.yaw) * nx + Math.sin(this.yaw) * ny;
+      if (this.duelT < .22 && dist < this.minSep + .14 && rFace > .60 && pz < .38 && !this.m.sim.fallen) {
+        const g = 9.81, mP = this.m.sim.set.mass || 22, wP = mP * g, mR = this.mass, wR = mR * g;
+        // Max vertical force rival can deliver before its lift motor stalls OR its own rear wheels lift off
+        const fzCap = this.liftN > 0 ? Math.min(this.liftN, .85 * wR) : 0;
+        const canLiftAxle = fzCap > .45 * wP;
+        // Never exceed 1.04 * player weight (smooth edge lift, zero airborne rocket launch)
+        const fz = canLiftAxle ? Math.min(fzCap, 1.04 * wP) : fzCap * .55;
+        // Horizontal bumper push capped by rival tyre traction & motor force
+        const fxy = Math.min(.55 * this.pushN, .38 * wP);
+        // Edge-lever tipping moment only when vertical fork force genuinely unloads player's near axle
+        const tipTorque = canLiftAxle ? Math.min((fz - .45 * wP) * .26, mP * 1.15) : 0;
         d.xfrc_applied[6 * bPlayer + 0] = nx * fxy;
         d.xfrc_applied[6 * bPlayer + 1] = ny * fxy;
         d.xfrc_applied[6 * bPlayer + 2] = fz;
-        d.xfrc_applied[6 * bPlayer + 3] = -ny * mass * 2.8;
-        d.xfrc_applied[6 * bPlayer + 4] = nx * mass * 2.8;
+        d.xfrc_applied[6 * bPlayer + 3] = -ny * tipTorque;
+        d.xfrc_applied[6 * bPlayer + 4] = nx * tipTorque;
+        // Newton's 3rd Law reaction on the rival: nose pitches down under fork load & recoils back
+        const loadShare = clip(fz / Math.max(1, wR), 0, 1);
+        this.tipPitch = clip(this.tipPitch + .55 * loadShare * dt, -.4, .22);
+        this.kvx = clip(this.kvx - nx * (fxy / mR) * .45 * dt, -1.0, 1.0);
+        this.kvy = clip(this.kvy - ny * (fxy / mR) * .45 * dt, -1.0, 1.0);
       }
       if (this.duelT >= .68) {
         this.duelPhase = 'retreat';
@@ -408,22 +434,25 @@ export class Rival {
       return;
     }
 
-    // Default: 'charge' — drop forks to floor scoop height, spread claws, and charge the player!
+    // Default: 'charge' — lower forks and approach to bumper-to-bumper standoff (never drive inside player hull)
     const [tx, ty, waiting] = chaseTarget(this.x, this.y, px, py);
     if (waiting) {
-      // Player climbed up onto Level 1 — wait at the ramp base and pump forks tauntingly
-      this.driveTo(tx, ty, dt, false, Math.atan2(dy, dx), 1.15);
+      this.driveTo(tx, ty, dt, false, Math.atan2(dy, dx), 1.0);
       const pump = Math.sin(this.duelT * 8) > 0;
-      this.moveLift(pump ? .34 : .05, dt, 1.8);
+      this.moveLift(pump ? .34 : .05, dt, 1.4);
       this.gripClosed = pump ? 1 : 0;
       return;
     }
-    this.moveLift(.01, dt, 2.0);
+    this.moveLift(.01, dt, 1.4);
     this.gripClosed = 0;
     const aim = Math.atan2(dy, dx), angErr = Math.abs(wrap(aim - this.yaw));
-    this.driveTo(tx, ty, dt, false, null, 1.32);
+    const nx = dx / Math.max(dist, 1e-4), ny = dy / Math.max(dist, 1e-4);
+    const goalX = tx === px && ty === py ? px - nx * this.minSep : tx;
+    const goalY = tx === px && ty === py ? py - ny * this.minSep : ty;
+    if (dist > this.minSep - .01) this.driveTo(goalX, goalY, dt, false, aim, 1.0);
+    else this.yaw = wrap(this.yaw + clip(wrap(aim - this.yaw), -this.cfg.turn * dt, this.cfg.turn * dt));
     [this.x, this.y] = clampDuelPos(this.x, this.y);
-    if (dist < .66 && angErr < .72 && !this.m.sim.fallen && pz < .42) {
+    if (dist < this.minSep + .12 && angErr < .60 && !this.m.sim.fallen && pz < .38) {
       this.duelPhase = 'scoop';
       this.duelT = 0;
     }

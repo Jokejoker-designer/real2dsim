@@ -7,15 +7,16 @@
 
 // Things that lie about loosely: a robot can push, lift, stack and drop them. They come after the robot in the scene, so the robot keeps its places in qpos.
 // The floor and the robot are filtered as in ground.js (floor 2/1, robot 1/0). A loose thing is 1/1: it meets the floor, the robot and the other loose things.
+// A cardboard box (shape cube) is two boxes: one that never changes for the floor and the other things (5/4), and one that gives way (0/8), see carton.js. Bit 8 is the robot's, touch() gives it.
 import { T } from './lang.js';
 const clip = (v, a, b) => Math.max(a, Math.min(b, v)), r = v => +v.toFixed(5), f = a => a.map(r).join(' '), esc = s => String(s).replace(/[^\w.-]/g, '_'), col = c => `${f(c.map(v => v / 255))} 1`;
 /** Contact settings of a ball that comes back with the share e of its speed, and is pressed against the floor for about 15 ms. */
 export const rebound = (e = .5) => { const l = Math.log(clip(e, .05, .95)), z = -l / Math.hypot(Math.PI, l); return `${r(.015 / Math.PI / z)} ${r(z)}`; };
 /** Boxes and balls. o: { name, shape: 'cube'|'ball', size, mass, mu, at: [x, y, z of its middle], paint: [r, g, b] or two of them for halves, yaw, and for a ball rolling: its rolling resistance, rebound: the share of its speed it keeps } */
 export function looseXML(o) {
-  const h = o.size / 2, q = o.yaw ? ` euler="0 0 ${r(o.yaw)}"` : '', solid = `mass="${r(o.mass)}" friction="${r(o.mu)} .005 ${o.shape === 'ball' ? r((o.rolling || 0) * h) : ".0001"}" condim="${o.shape === 'ball' ? 6 : 4}" solref="${o.shape === 'ball' ? rebound(o.rebound) : ".005 1"}" priority="1" contype="1" conaffinity="1" group="3"`, see = 'contype="0" conaffinity="0" mass="0" group="2"';
+  const h = o.size / 2, q = o.yaw ? ` euler="0 0 ${r(o.yaw)}"` : '', solid = `mass="${r(o.mass)}" friction="${r(o.mu)} .005 ${o.shape === 'ball' ? r((o.rolling || 0) * h) : ".0001"}" condim="${o.shape === 'ball' ? 6 : 4}" solref="${o.shape === 'ball' ? rebound(o.rebound) : ".0085 1.15"}"${o.shape === 'ball' ? '' : ' solimp=".82 .96 .003 .5 2"'} priority="1" ${o.shape === 'cube' ? 'contype="5" conaffinity="4"' : 'contype="1" conaffinity="1"'} group="3"`, see = 'contype="0" conaffinity="0" mass="0" group="2"';
   const skin = o.shape === 'ball' ? `<geom type="sphere" size="${r(h)}" rgba="${col(o.paint)}" ${see}/>` : Array.isArray(o.paint[0]) ? [0, 1].map(i => `<geom type="box" size="${r(h / 2)} ${r(h)} ${r(h)}" pos="${r((i ? 1 : -1) * h / 2)} 0 0" rgba="${col(o.paint[i])}" ${see}/>`).join('') : `<geom type="box" size="${f([h, h, h])}" rgba="${col(o.paint)}" ${see}/>`;
-  return `    <body name="${esc(o.name)}" pos="${f(o.at)}"${q}><freejoint/><geom type="${o.shape === 'ball' ? 'sphere' : 'box'}" size="${o.shape === 'ball' ? r(h) : f([h, h, h])}" ${solid}/>${skin}</body>`;
+  return `    <body name="${esc(o.name)}" pos="${f(o.at)}"${q}><freejoint/><geom type="${o.shape === 'ball' ? 'sphere' : 'box'}" size="${o.shape === 'ball' ? r(h) : f([h, h, h])}" ${solid}/>${o.shape === 'cube' ? `<geom name="${esc(o.name)}_wall" type="box" size="${f([h, h, h])}" ${solid.replace(/mass="[^"]*"/, 'mass="0"').replace('contype="5" conaffinity="4"', 'contype="0" conaffinity="8"')}/>` : ''}${skin}</body>`;
 }
 export const PACK = { files: 400, bytes: 60e6 };
 /** A MuJoCo model of a thing, as a folder or an opened zip: [{ name, path, file }]. Gives { name, xml, files: { path: bytes } }. Its own floor and lamps stay out. */
@@ -38,11 +39,13 @@ export function calm(m, who, n, first, ball) {
     if (k > 0 && m.geom_type[g] === 2) { m.geom_condim[g] = 6; const R = m.geom_size[3 * g]; if (m.geom_friction[3 * g + 2] < 1e-3 * R) m.geom_friction[3 * g + 2] = ball.rolling * R; if (Math.abs(m.geom_solref[2 * g] - .02) < 1e-9 && m.geom_solref[2 * g + 1] === 1) m.geom_solref.set(rebound(ball.rebound).split(' ').map(Number), 2 * g); } }
   const G = m.actuator_gainprm.length / m.nu, B = m.actuator_biasprm.length / m.nu; for (let a = first; a < m.nu; a++) { m.actuator_gainprm.fill(0, G * a, G * (a + 1)); m.actuator_biasprm.fill(0, B * a, B * (a + 1)); }
 }
+/** The robot feels the walls of a box that give way. Boxes: one number per loose thing, the wall a robot meets, or -1. */
+export function touch(mj, m, robot, things) { for (let g = 0; g < m.ngeom; g++) if (robot.has(m.geom_bodyid[g]) && m.geom_contype[g]) { m.geom_contype[g] |= 8; m.body_contype[m.geom_bodyid[g]] |= 8; } return things.map(t => t.shape === 'cube' ? mj.mj_name2id(m, 5, `${esc(t.name)}_wall`) : -1); }
 /** What there is to draw, read from the built model: { body, type, size, p, q, rgba, mesh }. from: the first body after the robot; the floor (geom 0) and the robot's own parts are left out. */
-export function shapes(m, robot) {
+export function shapes(m, robot, mj = null) {
   const out = [], seen = new Map(); for (let g = 0; g < m.ngeom; g++) if (m.geom_group[g] !== 3) seen.set(m.geom_bodyid[g], 1);
   for (let g = 1; g < m.ngeom; g++) { const b = m.geom_bodyid[g]; if (robot.has(b) || (m.geom_group[g] === 3 && (seen.has(b) || !m.geom_contype[g]))) continue; const k = m.geom_matid[g], c = k >= 0 ? m.mat_rgba.slice(4 * k, 4 * k + 4) : m.geom_rgba.slice(4 * g, 4 * g + 4); if (c[3] < .05) continue;
-    const o = { body: b, type: m.geom_type[g], size: Array.from(m.geom_size.slice(3 * g, 3 * g + 3)), p: Array.from(m.geom_pos.slice(3 * g, 3 * g + 3)), q: Array.from(m.geom_quat.slice(4 * g, 4 * g + 4)), rgba: Array.from(c) }; if (o.type === 7) { const h = m.geom_dataid[g], v = m.mesh_vertadr[h], a = m.mesh_faceadr[h]; o.mesh = { id: h, v: Float32Array.from(m.mesh_vert.slice(3 * v, 3 * (v + m.mesh_vertnum[h]))), f: Uint32Array.from(m.mesh_face.slice(3 * a, 3 * (a + m.mesh_facenum[h]))) }; } out.push(o); }
+    const o = { body: b, type: m.geom_type[g], size: Array.from(m.geom_size.slice(3 * g, 3 * g + 3)), p: Array.from(m.geom_pos.slice(3 * g, 3 * g + 3)), q: Array.from(m.geom_quat.slice(4 * g, 4 * g + 4)), rgba: Array.from(c), ...(mj?.mj_id2name ? { name: mj.mj_id2name(m, 5, g) || '', bname: b ? (mj.mj_id2name(m, 1, b) || '') : '' } : {}) }; if (o.type === 7) { const h = m.geom_dataid[g], v = m.mesh_vertadr[h], a = m.mesh_faceadr[h]; o.mesh = { id: h, v: Float32Array.from(m.mesh_vert.slice(3 * v, 3 * (v + m.mesh_vertnum[h]))), f: Uint32Array.from(m.mesh_face.slice(3 * a, 3 * (a + m.mesh_facenum[h]))) }; } out.push(o); }
   return out;
 }
 /** Which bodies hang on the robot, and which belong to each loose thing: the free joints in their order, the robot's first. */

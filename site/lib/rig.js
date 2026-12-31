@@ -13,7 +13,7 @@ export const RIG = { mass: [22, 5, 80, .5], frame: [19, 3, 60, .5], width: [.62,
 export const NEW = () => Object.fromEntries(Object.entries(RIG).map(([k, v]) => [k, v[0]]));
 export const readRig = o => Object.fromEntries(Object.entries(RIG).map(([k, [d, lo, hi]]) => { const v = Number(o?.[k]); return [k, o?.[k] != null && Number.isFinite(v) ? clip(v, lo, hi) : d]; }));
 /** Where the parts of the sample robot are: front: the face behind a block that is held; low: the height of the pads with the lift down. */
-export function plan(o) { const L = .43, front = .245, low = Math.max(.1, .5 * PAD[2] + .04), top = low + o.stroke + .05; return { L, front, low, top, shut: o.opening / 2 - .05, track: o.width / 2 - .02, base: .16, deck: o.wheel + .0275 }; }
+export function plan(o) { const L = .43, front = o.front ?? .245, low = o.low ?? Math.max(.1, .5 * PAD[2] + .04), top = low + o.stroke + .05; return { L, front, low, top, shut: o.shut ?? (o.opening / 2 - .05), track: (o.width ?? .62) / 2 - .02, base: .16, deck: (o.wheel ?? .0625) + .0275 }; }
 export const THIN = .018; const PAD = [.16, .014, .12]; // a pad, and how thick a finger is with it: it has to fit between two columns of blocks
 export function rigURDF(o0) {
   const o = readRig(o0), P = plan(o), baseBeam = 2 + o.hand, small = { wheel: .6, mast: 1.5, beam: baseBeam + o.nose, finger: .35 }, body = Math.max(2, o.mass - 4 * small.wheel - small.mast - small.beam - 2 * small.finger), M = (n, c) => `  <material name="${n}"><color rgba="${c} 1"/></material>`;

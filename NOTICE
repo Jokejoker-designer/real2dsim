@@ -111,6 +111,10 @@ licenses and are NOT relicensed under MPL-2.0 or Apache-2.0:
   Source: Real2Sim3D, created with Meshy (https://www.meshy.ai)
   License: CC BY 4.0 (see site/robots/robocon_tr_meshy/LICENSE). URDF & setup: Apache-2.0.
 
+- Robocon Hall Assets and Textures (site/assets/robocon/*)
+  Source: Real2Sim3D, created with Meshy (https://www.meshy.ai)
+  License: CC BY 4.0 (see site/assets/LICENSES.txt).
+
 - Vehicle, Firewood, Pallet, and Timber Rail Assets (site/assets/*)
   Source: Real2Sim3D, created with Meshy (https://www.meshy.ai)
   License: CC BY 4.0 (see site/assets/LICENSES.txt).

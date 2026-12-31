@@ -39,7 +39,10 @@
     <button type="button" data-tab="things" aria-controls="panel"><span data-vi="Đồ vật">Things</span><b id="isThings" data-vi="Khối và bóng">Blocks, ball</b></button>
     <button type="button" data-tab="judge" aria-controls="panel"><span data-vi="Trọng tài">Referee</span><b id="isJudge" data-vi="Chưa chạy">Not started</b></button>
   </nav>
-  <button type="button" id="tongue"><span></span><abbr></abbr></button>
+  <div id="barRight">
+    <button type="button" id="resetDefault" aria-label="Reset to default configuration" data-vi-label="Trở về cấu hình mặc định"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7.5 7.5 0 1 0 2.4-5.5M7.5 2.5v4.2h4.2"/></svg><span data-vi="Về mặc định">Reset default</span></button>
+    <button type="button" id="tongue"><span></span><abbr></abbr></button>
+  </div>
 </header>
 
 <main id="stage" aria-label="3D view" data-vi-label="Khung nhìn 3D">
@@ -117,7 +120,7 @@
   <div id="meter">
     <dl>
       <div><dt data-vi="Điểm">Points</dt><dd><span id="mPoints">0</span></dd></div>
-      <div id="mRivalBox"><dt data-vi="Đội bạn">Rival</dt><dd><span id="mRival">0</span></dd></div>
+      <div id="mRivalBox"><dt data-vi="Đối thủ">Rival</dt><dd><span id="mRival">0</span></dd></div>
       <div><dt data-vi="Đã giao">Delivered</dt><dd><span id="mBlocks">0</span></dd></div>
       <div><dt data-vi="Còn lại">Time left</dt><dd><span id="mTime">3:00</span></dd></div>
     </dl>

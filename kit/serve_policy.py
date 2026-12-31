@@ -46,7 +46,10 @@ def load(file):
     if not file.is_file():
         sys.exit(f"There is no file {file}.")
     if file.suffix == ".onnx":
-        import onnxruntime as ort
+        try:
+            import onnxruntime as ort
+        except ModuleNotFoundError:
+            sys.exit("A policy file (.onnx) needs one more package:  pip install onnxruntime")
         net = ort.InferenceSession(str(file), providers=["CPUExecutionProvider"])
         ins, outs = net.get_inputs(), net.get_outputs()
         size, acts = ins[0].shape[-1], outs[0].shape[-1]

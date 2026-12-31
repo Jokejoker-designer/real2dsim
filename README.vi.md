@@ -63,7 +63,7 @@ Hai policy hình người được tác giả huấn luyện trên sàn phẳng 
 - Đặt các tầng quanh policy: tầng dẫn đường ra lệnh, đoạn mã thứ hai điều khiển tay, động cơ yếu hơn hoặc trễ hơn lúc huấn luyện. Xem mục "Bốn tầng".
 - Trước khi robot nhúc nhích, trang báo file của bạn còn thiếu gì: khối lượng, khớp, cảm biến mà policy cần. Xem mục "Kiểm tra trước khi chạy".
 - Mở sơ đồ khối để thấy policy đọc gì, trả ra gì và sống nhờ đâu. Robot ngã thì bấm hỏi vì sao. Xem mục "Vì sao ngã?".
-- Gắn một trong mười cảm biến giả, từ HC-SR04 đến Hesai XT32. Góc nhìn, số tia và độ nhiễu lấy theo tài liệu hãng, số nào phải đoán thì có ghi. Trên map của bạn, cảm biến còn thấy các vật đã đặt, đúng theo hình mẫu 3D.
+- Gắn một trong mười cảm biến giả, từ HC-SR04 đến Hesai XT32. Góc nhìn và số tia theo tài liệu hãng, độ nhiễu theo số đo của người khác nếu có, số nào phải đoán thì có ghi. Trên map của bạn, cảm biến còn thấy các vật đã đặt, đúng theo hình mẫu 3D.
 - **[Experimental / Untested]** Robot bốn chân chưa có cảm biến lẫn policy thì gắn thử một con MPU-6050 giả, xem nó giúp được bao nhiêu, rồi tải mã Arduino về. Xem mục "Khối cảm biến".
 - **[Experimental / Untested]** Lắp servo, pin và mạch hạ áp thật cho robot, rồi thử quên nối GND hoặc chạy khi pin cạn xem chuyện gì xảy ra. Xem mục "Động cơ, pin và dây điện".
 - **[Experimental / Untested]** Chạy thử robot chở trên sân ABU Robocon 2027: gắp khối, leo dốc, đặt vào ô giao, có tính điểm. Xem mục "Robocon 2027".
@@ -237,7 +237,7 @@ Những điểm chưa kiểm được:
 
 - Chưa có lượt nào được so với robot, pin hay mạch hạ áp thật.
 - Số phỏng đoán: mức áp làm servo buông khớp (3,9 V), độ loạn khi thiếu GND, nhiệt độ làm servo cháy (130 °C), và pin gần cạn thì yếu đi bao nhiêu.
-- `[CHƯA KIỂM CHỨNG ĐỘC LẬP]` Servo hàng thực tế. Con số 80% lấy từ một con DS3225 [có người tự đo](https://www.rockcrawler.de/thread/44471-der-servo-test-thread-ist-den-werksangaben-zu-trauen/?pageNo=4), không rõ hàng thật hay nhái. Trễ và rơ đo trên một robot bốn chân thật dùng servo cỡ 25 kg·cm.
+- `[CHƯA KIỂM CHỨNG ĐỘC LẬP]` Servo hàng thực tế. Con số 80% lấy từ một con DS3225 [có người tự đo](https://www.rockcrawler.de/thread/44471-der-servo-test-thread-ist-den-werksangaben-zu-trauen/?pageNo=4), không rõ hàng thật hay nhái. Sau đó chúng tôi tìm được chín lần người chơi tự kéo cân: từ 59% tới 89%, mức giữa là 69%, nên 80% còn hơi mạnh so với đa số servo. Địa chỉ từng bài nằm trong `site/lib/measured.js`. Trễ và rơ đo trên một robot bốn chân thật dùng servo cỡ 25 kg·cm.
 - Cắm ngược cực, thiếu tụ, áp vọt khi động cơ phanh gấp và giắc quá nhỏ chỉ có lời giải thích trong bảng, trang chưa mô phỏng.
 - Bộ Python chưa có phần này, động cơ trong đó vẫn hoàn hảo.
 
@@ -251,6 +251,7 @@ Những điểm chưa kiểm được:
 - Trang chấm phần việc của robot chở: buông khối nằm gọn trong ô giao thì được 5 điểm. Trang cũng báo khi khối rơi mất trên sàn, khi xe lấn vùng cấm, vươn quá cỡ hoặc mang quá số khối.
 - Có sẵn năm xe chở để chọn: bốn xe do chúng tôi tự thiết kế và khung xe Clearpath Jackal. Xe TR Pro có mẫu 3D chi tiết, URDF nằm ở `site/robots/robocon_tr_meshy/`.
 - Thử năm kiểu dựng xe mẫu. Một kiểu cân bằng, bốn kiểu còn lại mắc lỗi sinh viên hay gặp: đầu xe nặng, sai tỉ số truyền, khung nặng mà lốp trơn, tải lệch một bên. Trang chỉ đổi số thật như cân nặng, tỉ số truyền, độ bám, nên xe hỏng đúng vì lý do nó sẽ hỏng ngoài xưởng.
+- Kẹp thùng carton quá tay thì thành thùng gãy theo nếp và giữ nguyên vết gãy. Kẹp nhẹ thì thành thùng chỉ cong vào rồi bật lại. Mức thùng chịu được, khoảng 70 N mỗi bên, là số phỏng đoán, chưa ai đo thùng thật.
 - Đấu với một robot khác ở ba mức, hoặc tắt nó đi. Bạn xem từ chỗ người lái đứng ngoài rào, từ trên robot, từ phía sau xe hoặc cả sân. Cắm tay cầm game hay tay RC qua USB cũng lái được.
 - Thêm đồ của bạn bằng file `.zip` hoặc thư mục có file MuJoCo `.xml` kèm hình `.obj`, `.stl`. Vật rời, cửa, nút bấm trong đó gắp, đẩy, bấm được. Động cơ có sẵn trong file thì để tắt.
 
@@ -263,6 +264,24 @@ Những điểm chưa kiểm được:
 - Robot đối thủ chạy theo chương trình và được dời đi trên lối của nó. Nó không có động cơ hay pin riêng, nên tốc độ của nó không nói lên đối thủ thật nhanh hay chậm.
 - Chưa có robot xây. Trang có thể coi như nó lấy khối đi sau 4 giây. Xây tháp, khối trời, Mustika, làm lại và va chạm với đội bạn thì trang chưa chấm.
 - Luật không nói rõ lúc đặt khối mà bánh còn trên dốc thì có tính là chạm sàn không. Trang vẫn cộng điểm và nhắc bạn.
+
+## Đối chiếu với số đo của người khác
+
+| Linh kiện | Ai đo | Bản trước | Bây giờ |
+|---|---|---|---|
+| Livox Mid-360 | [Mitka, Klapa 2025](https://doi.org/10.5194/isprs-archives-XLVIII-1-W6-2025-147-2025) | ✓ | ✓ |
+| Hesai XT32 | [GrandTour, ETH Zürich](https://grand-tour.leggedrobotics.com/), `test/xt32_noise.py` | 2,0 × nhiễu | ✓ |
+| Velodyne VLP-16 | [Glennie, Kusari, Facchin 2016](https://doi.org/10.5194/isprsarchives-XL-3-W4-55-2016) | 0,6 × nhiễu | ✓ |
+| RPLIDAR A1 | [Jafri et al. 2022](https://doi.org/10.1371/journal.pone.0272063) | 1/10 độ lệch | ✓ 9/10 |
+| RealSense D435i | [Rustler et al. 2025](https://doi.org/10.1109/ACCESS.2025.3560810) | 0/1 độ lệch | ✓ 1/1 |
+| VL53L5CX | [Caroleo et al. 2025](https://arxiv.org/abs/2503.03449), [Müller et al. 2022](https://arxiv.org/abs/2208.12624) | 0/7 độ lệch | ≈ 7/7, nhiễu 6,8 × |
+| HC-SR04 | [Hunter 2023](https://doi.org/10.62962/001c.87939) | 15/30 độ lệch | ✓ 29/30 |
+| MPU-6050 | [Rudyk et al. 2020](https://doi.org/10.3390/s20174841), [Xiong et al. 2017](https://doi.org/10.18280/mmc_a.900102) | 0,5 × nhiễu | ✓ |
+| CubeMars AK60-6 | [StaccaToe 2024](https://arxiv.org/abs/2404.05039) | ✓ | ✓ |
+
+Mô hình đã được sửa theo chính các số này, nên cột cuối khớp là đương nhiên. VL53L5CX nhiễu hơn vì trang chơi ngoài trời sáng còn họ đo trong nhà. Mọi con số nằm trong `site/lib/measured.js`, chạy lại bằng `node test/measured.mjs`.
+
+Chưa kiểm chứng độc lập: Unitree L2, TF-Luna, AK70-10, M3508, M2006, Pololu 37D, độ nhiễu gia tốc của MPU-6050.
 
 ## Chỗ chưa tốt
 

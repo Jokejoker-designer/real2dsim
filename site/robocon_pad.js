@@ -285,7 +285,7 @@ export function padPanel(S, fold) {
   ];
   const stateNote = P.connected
     ? note('good', T(`Đã kết nối: ${esc(P.name)}. Đẩy nhẹ cần là xe chạy mượt theo tỉ lệ analog.`, `Connected: ${esc(P.name)}. Push gently for smooth proportional speed.`))
-    : note('warn', T('Chưa nhận tay cầm. Cắm tay PS4/PS5, Xbox, Logitech hoặc tay RC (chế độ USB Joystick / HID) rồi bấm một nút bất kỳ để trình duyệt nhận.', 'No controller detected. Plug in a PS4/PS5, Xbox, Logitech gamepad or RC transmitter (USB Joystick / HID mode), then press any button so the browser wakes it up.'));
+    : note('warn', T('Chưa nhận tay cầm. Cắm tay PS, Xbox, Logitech hoặc tay RC (USB Joystick) rồi bấm một nút.', 'No controller yet. Plug in a PS, Xbox, Logitech or RC controller (USB Joystick) and press a button.'));
 
   const rows = BIND_ROWS().map(([k, label, isAxis]) => {
     const b = cfg.bind[k], waiting = learning === k;
@@ -305,13 +305,13 @@ export function padPanel(S, fold) {
 
   return [
     T('Tay cầm & RC', 'Gamepad & RC'),
-    `<p>${T('Lái robot, nâng hạ càng và đi dọc biên sân bằng tay cầm game hoặc tay RC cắm cổng USB. Cấu hình được lưu ngay trên trình duyệt này.', 'Drive the robot, run the lift and gripper, and walk along the outer fence using a gamepad or USB-HID RC transmitter. Your mapping is saved in this browser.')}</p>
+    `<p>${T('Lái bằng tay cầm game hoặc tay RC cắm USB. Cấu hình lưu trong trình duyệt này.', 'Drive with a gamepad or a USB RC transmitter. The mapping is saved in this browser.')}</p>
     ${stateNote}
-    ${part(T('Sơ đồ đặt sẵn', 'Presets'), `<div class="segment" role="group" aria-label="${T('Chọn sơ đồ tay cầm', 'Choose controller preset')}">${presets.map(([id, text]) => `<button type="button" data-pad-preset="${id}" aria-pressed="${cfg.preset === id}">${text}</button>`).join('')}</div><p class="fine">${T('Tay cầm chuẩn PS/Xbox ăn ngay ở chế độ 2 cần. Tay RC (RadioMaster, FrSky, FlySky) chọn chế độ USB Joystick trên tay phát rồi bấm Gán từng kênh theo ý bạn.', 'Standard PS/Xbox controllers work immediately on twin-stick. For RC transmitters (RadioMaster, FrSky, FlySky), enable USB Joystick mode on the radio and click Bind for each channel.')}</p>`)}
+    ${part(T('Sơ đồ đặt sẵn', 'Presets'), `<div class="segment" role="group" aria-label="${T('Chọn sơ đồ tay cầm', 'Choose controller preset')}">${presets.map(([id, text]) => `<button type="button" data-pad-preset="${id}" aria-pressed="${cfg.preset === id}">${text}</button>`).join('')}</div><p class="fine">${T('Tay PS, Xbox cắm là chạy. Tay RC: chọn chế độ USB Joystick rồi bấm Gán từng kênh.', 'PS and Xbox pads just work. RC radios: switch to USB Joystick mode, then press Bind for each channel.')}</p>`)}
     ${part(T('Tùy chỉnh nút & kênh', 'Custom buttons & axes'), `<div class="pad-list">${rows}</div>`)}
     ${part(T('Độ nhạy cần gạt', 'Stick feel'), `${slide('deadzone', T('Vùng chết (deadzone)', 'Deadzone'), cfg.deadzone, .02, .30, .01, v => `${num(100 * v, 0)} %`)}${slide('expo', T('Độ mượt cần (expo)', 'Response curve (expo)'), cfg.expo, 1.0, 2.5, .1, v => num(v, 1))}`)}
     ${fold('padLive', T('Tín hiệu kênh trực tiếp', 'Live channel monitor'), `<div id="padLiveBox"><p class="fine">${P.connected ? T('Gạt cần hoặc bấm nút để xem kênh nào đang chạy.', 'Move any stick or press a button to see which axis or button moves.') : T('Cắm tay cầm để xem tín hiệu từng trục và nút.', 'Connect a controller to watch live axes and buttons.')}</p></div>`, P.connected)}
-    ${fold('padNote', T('Lưu ý về tay cầm tự chế', 'About custom transmitters'), `<p class="fine">${T('Trình duyệt hỗ trợ sẵn Gamepad API cho PS4/PS5, Xbox, Logitech và các tay RC có chế độ USB HID Joystick. Nếu dùng mạch thu SBUS tự chế qua cổng COM (Web Serial), cần bộ chuyển đổi sang USB Joystick hoặc phần mềm cầu nối ngoài trình duyệt.', 'Browsers support Gamepad API natively for PS4/PS5, Xbox, Logitech and USB-HID RC radios. Custom SBUS receivers over COM ports require either a USB-HID firmware bridge or an external joystick adapter.')}</p>`)}`,
+    ${fold('padNote', T('Lưu ý về tay cầm tự chế', 'About custom transmitters'), `<p class="fine">${T('Mạch thu SBUS tự chế qua cổng COM cần bộ chuyển sang USB Joystick.', 'A home-made SBUS receiver on a COM port needs a bridge to USB Joystick.')}</p>`)}`,
   ];
 }
 

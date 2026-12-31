@@ -13,7 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 // Drawing for the Robocon page: the same camera, light and robot as on the main page, with the field and the loose things as MuJoCo knows them.
-import * as THREE from './vendor/three/three.module.min.js'; import { View, attachVisuals } from './view.js'; import { analyse, fk } from './lib/robot.js';
+import * as THREE from './vendor/three/three.module.min.js'; import { View, attachVisuals } from './view.js'; import { analyse, fk } from './lib/robot.js'; import { ArenaKit, attachBallVisual, dentCarton, buildStadium, makeArenaEnv, makeTurnedPillar } from './robocon_arena.js';
 const V = THREE.Vector3, FENCE = 5.55, STANDOFF = .85, RAIL_R = FENCE + STANDOFF, RAIL_X0 = .5, RAIL_Y1 = 5.6, RAIL_L1 = RAIL_R - RAIL_X0, RAIL_L2 = RAIL_Y1 + RAIL_R, RAIL_LEN = RAIL_L1 + RAIL_L2, FILLET = .45, DRV_FOV = 52;
 const clip = (v, a, b) => Math.max(a, Math.min(b, v));
 /** Three quick outside-fence standpoints along the team sideline: 1 Storage corner, 2 Midfield/ramp, 3 Transfer top. */
@@ -24,7 +24,7 @@ export const DRIVER_SPOTS = [
 ];
 function solid(o) { // one shape of the physics model
   if (o.type === 6) return new THREE.BoxGeometry(2 * o.size[0], 2 * o.size[1], 2 * o.size[2]); if (o.type === 2) return new THREE.SphereGeometry(o.size[0], 32, 20); if (o.type === 4) return new THREE.SphereGeometry(1, 28, 18).scale(...o.size); if (o.type === 3) return new THREE.CapsuleGeometry(o.size[0], 2 * o.size[1], 8, 20).rotateX(Math.PI / 2); if (o.type === 5) return new THREE.CylinderGeometry(o.size[0], o.size[0], 2 * o.size[1], 40).rotateX(Math.PI / 2);
-  if (o.type === 7) { const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(o.mesh.v, 3)); G.setIndex(new THREE.BufferAttribute(o.mesh.f, 1)); const flat = G.toNonIndexed(); flat.computeVertexNormals(); return flat; } return null;
+  if (o.type === 7) { const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(o.mesh.v, 3)); G.setIndex(new THREE.BufferAttribute(o.mesh.f, 1)); const flat = G.toNonIndexed(); flat.computeVertexNormals(); const P = flat.attributes.position, uv = new Float32Array(2 * P.count); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } const dx = Math.max(1e-4, x1 - x0), dy = Math.max(1e-4, y1 - y0), swap = dx > dy; for (let i = 0; i < P.count; i++) { const ux = (P.getX(i) - x0) / dx, vy = (P.getY(i) - y0) / dy; uv[2 * i] = swap ? vy : ux; uv[2 * i + 1] = swap ? ux : vy; } flat.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return flat; } return null;
 }
 /** A point along the two outer fences on one team's half (u = 0..1): start-end edge then sideline edge, strictly outside the 11 m field. */
 export function driverRail(u, side = 1) {
@@ -45,7 +45,20 @@ export function idealDriverU(a, side = 1) {
   return clip((RAIL_L1 + ty + RAIL_R) / RAIL_LEN, 0, 1);
 }
 export class Arena extends View {
-  constructor(canvas) { super(canvas); this.ctl.maxDistance = 18; this.ctl.enablePan = true; this.scene.fog.near = 26; this.scene.fog.far = 70; this.lights(1.5, 2.3); this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.camera.far = 14; this.sun.shadow.normalBias = .01; this.mode = 'follow'; this.side = 1; this.yaw = Math.PI / 2; this.drv = { u: .38, eye: 1.65, auto: true, spot: null, look: new V(4.35, -5.15, .25), snap: true }; this.mount = { p: new V(.21, 0, .71), pitch: .40 }; }
+  constructor(canvas) {
+    super(canvas);
+    this.ctl.maxDistance = 24; this.ctl.enablePan = true;
+    this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.05;
+    this.r.setClearColor(0xdbe3e6); this.scene.fog = new THREE.Fog(0xdbe3e6, 26, 66);
+    const env = makeArenaEnv(this.r); if (env) this.scene.environment = env;
+    this.lights(1.45, 2.05); this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.camera.far = 20; this.sun.shadow.normalBias = .012;
+    this.mode = 'follow'; this.side = 1; this.yaw = Math.PI / 2;
+    this.drv = { u: .38, eye: 1.65, auto: true, spot: null, look: new V(4.35, -5.15, .25), snap: true };
+    this.mount = { p: new V(.21, 0, .71), pitch: .40 };
+    this.kit = new ArenaKit();
+    this.stadium = buildStadium(this.scene, this.kit);
+    this.cartons = new Map();
+  }
   /** The robot stands below the middle in chase/overview, while Driver POV (52 deg) and Robot FPV keep a level optical centre. */
   fit() { super.fit(); const b = this.r.domElement.parentElement, w = b.clientWidth, h = b.clientHeight; if (!w || !h) return; if (this.mode === 'driver') { this.cam.fov = DRV_FOV; this.cam.clearViewOffset(); } else if (this.mode === 'fpv') { this.cam.fov = w < h ? 76 : 68; this.cam.clearViewOffset(); } else if (w >= 900 || w > h) this.cam.setViewOffset(w, h, 0, -.14 * h, w, h); else this.cam.clearViewOffset(); this.cam.updateProjectionMatrix(); }
   setRobot(rob, set, visuals = null) { super.setRobot(rob, set, visuals); this.mount = this.findMount(rob); this.drv.snap = true; if (this.mode === 'whole') this.fresh = false; }
@@ -176,17 +189,102 @@ export class Arena extends View {
     for (const [l, L] of this.rivalLinks) { const { p, R: M } = F.get(l); L.matrix.set(M[0], M[1], M[2], p[0], M[3], M[4], M[5], p[1], M[6], M[7], M[8], p[2], 0, 0, 0, 1); }
     this.rivalBot.updateMatrixWorld(true);
   }
-  /** Everything but the robot. Parts of the same colour and shape share their material. */
+  /** Everything inside the 11 m field: PBR painted plywood floors/zones, anti-slip ramps & stairs, Meshy oak pillars, deformable 3-ply cartons, and Meshy Mustika volleyball. */
   field(shapes) {
-    this.drop(this.room); const R = this.room = new THREE.Group(), looks = new Map(), of = new Map(); this.moving = of; for (const o of shapes) { const G = solid(o); if (!G) continue; const key = o.rgba.map(v => v.toFixed(3)).join(), paint = o.body === 0 && 2 * Math.min(...o.size.slice(0, 3)) < .004, look = `${key}${paint ? 'p' : ''}`; let M = looks.get(look); if (!M) { M = new THREE.MeshLambertMaterial({ color: new THREE.Color().setRGB(o.rgba[0], o.rgba[1], o.rgba[2], THREE.SRGBColorSpace), transparent: o.rgba[3] < 1, opacity: o.rgba[3] }); if (paint) Object.assign(M, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }); looks.set(look, M); }
-      const m = new THREE.Mesh(G, M); m.position.set(...o.p); if (paint && o.size[0] * o.size[1] < .1) m.position.z += .0015; /* a small mark lies on a large one */ m.quaternion.set(o.q[1], o.q[2], o.q[3], o.q[0]); m.castShadow = !paint; m.receiveShadow = true; if (o.body) { let g = of.get(o.body); if (!g) { g = new THREE.Group(); of.set(o.body, g); R.add(g); } if (o.type === 6 && o.size[0] > .05) { const E = new THREE.LineSegments(new THREE.EdgesGeometry(G), this.edge ||= new THREE.LineBasicMaterial({ color: 0x17281f, transparent: true, opacity: .45 })); m.add(E); } g.add(m); } else { m.updateMatrix(); m.matrixAutoUpdate = false; R.add(m); } }
+    if (this.room) {
+      const sharedG = new Set(this.kit.baseGeoms.values());
+      this.scene.remove(this.room);
+      this.room.traverse(k => {
+        if (k.userData?.shared) return;
+        if (k.geometry && !k.geometry.userData?.shared && !sharedG.has(k.geometry)) k.geometry.dispose();
+        if (k.material) (Array.isArray(k.material) ? k.material : [k.material]).forEach(m => { if (m && !m.userData?.shared) m.dispose(); });
+      });
+      this.room = null;
+    }
+    const seq = this.fieldSeq = (this.fieldSeq || 0) + 1;
+    const R = this.room = new THREE.Group(), looks = new Map(), of = new Map(), cartons = this.cartons = new Map(), skyDone = new Set();
+    this.moving = of;
+    const kit = this.kit;
+    for (const o of shapes) {
+      const nm = o.name || '', bnm = o.bname || '';
+      // Replace raw 16-box pillar cup rings with a single precision lathe-turned Meshy oak pillar
+      if (o.body === 0 && /^(mustika|central)_pillar_\d+$/.test(nm)) continue;
+      if (o.body === 0 && /^(mustika|central)_pillar$/.test(nm)) {
+        const z0 = o.p[2] - o.size[1], z1 = o.p[2] + o.size[1] + .1;
+        const pil = makeTurnedPillar(o.size[0], z0, z1, .09, .1, kit);
+        pil.position.set(o.p[0], o.p[1], z0);
+        R.add(pil);
+        continue;
+      }
+      // Dynamic Earth Blocks (350 mm) & Sky Blocks (200 mm, split Red/Blue): subdivided beveled PBR corrugated cartons with real-time gripper denting
+      if (o.body && (/^earth_/.test(bnm) || /^sky_/.test(bnm))) {
+        const isSky = /^sky_/.test(bnm);
+        if (isSky && skyDone.has(o.body)) continue;
+        if (isSky) skyDone.add(o.body);
+        const hx = isSky ? o.size[1] : o.size[0], hy = o.size[1], hz = o.size[2];
+        let g = of.get(o.body); if (!g) { g = new THREE.Group(); of.set(o.body, g); R.add(g); }
+        const geom = kit.cartonGeom(hx, hy, hz), mat = kit.cartonMaterial(isSky ? 'sky' : 'earth', o.rgba);
+        const m = new THREE.Mesh(geom, mat);
+        m.castShadow = true; m.receiveShadow = true;
+        g.add(m);
+        cartons.set(o.body, { mesh: m, hx, hy, hz, isSky });
+        continue;
+      }
+      // Dynamic Mustika Volleyball: Meshy Mikasa-style stitched yellow/blue PBR sphere (smooth fallback sphere until GLB arrives)
+      if (o.body && bnm === 'mustika') {
+        let g = of.get(o.body); if (!g) { g = new THREE.Group(); of.set(o.body, g); R.add(g); }
+        const fb = new THREE.Mesh(new THREE.SphereGeometry(o.size[0], 28, 18), new THREE.MeshStandardMaterial({ color: 0xffc107, roughness: .48, metalness: .04 }));
+        fb.castShadow = true; fb.receiveShadow = true; g.add(fb);
+        attachBallVisual(g, 2 * o.size[0], () => this.fieldSeq === seq);
+        continue;
+      }
+      const G = solid(o); if (!G) continue;
+      const paint = o.body === 0 && 2 * Math.min(...o.size.slice(0, 3)) < .004;
+      const isWood = o.body === 0 && /^(boundary|divider)_/.test(nm);
+      const isRamp = o.body === 0 && /^ramp/.test(nm);
+      const isStair = o.body === 0 && /^stair/.test(nm);
+      const bigFloor = o.body === 0 && (Math.max(o.size[0], o.size[1]) > .85) && (paint || /^(level1|level2|transfer)/.test(nm));
+      let M;
+      if (isWood) {
+        M = kit.fenceMat;
+      } else {
+        const key = `${o.rgba.map(v => v.toFixed(3)).join()}_${paint ? 'p' : ''}_${isRamp ? 'r' : isStair ? 'st' : bigFloor ? 'f' : 's'}`;
+        M = looks.get(key);
+        if (!M) {
+          const c = new THREE.Color().setRGB(o.rgba[0], o.rgba[1], o.rgba[2], THREE.SRGBColorSpace);
+          M = new THREE.MeshStandardMaterial({
+            color: c,
+            map: isRamp ? kit.rampTex : bigFloor ? kit.plyTex : null,
+            roughness: isRamp || isStair ? .78 : bigFloor ? .62 : .58,
+            metalness: .04,
+            transparent: o.rgba[3] < 1, opacity: o.rgba[3],
+          });
+          if (paint) Object.assign(M, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+          looks.set(key, M);
+        }
+      }
+      const m = new THREE.Mesh(G, M); m.position.set(...o.p);
+      if (paint && o.size[0] * o.size[1] < .1) m.position.z += .0015;
+      m.quaternion.set(o.q[1], o.q[2], o.q[3], o.q[0]); m.castShadow = !paint; m.receiveShadow = true;
+      if (o.body) {
+        let g = of.get(o.body); if (!g) { g = new THREE.Group(); of.set(o.body, g); R.add(g); }
+        if (o.type === 6 && o.size[0] > .05) { const E = new THREE.LineSegments(new THREE.EdgesGeometry(G), this.edge ||= new THREE.LineBasicMaterial({ color: 0x17281f, transparent: true, opacity: .38 })); m.add(E); }
+        g.add(m);
+      } else {
+        m.updateMatrix(); m.matrixAutoUpdate = false; R.add(m);
+      }
+    }
     this.scene.add(R); if (this.mode === 'whole') this.above(this.side); else this.fresh = true; this.drv.snap = true;
   }
+  /** What the physics says about the cardboard that changed: body, how many numbers follow, those numbers. See Match.dents() */
+  dent(D) { for (let i = 0; i < D.length; i += 2 + D[i + 1]) { const entry = this.cartons?.get(D[i]); if (entry) dentCarton(entry, D.subarray(i + 2, i + 2 + D[i + 1]), this.kit); } }
+  /** Updates the live 3D LED stadium scoreboard display with real-time RED/BLUE score and match timer. */
+  updateScoreboard(tell, side = this.side, totalSec = 180) { this.stadium?.scoreboard?.update(tell, side, totalSec); }
   place(L) { if (!this.moving) return; for (let i = 0; i < L.length; i += 8) { const g = this.moving.get(L[i]); if (g) { g.position.set(L[i + 1], L[i + 2], L[i + 3]); g.quaternion.set(L[i + 5], L[i + 6], L[i + 7], L[i + 4]); } } }
-  /** Blocks the referee took out of the game turn grey. */
-  dead(list) { for (const b of list) { const g = this.moving?.get(b); if (!g || g.userData.dead) continue; g.userData.dead = true; g.traverse(m => { if (m.isMesh) m.material = this.grey ||= new THREE.MeshLambertMaterial({ color: 0x9aa19d }); }); } }
+  /** Blocks the referee took out of the game desaturate cleanly while preserving their crumpled cardboard dent geometry. */
+  dead(list) { for (const b of list) { const g = this.moving?.get(b); if (!g || g.userData.dead) continue; g.userData.dead = true; const mat = this.cartons?.has(b) ? this.kit.deadCartonMat : (this.grey ||= new THREE.MeshStandardMaterial({ color: 0x9aa19d, roughness: .85 })); g.traverse(m => { if (m.isMesh) m.material = mat; }); } }
   behind(a, yaw) { this.fresh = false; const t = yaw + .36, L = 3.3; this.ctl.target.copy(a); this.ctl.target.z += .3; this.cam.position.set(a.x - L * Math.cos(t), a.y - L * Math.sin(t), a.z + 1.45); }
-  follow(a, yaw) { this.yaw = yaw; if (this.mode === 'follow') super.follow(a, yaw); else { this.at.copy(a); this.sun.target.position.copy(a); } this.sun.position.set(a.x - 3, a.y - 2.4, a.z + 7); const C = this.sun.shadow.camera; if (C.right !== 3) { C.left = C.bottom = -3; C.right = C.top = 3; C.updateProjectionMatrix(); } }
+  follow(a, yaw) { this.yaw = yaw; if (this.mode === 'follow') super.follow(a, yaw); else { this.at.copy(a); this.sun.target.position.copy(a); } this.sun.position.set(a.x - 3.6, a.y - 2.8, a.z + 8.5); const C = this.sun.shadow.camera; if (C.right !== 5.2) { C.left = C.bottom = -5.2; C.right = C.top = 5.2; C.updateProjectionMatrix(); } }
   draw() { if (this.mode === 'follow' || this.mode === 'whole') return super.draw(); const now = performance.now(), dt = Math.min(.05, Math.max(0, (now - (this.drawn || now)) / 1000)); this.drawn = now; this.stepCam(dt); this.u.eye.value.copy(this.cam.position); this.u.bot.value.copy(this.at); this.r.render(this.scene, this.cam); }
   /** The whole field from above the start side. */
   above(side = 1) { this.fresh = false; this.still = this.at.clone(); const w = this.r.domElement.parentElement, up = w.clientHeight > w.clientWidth, far = up ? 1.5 : 1.04, y = up ? -.7 : -2.3; this.ctl.target.set(side * .3, y, 0); this.cam.position.set(side * (.3 + 5 * far), y - 10.4 * far, 9.8 * far); }

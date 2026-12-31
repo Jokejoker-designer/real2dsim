@@ -4,6 +4,15 @@
     0,
     2.5
   ],
+  "pilot": {
+    "speed": 1.5,
+    "stroke": 0.48,
+    "reach": 0.196,
+    "opening": 0.39,
+    "front": 0.268,
+    "low": 0.105,
+    "shut": 0.145
+  },
   "visuals": {
     "base_link": {
       "glb": "meshes/chassis.glb"

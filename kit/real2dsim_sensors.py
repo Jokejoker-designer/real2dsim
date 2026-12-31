@@ -359,18 +359,20 @@ def aim_vl53(k):
 
 
 # give: kind of reading. hz: readings a second. min, max: metres. sigma: noise (1 sigma) at the distance r. tilt: noise of the direction in degrees.
+# bias: how far each line of one unit may be off. shift: how far one unit reads off at the distance r, u from 0 to 1 says which unit it is.
+# Where somebody measured the real sensor, the numbers follow the measurement: https://real2dsim.com/lib/measured.js
 # spot: where it sits. pitch: how far it looks down, degrees. Every number has its source in SENSORS.txt, and test/kit_sensors.py keeps them equal to the web page's.
 SENSORS = {
     "mid360": dict(name="Livox Mid-360", give="points", hz=10, min=0.1, max=40, spot="top", pitch=0, aim=aim_mid360, moves=True, tilt=0.15, sigma=lambda r: 0.02 + 0.01 * np.clip((10 - r) / 9.8, 0, 1)),
     "l2": dict(name="Unitree L2", give="points", hz=5.55, min=0.05, max=15, spot="chin", pitch=110, aim=aim_l2, moves=True, sigma=lambda r: 0.01 + 0 * r),
-    "xt32": dict(name="Hesai XT32", give="points", hz=10, min=0.05, max=np.tile(np.where((np.arange(32) < 8) | (np.arange(32) > 23), 50.0, 80.0), 2000), spot="top", pitch=0, aim=rings(np.arange(15, -17, -1), 2000), bias=0.01, lines=32, sigma=lambda r: 0.005 + 0 * r),
-    "vlp16": dict(name="Velodyne VLP-16", give="points", hz=10, min=0.5, max=100, spot="top", pitch=0, aim=rings(np.arange(15, -17, -2), 1800), sigma=lambda r: 0.015 + 0 * r),
-    "a1": dict(name="Slamtec RPLIDAR A1", give="points", hz=5.5, min=0.15, max=12, spot="top", pitch=0, aim=rings([0], 1450), sigma=lambda r: r * np.where(r <= 3, 0.005, np.where(r <= 5, 0.01, 0.0125))),
-    "d435i": dict(name="RealSense D435i", give="depth", hz=30, min=0.105, max=10, spot="front", pitch=20, aim=aim_d435i, shape=(240, 424), fb=424 / 2 / np.tan(87 * RAD / 2) * 0.05, sigma=lambda r: r * r * 0.08 / (424 / 2 / np.tan(87 * RAD / 2) * 0.05)),
-    "vl53": dict(name="ST VL53L5CX", give="zones", hz=15, min=0.02, max=0.8, spot="front", pitch=35, aim=aim_vl53, sigma=lambda r: np.where(r <= 0.2, 0.015, 0.11 * r) / 2.7),
-    "luna": dict(name="Benewake TF-Luna", give="distance", hz=100, min=0.2, max=2.5, spot="front", pitch=20, aim=beam(1, 3), sigma=lambda r: np.where(r <= 3, 0.03, 0.01 * r)),
-    "sr04": dict(name="HC-SR04", give="distance", hz=16, min=0.02, max=4, spot="front", pitch=0, aim=beam(7.5, 7), echo=True, sigma=lambda r: 0.0015 + 0 * r),
-    "mpu": dict(name="MPU-6050", give="imu", hz=100, spot="mid", pitch=0, gyro=0.005 * RAD * 50 ** 0.5, acc=400e-6 * 9.80665 * 50 ** 0.5, gyro0=20 * RAD, acc0=np.array([0.05, 0.05, 0.08]) * 9.80665),
+    "xt32": dict(name="Hesai XT32", give="points", hz=10, min=0.05, max=np.tile(np.where((np.arange(32) < 8) | (np.arange(32) > 23), 50.0, 80.0), 2000), spot="top", pitch=0, aim=rings(np.arange(15, -17, -1), 2000), bias=0.01, lines=32, sigma=lambda r: 0.003 + 0 * r),
+    "vlp16": dict(name="Velodyne VLP-16", give="points", hz=10, min=0.5, max=100, spot="top", pitch=0, aim=rings(np.arange(15, -17, -2), 1800), bias=0.03, lines=16, sigma=lambda r: 0.01 + 0 * r),
+    "a1": dict(name="Slamtec RPLIDAR A1", give="points", hz=5.5, min=0.15, max=12, spot="top", pitch=0, aim=rings([0], 1450), sigma=lambda r: np.where(r <= 4, np.minimum(0.0075 * r, 0.018), np.minimum(0.018 * r * r / 16, 0.0125 * r)), shift=lambda r, u: 0.01 * r * (2 * u - 1)),
+    "d435i": dict(name="RealSense D435i", give="depth", hz=30, min=0.105, max=10, spot="front", pitch=20, aim=aim_d435i, shape=(240, 424), fb=424 / 2 / np.tan(87 * RAD / 2) * 0.05, sigma=lambda r: r * r * 0.08 / (424 / 2 / np.tan(87 * RAD / 2) * 0.05), shift=lambda r, u: 0.01 * r * r * (2 * u - 1)),
+    "vl53": dict(name="ST VL53L5CX", give="zones", hz=15, min=0.02, max=0.8, spot="front", pitch=35, aim=aim_vl53, sigma=lambda r: np.where(r <= 0.2, 0.015, 0.11 * r) / 2.7, shift=lambda r, u: (0.0189 + 0.0384 * r) * (1 + 2 * u) / 3),
+    "luna": dict(name="Benewake TF-Luna", give="distance", hz=100, min=0.2, max=2.5, spot="front", pitch=20, aim=beam(1, 3), sigma=lambda r: np.minimum(0.03, np.maximum(0.005, 0.011 * r * r)), shift=lambda r, u: np.where(r <= 3, 0.06, 0.02 * r) * (2 * u - 1)),
+    "sr04": dict(name="HC-SR04", give="distance", hz=16, min=0.02, max=4, spot="front", pitch=0, aim=beam(7.5, 7), echo=True, sigma=lambda r: 0.003 + 0 * r, shift=lambda r, u: 0.01 * (2 * u - 1) + 0 * r),
+    "mpu": dict(name="MPU-6050", give="imu", hz=100, spot="mid", pitch=0, gyro=0.01 * RAD * 50 ** 0.5, acc=400e-6 * 9.80665 * 50 ** 0.5, gyro0=20 * RAD, acc0=np.array([0.05, 0.05, 0.08]) * 9.80665),
 }
 
 
@@ -378,9 +380,10 @@ class Sensor:
     """One sensor on the robot of env.
 
     up: metres above its usual place. pitch: degrees it looks down. yaw: degrees it is turned to the left. at: your own place, x y z in the robot's axes.
+    seed: the noise of the readings. unit: which one out of the box, with errors of its own that stay; without it every seed is another unit.
     read(clean=True) leaves out the noise and the limits of the sensor."""
 
-    def __init__(self, env, name, up=None, pitch=None, yaw=0, at=None, seed=0):
+    def __init__(self, env, name, up=None, pitch=None, yaw=0, at=None, seed=0, unit=None):
         if name not in SENSORS:
             raise ValueError(f"sensor must be one of {list(SENSORS)}")
         self.env, self.id, self.s, self.rng = env, name, SENSORS[name], np.random.default_rng([seed, 7919])
@@ -396,7 +399,9 @@ class Sensor:
             if not hasattr(env, "world"):
                 env.world = World(env)
             self.world, self.aim = env.world, s["aim"](0)
-            self.off = np.tile(s["bias"] * self.rng.uniform(-1, 1, s["lines"]), len(self.aim) // s["lines"]) if "bias" in s else 0
+            box = np.random.default_rng([seed if unit is None else unit, 104729])
+            self.u = box.uniform()
+            self.off = np.tile(s["bias"] * box.uniform(-1, 1, s["lines"]), len(self.aim) // s["lines"]) if "bias" in s else 0
         self.restart()
 
     @staticmethod
@@ -476,7 +481,7 @@ class Sensor:
             if give == "depth":
                 kind[(kind > 0) & (np.arange(n) % s["shape"][1] < s["fb"] / np.maximum(r, 1e-9))] = NONE  # the strip only one of the two eyes sees
             if give in ("points", "depth"):
-                r = np.where(r > 0, np.maximum(r + (kind != DROP) * (blur * s["sigma"](r) * self.rng.standard_normal(n) + self.off), 0.001), 0)
+                r = np.where(r > 0, np.maximum(r + (kind != DROP) * (blur * s["sigma"](r) * self.rng.standard_normal(n) + self.off + (s["shift"](r, self.u) if "shift" in s else 0)), 0.001), 0)
         r[kind == NONE] = 0
         self.r, self.kind, self.p, self.turn = r, kind, np.asarray(p, float), np.asarray(R, float)
         if give == "points":
@@ -523,7 +528,7 @@ class Sensor:
 
     def noisy(self, v, clean):
         s, v = self.s, np.asarray(v, float)
-        return v if clean else np.where((v < s["min"]) | (v > s["max"]), 0, np.maximum(0.001, v + s["sigma"](v) * self.rng.standard_normal(v.shape)))
+        return v if clean else np.where((v < s["min"]) | (v > s["max"]), 0, np.maximum(0.001, v + s["sigma"](v) * self.rng.standard_normal(v.shape) + s["shift"](v, self.u)))
 
     def first(self, clean):  # the nearest echo wins
         r = self.r[self.kind > 0]

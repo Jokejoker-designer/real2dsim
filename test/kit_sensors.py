@@ -13,7 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""The sensors of the Python kit against the page's own code, ray by ray.   python test/kit_sensors.py <folder of a downloaded ground> [dump from test/sense_dump.mjs]
+"""The sensors of the Python kit against the page's own code, ray by ray.   python test/kit_sensors.py <folder of a downloaded ground> <dump from test/sense_dump.mjs>
 K1 same rays, K2 same numbers and places, K4 same finished readings, K5 the robot's own body."""
 import json, sys, time; from pathlib import Path; import numpy as np
 D = Path(sys.argv[1]); sys.path.insert(0, str(D)); import real2dsim_env as E, real2dsim_sensors as S
@@ -30,7 +30,7 @@ two = []
 for k, a in M["sensors"].items():
     s = S.SENSORS[k]; g = np.array(a["G"]); two.append(abs(s["hz"] - a["hz"]))
     if not a["n"]: two += [abs(s["gyro"] - a["imu"][0]), abs(s["acc"] - a["imu"][1]), abs(s["gyro0"] - a["imu"][2]), np.abs(s["acc0"] - np.array(a["imu"][3])).max()]; continue
-    e = S.Sensor(env, k); two += [abs(len(e.aim) - a["n"]), abs(s["min"] - a["min"]), np.abs(np.broadcast_to(s["max"], len(e.aim))[:len(a["max"])] - np.array(a["max"])).max(), np.abs(s["sigma"](g) - np.array(a["sigma"])).max(), abs(s.get("bias", 0) - (a.get("bias") or 0)), abs(s.get("tilt", 0) - (a.get("tilt") or 0))]
+    e = S.Sensor(env, k); two += [abs(len(e.aim) - a["n"]), abs(s["min"] - a["min"]), np.abs(np.broadcast_to(s["max"], len(e.aim))[:len(a["max"])] - np.array(a["max"])).max(), np.abs(s["sigma"](g) - np.array(a["sigma"])).max(), abs(s.get("bias", 0) - (a.get("bias") or 0)), max(np.abs(s["shift"](g, u) - np.array(b)).max() for u, b in zip((0, .3, 1), a["shift"])) if a.get("shift") else float("shift" in s), abs(s.get("tilt", 0) - (a.get("tilt") or 0))]
 sen = {k: S.Sensor(env, k) for k, a in M["sensors"].items() if a["n"]}; tot = [0, 0, 0]; per = {}; done = {}; body = {}; loose = 0
 for q in M["shots"]:
     e = sen[q["s"]]; n = len(e.aim); r = np.frombuffer(B, "<f4", n, q["r"]); kind = np.frombuffer(B, "u1", n, q["kind"]); pose = np.array(M["poses"][q["i"]]); R = np.array(q["R"]).reshape(3, 3); p = np.array(q["p"]); e.k = q["i"]

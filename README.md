@@ -63,7 +63,7 @@ The two humanoid policies were trained by their authors on flat or slightly roug
 - Put layers around the policy: a steering layer that gives the commands, a second script for the arms, motors that are weaker or later than in training. See "The four layers".
 - Read what your files leave out before the robot moves: masses, joints, sensors the policy needs. See "The check before it runs".
 - Open the block diagram to see what your policy reads, what it gives back and what it lives on. When the robot falls, ask why. See "Why did it fall?".
-- Attach one of ten simulated sensors, from an HC-SR04 to a Hesai XT32. Fields of view, ray counts and noise follow the makers' data sheets. The numbers we had to guess are marked. On your own map they also see the objects placed on it, by the shape of each 3D model.
+- Attach one of ten simulated sensors, from an HC-SR04 to a Hesai XT32. Fields of view and ray counts follow the makers' data sheets, noise follows outside measurements where there are any. The numbers we had to guess are marked. On your own map they also see the objects placed on it, by the shape of each 3D model.
 - **[Experimental / Untested]** Give a four-legged robot without sensors or a policy a simulated MPU-6050, see how much it helps, and take the Arduino code home. See "Sensor blocks".
 - **[Experimental / Untested]** Give the robot real servos, a battery and a regulator, then leave out the common ground or run it on an empty battery and watch what happens. See "Motors, battery and wiring".
 - **[Experimental / Untested]** Try a transporter on the ABU Robocon 2027 field: grip a block, climb the ramp, deliver it, see the points. See "Robocon 2027".
@@ -250,7 +250,7 @@ Not checked yet:
 
 - No run has been compared with a real robot, battery or regulator.
 - Guesses: the voltage at which a servo lets go (3.9 V), how wild it gets without a common ground, the temperature at which it burns (130 °C), and how much weaker a nearly empty battery is.
-- `[NOT INDEPENDENTLY VERIFIED]` Servos as sold in shops. The 80% comes from one DS3225 that somebody [measured at home](https://www.rockcrawler.de/thread/44471-der-servo-test-thread-ist-den-werksangaben-zu-trauen/?pageNo=4), and nobody knows whether it was genuine. Delay and play were measured on one real four-legged robot with servos of the 25 kg·cm class.
+- `[NOT INDEPENDENTLY VERIFIED]` Servos as sold in shops. The 80% comes from one DS3225 that somebody [measured at home](https://www.rockcrawler.de/thread/44471-der-servo-test-thread-ist-den-werksangaben-zu-trauen/?pageNo=4), and nobody knows whether it was genuine. We have since found nine pulls on a scale by hobbyists, from 59% to 89% with 69% in the middle, so 80% flatters most servos. The addresses are in `site/lib/measured.js`. Delay and play were measured on one real four-legged robot with servos of the 25 kg·cm class.
 - Swapped plus and minus, missing capacitors, the voltage kick of a motor that brakes hard and plugs that are too small are described in the panel and not simulated.
 - The Python kit does not have this yet. Its motors are perfect.
 
@@ -264,6 +264,7 @@ Not checked yet:
 - The page keeps the score of the transporter: 5 points for each block that is let go inside the Transfer Area. It also reports a block lost on the floor, a robot that reaches over a forbidden area, and one that stretches too far or carries too many blocks.
 - Pick one of five ready transporters: four of our own designs and the chassis of the Clearpath Jackal. The TR Pro has a detailed 3D model and its URDF is in `site/robots/robocon_tr_meshy/`.
 - Try five builds of the sample transporter. One is balanced. The others carry mistakes students make: a heavy nose, the wrong gear ratio, a heavy frame on slick tyres, a load on one side. Only real figures such as weight, gearing and grip change, so the robot fails for the reason it would in the workshop.
+- Squeeze a cardboard block too hard and its wall folds along creases and stays folded. A light grip bends it and it springs back. How much a box takes, about 70 N on each side, is a guess: nobody has measured one yet.
 - Drive against another robot at three levels, or without one. Watch from the driver's place at the fence, from the robot, from behind or from above. A gamepad or an RC transmitter over USB works too.
 - Add your own things as a `.zip` or a folder with a MuJoCo `.xml` file and its `.obj` or `.stl` shapes. Loose parts, doors and buttons can be gripped, pushed and pressed. Motors in the file stay switched off.
 
@@ -276,6 +277,24 @@ Not checked yet:
 - The other robot follows a program and is moved along its way. It has no motors or battery of its own, so its speed says nothing about a real opponent.
 - There is no builder robot. The page can pretend that one takes each block away after 4 seconds. Towers, Sky Blocks, the Mustika, retries and contact with the other team are not judged.
 - The rules do not say whether a wheel on the ramp still counts as touching the ground when a block is put down. The page gives the points and tells you.
+
+## Checked against other people's measurements
+
+| Part | Measured by | Earlier version | Now |
+|---|---|---|---|
+| Livox Mid-360 | [Mitka, Klapa 2025](https://doi.org/10.5194/isprs-archives-XLVIII-1-W6-2025-147-2025) | ✓ | ✓ |
+| Hesai XT32 | [GrandTour, ETH Zürich](https://grand-tour.leggedrobotics.com/), `test/xt32_noise.py` | 2.0 × noise | ✓ |
+| Velodyne VLP-16 | [Glennie, Kusari, Facchin 2016](https://doi.org/10.5194/isprsarchives-XL-3-W4-55-2016) | 0.6 × noise | ✓ |
+| RPLIDAR A1 | [Jafri et al. 2022](https://doi.org/10.1371/journal.pone.0272063) | 1 of 10 offsets | ✓ 9 of 10 |
+| RealSense D435i | [Rustler et al. 2025](https://doi.org/10.1109/ACCESS.2025.3560810) | 0 of 1 offsets | ✓ 1 of 1 |
+| VL53L5CX | [Caroleo et al. 2025](https://arxiv.org/abs/2503.03449), [Müller et al. 2022](https://arxiv.org/abs/2208.12624) | 0 of 7 offsets | ≈ 7 of 7, 6.8 × noise |
+| HC-SR04 | [Hunter 2023](https://doi.org/10.62962/001c.87939) | 15 of 30 offsets | ✓ 29 of 30 |
+| MPU-6050 | [Rudyk et al. 2020](https://doi.org/10.3390/s20174841), [Xiong et al. 2017](https://doi.org/10.18280/mmc_a.900102) | 0.5 × noise | ✓ |
+| CubeMars AK60-6 | [StaccaToe 2024](https://arxiv.org/abs/2404.05039) | ✓ | ✓ |
+
+The model was corrected to these very numbers, so the last column has to agree. The VL53L5CX is noisier because the page plays bright daylight and they measured indoors. All figures are in `site/lib/measured.js`. Run `node test/measured.mjs` to repeat the check.
+
+Not independently verified: Unitree L2, TF-Luna, AK70-10, M3508, M2006, Pololu 37D, the accelerometer noise of the MPU-6050.
 
 ## Known limits
 

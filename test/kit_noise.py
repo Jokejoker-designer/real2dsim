@@ -21,7 +21,7 @@ class Wall:  # x = d for a camera, a ball round the sensor for the rest: the sam
     def __init__(self, d, flat): self.d, self.flat = d, flat
     def breathe(self, env): return None
     def ray(self, o, V, most, qpos=None): t = self.d / np.maximum(V[:, 0], 1e-9) if self.flat else np.full(len(V), float(self.d)); return np.minimum(t, most), np.where(t < most, S.GROUND, S.NONE), np.ones(len(V))
-WANT = dict(mid360=[(10, .02), (.2, .03)], l2=[(5, .01)], xt32=[(20, .005)], vlp16=[(20, .015)], a1=[(2, .01), (4, .04), (10, .125)], d435i=[(1, .00717), (2, .02868)], vl53=[(.15, .015 / 2.7), (.5, .055 / 2.7)], luna=[(2, .03)], sr04=[(1, .0015)])
+WANT = dict(mid360=[(10, .02), (.2, .03)], l2=[(5, .01)], xt32=[(20, .003)], vlp16=[(20, .01)], a1=[(2, .015), (4, .018), (10, .1125)], d435i=[(1, .00717), (2, .02868)], vl53=[(.15, .015 / 2.7), (.5, .055 / 2.7)], luna=[(.5, .005), (1, .011), (2, .03)], sr04=[(1, .003)])
 env = E.Env(); I = np.eye(3)
 for k, want in WANT.items():
     s = S.SENSORS[k]; e = S.Sensor(env, k, seed=5)
@@ -33,7 +33,7 @@ for k, want in WANT.items():
             elif s["give"] == "zones": v.append(o["zones"][27])
             else: v += e.r[(e.kind > 0) & (np.arange(len(e.r)) % s.get("lines", 1) == 0)].tolist()
         v = np.array(v); return v[v > 0]
-    for d, sg in want: v = got(d); line(abs(v.std() / sg - 1) < .1 and abs(v.mean() - d) < max(.011, .01 * d), f"K3 {k}: wall at {d} m reads {v.mean():.3f} m, sigma {100 * v.std():.2f} cm (paper {100 * sg:.2f})")
+    for d, sg in want: v = got(d); line(abs(v.std() / sg - 1) < .1 and abs(v.mean() - d - (s["shift"](d, e.u) if "shift" in s else 0)) < s.get("bias", 0) + .002 + .001 * d, f"K3 {k}: wall at {d} m reads {v.mean():.3f} m, sigma {100 * v.std():.2f} cm (wanted {100 * sg:.2f})")
     a, b = len(got(s["min"] * .8)), len(got(np.max(s["max"]) * 1.3)); line(a == 0 and b == 0, f"K3 {k}: silent at {s['min'] * .8:.2f} m and {np.max(s['max']) * 1.3:.1f} m")
 e = S.Sensor(env, "mpu"); o = [e.imu(False) for _ in range(5000)]; A, G = (np.std([q[k] for q in o], axis=0) for k in ("acc", "gyro")); line(np.abs(A / S.SENSORS["mpu"]["acc"] - 1).max() < .1 and np.abs(G / S.SENSORS["mpu"]["gyro"] - 1).max() < .1, f"K3 mpu: rms {A.mean():.4f} m/s2, {np.degrees(G.mean()):.4f} deg/s")
 def level(v):  # the same start for every version of reset(): level, standing pose, a hand above the ground

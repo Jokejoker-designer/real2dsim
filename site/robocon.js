@@ -13,8 +13,25 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 // The Robocon page: a field, loose blocks and a robot that can grip them. It talks to robocon_worker.js, fills the panels and draws.
-import { Arena } from './robocon_view.js'; import { panels, told, doing, unit, tradeUnit, diagText } from './robocon_panels.js'; import { parseURDF, readMesh } from './lib/robot.js'; import { expand, sort, meshesFor } from './lib/intake.js'; import { openPack } from './lib/loose.js'; import { NEW, RIG, readRig, rigURDF } from './lib/rig.js'; import { applyBuild, applyTradeoff, detectBuild, buildById } from './lib/builds.js'; import * as wired from './robocon_power.js'; import { PadReader, bindLabel, updateLiveMonitor } from './robocon_pad.js'; import { PARTS } from './lib/electric.js'; import { readChoice, fit } from './lib/power.js'; import { T, setLang, lang, num } from './lib/lang.js';
-const $ = i => document.getElementById(i), pad = new PadReader(), S = { F: null, fleet: [], fleetId: 'sample', rivalBot: 'tr_sprint', o: { side: 1, rival: 'medium', size: 0, mass: 0, take: 4 }, rig: NEW(), choice: readChoice(PARTS), own: { top: RIG.speed[0], pad: RIG.pad[0] }, robot: null, made: null, packs: [], log: [], folds: {}, tab: null, cam: 'follow', fieldDrive: false, diagOpen: matchMedia('(min-width: 900px)').matches, pad, err: '', packErr: '', auto: false, closed: false, tell: null };
+import { Arena } from './robocon_view.js'; import { panels, told, doing, unit, tradeUnit, diagText } from './robocon_panels.js'; import { parseURDF, readMesh } from './lib/robot.js'; import { expand, sort, meshesFor } from './lib/intake.js'; import { openPack } from './lib/loose.js'; import { NEW, RIG, readRig, rigURDF, plan } from './lib/rig.js'; import { applyBuild, applyTradeoff, detectBuild, buildById } from './lib/builds.js'; import * as wired from './robocon_power.js'; import { PadReader, bindLabel, updateLiveMonitor } from './robocon_pad.js'; import { PARTS } from './lib/electric.js'; import { readChoice, fit } from './lib/power.js'; import { T, setLang, lang, num } from './lib/lang.js';
+const $ = i => document.getElementById(i), pad = new PadReader(), DEF_RIG = JSON.stringify(NEW()), DEF_CHOICE = JSON.stringify(readChoice(PARTS)), S = { F: null, fleet: [], fleetId: 'sample', rivalBot: 'tr_sprint', o: { side: 1, rival: 'medium', size: 0, mass: 0, take: 4 }, rig: NEW(), choice: readChoice(PARTS), own: { top: RIG.speed[0], pad: RIG.pad[0] }, robot: null, made: null, packs: [], log: [], folds: {}, tab: null, cam: 'follow', fieldDrive: false, diagOpen: matchMedia('(min-width: 900px)').matches, pad, err: '', packErr: '', auto: false, closed: false, tell: null };
+const roboconDirty = () => !!(S.robot || S.fleetId !== 'sample' || JSON.stringify(S.rig) !== DEF_RIG || JSON.stringify(S.choice) !== DEF_CHOICE);
+const roboconAlert = () => !!(!S.choice.gnd || S.tell?.power?.dead || S.tell?.power?.throttled || S.made?.checks?.some(c => !c.ok) || ['dead', 'fallen', 'lift_stall', 'hot'].includes(S.tell?.diag?.cause));
+/** Maps our Meshy Aluminum T-slot + Mecanum PBR meshes dynamically onto any parametric TR rig so sample/builds/Motors-lab ALL look like the real 3D robot. */
+function trPbrVisuals(rig0) {
+  const o = readRig(rig0 || NEW()), P = plan(o), base = 'robots/robocon_tr_meshy/meshes/';
+  const sy = (o.width - .10) / .438, ws = o.wheel / .065, tall = P.top - (P.deck + .10), mz = (tall + .10) / .62, fx = o.reach / .20;
+  return {
+    base_link: { glb: `${base}chassis.glb`, xyz: [-.01, 0, P.deck - .045], scale: [.98, sy, 1] },
+    front_left_wheel: { glb: `${base}wheel.glb`, scale: [ws, .86, ws] },
+    front_right_wheel: { glb: `${base}wheel.glb`, rpy: [0, 0, Math.PI], scale: [ws, .86, ws] },
+    back_left_wheel: { glb: `${base}wheel.glb`, rpy: [0, 0, Math.PI], scale: [ws, .86, ws] },
+    back_right_wheel: { glb: `${base}wheel.glb`, scale: [ws, .86, ws] },
+    mast: { glb: `${base}mast.glb`, xyz: [0, 0, -.10], scale: [1, 1, mz] },
+    left_finger: { glb: `${base}finger.glb`, scale: [fx, 1, 1] },
+    right_finger: { glb: `${base}finger.glb`, rpy: [Math.PI, 0, 0], scale: [fx, 1, 1] },
+  };
+}
 
 // ---------- words
 function words(l) { // the file holds English, data-vi and data-vi-label hold Vietnamese
@@ -33,9 +50,9 @@ const urdfCache = new Map();
 async function loadCatalogRobot(entry) {
   if (!entry) return null;
   if (entry.group === 'tr') {
-    const f = fit(PARTS, readRig({ ...NEW(), ...entry.rig }), readChoice(PARTS, entry.choice));
-    const urdf = rigURDF(readRig(f.rig));
-    return { id: entry.id, name: entry.name, urdf, meshes: {}, setup: { top: [entry.speed_ms, 0, 2.5] }, rob: parseURDF(urdf, {}) };
+    const f = fit(PARTS, readRig({ ...NEW(), ...entry.rig }), readChoice(PARTS, entry.choice)), r = readRig(f.rig);
+    const urdf = rigURDF(r);
+    return { id: entry.id, name: entry.name, urdf, meshes: {}, setup: { top: [entry.speed_ms, 0, 2.5] }, visuals: trPbrVisuals(r), rob: parseURDF(urdf, {}) };
   }
   if (urdfCache.has(entry.id)) return urdfCache.get(entry.id);
   const baseDir = entry.urdf.replace(/\/[^/]+$/, '/');
@@ -58,24 +75,40 @@ async function loadCatalogRobot(entry) {
 }
 async function resolveRival() {
   if (!S.o.rival || S.o.rival === 'off') return { spec: null, visual: null };
+  const trPhysics = (rig0, choice0) => {
+    const f = fit(PARTS, readRig(rig0), readChoice(PARTS, choice0)), r = readRig(f.rig);
+    const mass = r.mass || 22, mu = r.tyre ?? .7, motorPush = 4 * f.W.peak * f.c.gear * .95 / Math.max(.03, r.wheel);
+    return { f, r, mass_kg: mass, lift_n: Math.max(0, (r.pull || 120) - 25), push_n: Math.min(mu * mass * 9.81, motorPush), tyre_mu: mu };
+  };
   if (S.rivalBot === 'same') {
     if (S.robot) {
       const entry = S.fleet.find(r => r.id === S.fleetId && r.group === 'real');
+      const rob = parseURDF(S.robot.urdf, S.robot.meshes);
+      const liftJ = rob.joints.find(j => /lift|elev|raise|mast|nang/i.test(j.name));
+      const mass = rob.mass || entry?.mass_kg || 22, liftN = liftJ ? Math.max(0, (liftJ.effort || 120) - 20) : 0;
       const stand = Object.fromEntries(Object.entries(S.robot.setup?.joints || {}).filter(([, v]) => v?.stand != null).map(([k, v]) => [k, v.stand]));
       return {
-        spec: { speed_ms: S.own.top, lift_ms: entry?.lift_ms || .35, rival_geom: entry?.rival_geom, customMesh: true },
-        visual: { rob: parseURDF(S.robot.urdf, S.robot.meshes), stand, visuals: S.robot.visuals || null },
+        spec: { speed_ms: S.own.top, lift_ms: entry?.lift_ms || .35, mass_kg: mass, lift_n: liftN, push_n: .7 * mass * 9.81, tyre_mu: .7, rival_geom: entry?.rival_geom, customMesh: true },
+        visual: { rob, stand, visuals: S.robot.visuals || null },
       };
     }
-    const f = fit(PARTS, readRig(S.rig), S.choice), urdf = rigURDF(readRig(f.rig));
-    return { spec: { speed_ms: f.rig.speed, lift_ms: f.rig.lift, customMesh: true }, visual: { rob: parseURDF(urdf, {}), stand: {}, visuals: null } };
+    const p = trPhysics(S.rig, S.choice), urdf = rigURDF(p.r);
+    return { spec: { speed_ms: p.r.speed, lift_ms: p.r.lift, mass_kg: p.mass_kg, lift_n: p.lift_n, push_n: p.push_n, tyre_mu: p.tyre_mu, customMesh: true }, visual: { rob: parseURDF(urdf, {}), stand: {}, visuals: trPbrVisuals(p.r) } };
   }
   const entry = S.fleet.find(r => r.id === S.rivalBot);
   if (!entry) return { spec: null, visual: null };
   const loaded = await loadCatalogRobot(entry);
   const stand = Object.fromEntries(Object.entries(loaded.setup?.joints || {}).filter(([, v]) => v?.stand != null).map(([k, v]) => [k, v.stand]));
+  let phys;
+  if (entry.group === 'tr') {
+    phys = trPhysics({ ...NEW(), ...entry.rig }, entry.choice);
+  } else {
+    const liftJ = loaded.rob.joints.find(j => /lift|elev|raise|mast|nang/i.test(j.name));
+    const mass = loaded.rob.mass || entry.mass_kg || 22;
+    phys = { mass_kg: mass, lift_n: entry.lift_mm && liftJ ? Math.max(0, (liftJ.effort || 120) - 20) : 0, push_n: .7 * mass * 9.81, tyre_mu: .7 };
+  }
   return {
-    spec: { speed_ms: entry.speed_ms, lift_ms: entry.lift_ms, rival_geom: entry.rival_geom, customMesh: true },
+    spec: { speed_ms: entry.speed_ms, lift_ms: entry.lift_ms, mass_kg: phys.mass_kg, lift_n: phys.lift_n, push_n: phys.push_n, tyre_mu: phys.tyre_mu, rival_geom: entry.rival_geom, customMesh: true },
     visual: { rob: loaded.rob, stand, visuals: loaded.visuals || null },
   };
 }
@@ -95,18 +128,18 @@ const build = (why = '') => {
   }, 120);
 };
 W.onmessage = ({ data: m }) => {
-  if (m.t === 'pose') { latest = m; return; } if (m.t === 'engine') return build();
-  if (m.t === 'built') { S.made = m; asked = ''; S.log = []; S.closed = false; latest = null; view.setRobot(parseURDF(m.sample ? m.urdf : S.robot.urdf, S.robot?.meshes), m.set, m.sample ? null : S.robot?.visuals || null); view.field(m.shapes); view.setRivalRobot(pendingRivalVisual?.rob || null, pendingRivalVisual?.stand || {}, -S.o.side, pendingRivalVisual?.visuals || null); loading(null); parts(); status(); return draw(); }
+  if (m.t === 'pose') { latest = m; if (m.D) view.dent?.(m.D); return; } if (m.t === 'engine') return build();
+  if (m.t === 'built') { S.made = m; asked = ''; S.log = []; S.closed = false; latest = null; view.setRobot(parseURDF(m.sample ? m.urdf : S.robot.urdf, S.robot?.meshes), m.set, m.sample ? trPbrVisuals(m.rig) : S.robot?.visuals || null); view.field(m.shapes); view.setRivalRobot(pendingRivalVisual?.rob || null, pendingRivalVisual?.stand || {}, -S.o.side, pendingRivalVisual?.visuals || null); view.updateScoreboard?.(null, S.o.side, S.F?.match.seconds ?? 180); loading(null); parts(); status(); return draw(); }
   if (m.t === 'error') { loading(null); if (asked === 'robot') { S.robot = null; S.fleetId = 'sample'; S.err = m.text; build(); open('robot'); } else if (asked === 'pack') { S.packs.pop(); S.packErr = m.text; build(); open('things'); } else hint(m.text, 0); asked = ''; return; }
   if (m.t === 'hand') { S.auto = false; S.closed = (S.tell?.hands[gripper()?.k] || 0) > .004; return status(); }
-  if (m.t === 'again') { S.log = []; S.closed = false; view.field(S.made.shapes); return status(); }
-  if (m.t === 'tell') { S.tell = m; if (S.tab === 'power' && $('powerNow')) $('powerNow').innerHTML = wired.live(m.power); if (m.events.length) { S.log.push(...m.events); hint(told(m.events.at(-1))); if (S.tab === 'judge') draw(); } if (m.dead.length) view.dead(m.dead); if (m.pilot?.end && S.auto) S.auto = false; if (S.made && S.robot && S.tab === 'robot') S.made.hands.forEach((h, i) => { h.at = m.hands[i]; }); updateDiagHud(); status(); }
+  if (m.t === 'again') { S.log = []; S.closed = false; view.field(S.made.shapes); view.updateScoreboard?.(null, S.o.side, S.F?.match.seconds ?? 180); return status(); }
+  if (m.t === 'tell') { S.tell = m; view.updateScoreboard?.(m, S.o.side, S.F?.match.seconds ?? 180); if (S.tab === 'power' && $('powerNow')) $('powerNow').innerHTML = wired.live(m.power); if (m.events.length) { S.log.push(...m.events); hint(told(m.events.at(-1))); if (S.tab === 'judge') draw(); } if (m.dead.length) view.dead(m.dead); if (m.pilot?.end && S.auto) S.auto = false; if (S.made && S.robot && S.tab === 'robot') S.made.hands.forEach((h, i) => { h.at = m.hands[i]; }); updateDiagHud(); status(); }
 };
 document.addEventListener('visibilitychange', () => send('pause', { on: document.hidden }));
 
 // ---------- which joint is the lift and which one closes the gripper: by name, then by the way it moves
 let lift = null, grip = null; const gripper = () => grip;
-function parts() { const H = S.made.hands.map((h, k) => ({ ...h, k })).filter(h => !h.like), by = r => H.find(h => r.test(h.name)); grip = by(/grip|claw|finger|jaw|clamp|kep/i) || null; lift = by(/lift|elev|raise|mast|nang/i) || H.filter(h => h !== grip).sort((a, b) => b.slide - a.slide || b.hi - b.lo - a.hi + a.lo)[0] || null; for (const b of document.querySelectorAll('[data-jog]')) b.hidden = !lift; $('grip').hidden = !grip; $('hands').hidden = !lift && !grip; $('auto').hidden = !!S.robot; }
+function parts() { const H = S.made.hands.map((h, k) => ({ ...h, k })).filter(h => !h.like), by = r => H.find(h => r.test(h.name)); grip = by(/grip|claw|finger|jaw|clamp|kep/i) || null; lift = by(/lift|elev|raise|mast|nang/i) || H.filter(h => h !== grip).sort((a, b) => b.slide - a.slide || b.hi - b.lo - a.hi + a.lo)[0] || null; for (const b of document.querySelectorAll('[data-jog]')) b.hidden = !lift; $('grip').hidden = !grip; $('hands').hidden = !lift && !grip; $('auto').hidden = !S.made?.canAuto; }
 const takeover = () => { if (!S.auto) return; S.auto = false; send('pilot', { on: false }); status(); };
 const jog = way => { if (!lift) return; if (way) takeover(); send('jog', { name: lift.name, way }); };
 const clamp = () => { if (!grip) return; if (S.auto) { S.closed = (S.tell?.hands[grip.k] || 0) > .004; takeover(); } S.closed = !S.closed; send('set', { name: grip.name, v: S.closed ? grip.hi : grip.lo }); status(); };
@@ -166,10 +199,11 @@ function status() {
   const rvVi = rv ? ` · AI ${({ easy: 'Dễ', medium: 'Chuẩn', hard: 'Khó' })[S.o.rival] || ''}` : '';
   const rvEn = rv ? ` · AI ${({ easy: 'Easy', medium: 'Std', hard: 'Hard' })[S.o.rival] || ''}` : '';
   label($('isField'), `${S.o.side > 0 ? 'Xanh' : 'Đỏ'}${rvVi}`, `${S.o.side > 0 ? 'Blue' : 'Red'}${rvEn}`); label($('isThings'), `${n + S.packs.length} vật`, `${n + S.packs.length} things`); label($('isJudge'), m?.running ? (rv ? `${m.points} – ${m.rival?.points ?? 0}` : `${m.points} điểm`) : 'Chưa chạy', m?.running ? (rv ? `${m.points} – ${m.rival?.points ?? 0}` : `${m.points} points`) : 'Not started');
+  const rb = $('resetDefault'); if (rb) { const d = roboconDirty(); rb.dataset.dirty = String(d); rb.dataset.alert = String(d && roboconAlert()); }
   if (!S.made) return; const ds = m?.rival?.duelScore, duelOn = !!m?.rival?.duel;
-  const overMsg = duelOn ? T(`Hết giờ ĐẤU TAY ĐÔI! Hạ gục: Bạn ${ds?.you ?? 0} – ${ds?.rival ?? 0} AI (Điểm khối: ${m?.points ?? 0} – ${m?.rival?.points ?? 0}).`, `FORKLIFT DUEL OVER! Knockdowns: You ${ds?.you ?? 0} – ${ds?.rival ?? 0} AI (Block score: ${m?.points ?? 0} – ${m?.rival?.points ?? 0}).`) : rv ? T(`Tỉ số ${m?.points ?? 0} – ${m?.rival?.points ?? 0} (${(m?.points ?? 0) > (m?.rival?.points ?? 0) ? 'Bạn thắng!' : (m?.points ?? 0) < (m?.rival?.points ?? 0) ? 'Đội bạn dẫn điểm' : 'Hòa'})`, `Score ${m?.points ?? 0} – ${m?.rival?.points ?? 0} (${(m?.points ?? 0) > (m?.rival?.points ?? 0) ? 'You win!' : (m?.points ?? 0) < (m?.rival?.points ?? 0) ? 'Rival leads' : 'Draw'})`) : T(`Được ${m?.points ?? 0} điểm.`, `${m?.points ?? 0} points.`);
-  const [is, state, more] = m?.fallen && duelOn ? ['wait', T('Bị hất lật!', 'Flipped!'), T('Tự bật dậy sau 2 giây để đấu tay đôi tiếp tới hết giờ...', 'Auto-righting in 2 s to keep dueling until 0:00...')] : m?.fallen ? ['bad', T('Xe đổ.', 'It fell over.'), T('Bấm Về vạch xuất phát để thử lại.', 'Press Back to start to try again.')] : S.auto && p ? ['go', T('Chạy mẫu.', 'Sample run.'), doing(p)] : p?.end && !m.over ? ['wait', T('Đã dừng.', 'Stopped.'), doing(p)] : m?.over ? ['wait', T('Hết giờ.', 'Time is up.'), overMsg]
-    : m?.running && duelOn ? ['go', T(`Đấu tay đôi (${ds?.you ?? 0}–${ds?.rival ?? 0})`, `Duel (${ds?.you ?? 0}–${ds?.rival ?? 0})`), last && /^duel_/.test(last.kind) ? told(last) : T('Nâng càng lên rồi húc để hất bổng đối thủ — tránh bị nó luồn càng xuống gầm!', 'Raise your lift and ram to hoist the rival — watch out for its low scoop!')]
+  const overMsg = duelOn ? T(`Hết giờ đấu tay đôi! Điểm hất: Bạn ${ds?.you ?? 0} – ${ds?.rival ?? 0} AI (Điểm khối: ${m?.points ?? 0} – ${m?.rival?.points ?? 0}).`, `Duel over! Knockdowns: You ${ds?.you ?? 0} – ${ds?.rival ?? 0} AI (Block score: ${m?.points ?? 0} – ${m?.rival?.points ?? 0}).`) : rv ? T(`Tỉ số ${m?.points ?? 0} – ${m?.rival?.points ?? 0} (${(m?.points ?? 0) > (m?.rival?.points ?? 0) ? 'Bạn thắng!' : (m?.points ?? 0) < (m?.rival?.points ?? 0) ? 'Đối thủ thắng' : 'Hòa'})`, `Score ${m?.points ?? 0} – ${m?.rival?.points ?? 0} (${(m?.points ?? 0) > (m?.rival?.points ?? 0) ? 'You win!' : (m?.points ?? 0) < (m?.rival?.points ?? 0) ? 'Rival leads' : 'Draw'})`) : T(`Được ${m?.points ?? 0} điểm.`, `${m?.points ?? 0} points.`);
+  const [is, state, more] = m?.fallen && duelOn ? ['wait', T('Bị hất đổ!', 'Tipped!'), T('Tự dựng lại sau 2 giây để đấu tay đôi tiếp tới hết giờ...', 'Auto-righting in 2 s to keep dueling until 0:00...')] : m?.fallen ? ['bad', T('Xe đổ.', 'It fell over.'), T('Bấm Về vạch xuất phát để thử lại.', 'Press Back to start to try again.')] : S.auto && p ? ['go', T('Chạy mẫu.', 'Sample run.'), doing(p)] : p?.end && !m.over ? ['wait', T('Đã dừng.', 'Stopped.'), doing(p)] : m?.over ? ['wait', T('Hết giờ.', 'Time is up.'), overMsg]
+    : m?.running && duelOn ? ['go', T(`Đấu tay đôi (${ds?.you ?? 0}–${ds?.rival ?? 0})`, `Duel (${ds?.you ?? 0}–${ds?.rival ?? 0})`), last && /^duel_/.test(last.kind) ? told(last) : T('Lực đẩy và nâng tính theo cân nặng & động cơ thật của hai xe.', 'Push and lift forces follow the real mass and motor limits of both robots.')]
     : m?.running ? ['go', T('Bạn lái.', 'You drive.'), m.carried ? T(`Đang mang ${m.carried} khối.`, `Carrying ${m.carried} ${m.carried > 1 ? 'blocks' : 'block'}.`) : last ? told(last) : steer()] : ['wait', T('Sẵn sàng.', 'Ready.'), steer()];
   $('mState').dataset.is = is; delete $('mState').dataset.vi; delete $('mState').dataset.en; text('mState', state); text('mNote', m && m.pace < .8 && m.running && !m.over ? T('Máy bạn tính không kịp nên mọi thứ chậm hơn thời gian thật.', 'Your computer cannot keep up, so everything runs in slow motion.') : more);
 }
@@ -201,6 +235,7 @@ function syncTooltips() {
   $('liftUp').title = T('Nâng cột (phím ↑ / I / R)', 'Lift up (↑ / I / R)');
   $('liftDown').title = T('Hạ cột (phím ↓ / K / F)', 'Lower lift (↓ / K / F)');
   $('grip').title = T('Kẹp / nhả càng (phím Space / G)', 'Toggle gripper (Space / G)');
+  if ($('resetDefault')) $('resetDefault').title = T('Đưa động cơ, pin, robot về mặc định. Giữ sân và đối kháng.', 'Reset motors, battery and robot. Field and rival stay.');
 }
 function syncSteerBtn() {
   const b = $('steerBtn');
@@ -310,14 +345,19 @@ addEventListener('blur', () => {
 { const p = $('pad'), k = $('knob'), R = () => p.clientWidth / 2 - 14; let on = null; const mv = e => { if (e.pointerId !== on) return; const b = p.getBoundingClientRect(), r = R(); let x = e.clientX - b.left - b.width / 2, y = b.height / 2 - (e.clientY - b.top); const l = Math.hypot(x, y); if (l > r) { x *= r / l; y *= r / l; } k.style.transform = `translate(${x}px, ${-y}px)`; const z = v => Math.abs(v / r) < .12 ? 0 : (v / r) * Math.abs(v / r); stick[0] = z(x); stick[1] = z(y); drive(); }, up = e => { if (e.pointerId !== on) return; on = null; k.style.transform = ''; stick[0] = stick[1] = 0; drive(); }; p.onpointerdown = e => { e.preventDefault(); on = e.pointerId; p.setPointerCapture(on); mv(e); }; p.onpointermove = mv; p.onpointerup = p.onpointercancel = up; p.oncontextmenu = e => e.preventDefault(); } // squared, so that small moves are slow
 for (const b of document.querySelectorAll('[data-jog]')) { const way = +b.dataset.jog, stop = () => { if (b.dataset.on) { delete b.dataset.on; jog(0); } }; b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.dataset.on = 1; jog(way); }; b.onpointerup = b.onpointercancel = b.onblur = stop; b.oncontextmenu = e => e.preventDefault(); b.onkeydown = e => { if (e.key === 'Enter' && !e.repeat) { e.preventDefault(); b.dataset.on = 1; jog(way); } }; b.onkeyup = stop; }
 $('grip').oncontextmenu = e => e.preventDefault();
-$('grip').onclick = clamp; $('again').onclick = () => { S.auto = false; send('again'); if (S.cam === 'whole') view.above(S.o.side); else view.fresh = true; view.drv.snap = true; hint(''); }; $('auto').onclick = () => { S.auto = !S.auto; S.log = []; if (S.auto) { view.field(S.made.shapes); if (S.cam === 'whole') view.above(S.o.side); else view.fresh = true; view.drv.snap = true; } else S.closed = (S.tell?.hands[grip?.k] || 0) > .004; send('pilot', { on: S.auto }); hint(''); status(); };
+$('grip').onclick = clamp; $('again').onclick = () => { S.auto = false; send('again'); if (S.cam === 'whole') view.above(S.o.side); else view.fresh = true; view.drv.snap = true; hint(''); }; $('auto').onclick = () => { S.auto = !S.auto; if (S.auto) { S.log = []; view.field(S.made.shapes); if (S.cam === 'whole') view.above(S.o.side); else view.fresh = true; view.drv.snap = true; hint(''); } else S.closed = (S.tell?.hands[grip?.k] || 0) > .004; send('pilot', { on: S.auto }); status(); };
+$('resetDefault').onclick = () => {
+  S.fleetId = 'sample'; S.robot = null; S.rig = NEW(); S.choice = readChoice(PARTS); S.own = { top: RIG.speed[0], pad: RIG.pad[0] }; S.err = ''; S.auto = false; S.closed = false;
+  status(); draw(); build();
+  hint(T('Đã đưa động cơ & cấu hình robot về mặc định — giữ nguyên sân, robot sẵn sàng chạy.', 'Reset robot & motor config to defaults — field kept, ready to drive.'), 4500);
+};
 addEventListener('gamepadconnected', e => { pad.index = e.gamepad.index; pad.connected = true; pad.name = e.gamepad.id; $('padBtn').dataset.live = 'true'; syncTooltips(); hint(T(`Đã nhận tay cầm: ${e.gamepad.id}`, `Controller connected: ${e.gamepad.id}`), 5000); status(); if (S.tab === 'pad') draw(); });
 addEventListener('gamepaddisconnected', () => { pad.connected = false; pad.cancelLearn(); gpCmd.f = gpCmd.y = 0; gpCmd.slow = false; if (gpCmd.lift) { gpCmd.lift = 0; jog(0); } drive(true); $('padBtn').dataset.live = 'false'; syncTooltips(); hint(T('Đã ngắt tay cầm.', 'Controller disconnected.'), 4000); status(); if (S.tab === 'pad') draw(); });
 
 // ---------- files dropped anywhere on the page
 const walk = async (e, at = '') => e.isFile ? [{ name: e.name, path: at + e.name, file: await new Promise((a, b) => e.file(a, b)) }] : (await Promise.all(await (async () => { const r = e.createReader(), o = []; for (; ;) { const k = await new Promise((a, b) => r.readEntries(a, b)); if (!k.length) return o; o.push(...k); } })().then(k => k.map(x => walk(x, `${at}${e.name}/`))))).flat();
 let deep = 0; addEventListener('dragenter', e => { e.preventDefault(); deep++; $('over').hidden = false; }); addEventListener('dragleave', () => { if (--deep <= 0) { deep = 0; $('over').hidden = true; } }); addEventListener('dragover', e => e.preventDefault());
-addEventListener('drop', async e => { e.preventDefault(); deep = 0; $('over').hidden = true; const it = [...e.dataTransfer.items].map(i => i.webkitGetAsEntry?.()).filter(Boolean); take((await Promise.all(it.map(x => walk(x)))).flat()); });
+addEventListener('drop', async e => { e.preventDefault(); deep = 0; $('over').hidden = true; const it = [...e.dataTransfer.items].map(i => i.webkitGetAsEntry?.()).filter(Boolean); if (!it.length) return; take((await Promise.all(it.map(x => walk(x)))).flat()); });
 $('files').onchange = e => { take([...e.target.files].map(f => ({ name: f.name, path: f.webkitRelativePath || f.name, file: f }))); e.target.value = ''; };
 async function take(all) { // a robot or a pack of things, told apart by what the file says
   S.err = S.packErr = ''; const list = (await expand(all)).map(f => ({ ...f, path: f.path.replace(/\\/g, '/') })); let bot = null, thing = false; for (const f of sort(list).urdf) { const t = await f.file.text(); if (/<robot[\s>]/.test(t)) bot ||= { f, t }; else if (/<mujoco[\s>]/.test(t)) thing = true; }

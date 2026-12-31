@@ -285,12 +285,21 @@ class Driver:
         return (out - env.stand) / env.scale
 
 
+def runner():
+    """onnxruntime, or one line that says how to get it."""
+    try:
+        import onnxruntime
+        return onnxruntime
+    except ModuleNotFoundError:
+        raise SystemExit("A policy file (.onnx) needs one more package:  pip install onnxruntime") from None
+
+
 class Ready:
     """The trained policy that came with a ready robot: robot.json says how it was trained. act = Ready(env, "walk.onnx"); env.step(act(env.obs()))
     noise, noise_levels, noise_seed: errors on what it is told, as in real2dsim_policy.py. The levels are yours to give"""
 
     def __init__(self, env, file, noise=0.0, noise_levels=None, noise_seed=1):
-        import onnxruntime as ort
+        ort = runner()
         self.env, self.p, self.phase = env, env.robot["policy"], np.array([0, np.pi])
         self.net = ort.InferenceSession(str(file), providers=["CPUExecutionProvider"])
         env.scale[:] = self.p["action_scale"]
@@ -701,6 +710,9 @@ def main():
     p.add_argument("--noise-seed", type=int, default=1, help="another number, other errors")
     p.add_argument("--view", action="store_true")
     a = p.parse_args()
+    for f in (a.policy, a.settings):
+        if f and not Path(f).is_file():
+            p.error(f"there is no file {f}")
     told, ASK = {}, "the files of this policy do not say how much noise it was trained with. Give --noise-levels joint_pos=0.01,joint_vel=1.5,base_ang_vel=0.2,projected_gravity=0.05"
     if a.noise:
         if not a.policy:
@@ -735,9 +747,12 @@ def main():
     elif a.policy:
         if told:
             p.error("--noise needs --settings policy.json, which says what the numbers of the input mean")
-        import onnxruntime as ort
+        ort = runner()
         s = ort.InferenceSession(a.policy)
         i = s.get_inputs()[0]
+        size, have = i.shape[-1], len(env.obs())
+        if isinstance(size, int) and size not in (have, have - 3):
+            p.error(f"this policy takes {size} numbers, the kit gives {have} or {have - 3}. Open it on the web page, save policy.json and add --settings policy.json")
         env.command[0] = 0.4 if a.speed is None else a.speed
         act = lambda o: s.run(None, {i.name: (o if i.shape[-1] == len(o) else o[3:])[None]})[0][0]
 
